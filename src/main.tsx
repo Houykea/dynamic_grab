@@ -1,10 +1,10 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
-import EVPledge from './EVPledge.tsx'
+import DriverApp from './driver/DriverApp.tsx'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <EVPledge />
+    <DriverApp />
   </StrictMode>,
 )

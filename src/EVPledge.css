@@ -1,6 +1,4 @@
-.evp-stage{min-height:100vh;display:flex;justify-content:center;align-items:center;background:#e9eee9;font-family:Inter,system-ui,sans-serif;color:#17261d;padding:12px}
-.evp-stage *{box-sizing:border-box}
-.evp-phone{width:390px;height:844px;max-height:calc(100vh - 24px);background:#fff;border-radius:28px;box-shadow:0 10px 40px rgba(0,0,0,.15);display:flex;flex-direction:column;overflow:hidden;text-align:left}
+.evp-screen{flex:1;min-height:0;display:flex;flex-direction:column;background:#fff;text-align:left;font-family:Inter,system-ui,sans-serif;color:#17261d}
 .evp-top{display:flex;align-items:center;gap:8px;padding:16px 16px 12px;border-bottom:1px solid #DDE5DF}
 .evp-back{width:48px;height:48px;margin:-8px 0 -8px -8px;border:0;background:none;font-size:34px;color:#0B7A45;cursor:pointer;line-height:1}
 .evp-title{font:700 24px 'Cormorant Garamond',serif;flex:1;margin-left:-8px}

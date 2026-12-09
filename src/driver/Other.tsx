@@ -1,0 +1,307 @@
+import { useState } from 'react'
+import type { Nav } from './types'
+import { DateStrip, HelpAi, Icon, ListRow, Segmented, TopBar } from './shell'
+
+/* ---------- Inbox ---------- */
+export function Inbox({ nav, pledgeRead, onReadPledge }: { nav: Nav; pledgeRead: boolean; onReadPledge: () => void }) {
+  const [tab, setTab] = useState('All')
+  const msgs = [
+    ['Credit Topup Successful', 'You have successfully topped up your Credit Wallet.', '05 May'],
+    ['Credit Topup Successful', 'You have successfully topped up your Credit Wallet.', '05 May'],
+    ['Safety reminder', 'Rainy season: slow down and check your brakes.', '03 May'],
+    ['Credit Topup Successful', 'You have successfully topped up your Credit Wallet.', '03 May'],
+    ['Credit Topup Successful', 'You have successfully topped up your Credit Wallet.', '02 May'],
+  ]
+  return (
+    <>
+      <TopBar
+        title="Inbox"
+        right={
+          <>
+            <button className="d-chatbtn">
+              <Icon name="chat" size={18} /> Chats <i className="d-badge">2</i>
+            </button>
+            <button className="d-iconbtn ai" aria-label="Assistant">
+              <Icon name="sparkle" />
+            </button>
+          </>
+        }
+      />
+      <div className="d-body">
+        <label className="d-search">
+          <Icon name="search" size={18} />
+          <input placeholder="Search" />
+        </label>
+        <Segmented items={['All', 'Promos', 'Updates (9+)']} value={tab} onChange={setTab} />
+        <div className="d-msgs">
+          {tab !== 'Promos' && (
+            <button
+              className={'d-msg' + (pledgeRead ? '' : ' unread')}
+              onClick={() => {
+                onReadPledge()
+                nav.push('pledge')
+              }}
+            >
+              <span className="d-msg-ico ev">
+                <Icon name="leaf" size={16} />
+              </span>
+              <span className="d-row-txt">
+                <span className="d-row-title">You're eligible for the EV Pledge</span>
+                <span className="d-row-sub">Get booking priority now. Switch to an EV when your loan ends.</span>
+              </span>
+              <span className="d-msg-date">Today</span>
+            </button>
+          )}
+          {tab === 'Promos' ? (
+            <p className="d-empty">No promos right now.</p>
+          ) : (
+            msgs.map(([t, s, d], i) => (
+              <div key={i} className="d-msg">
+                <span className="d-msg-ico">
+                  <Icon name={t.startsWith('Safety') ? 'shield' : 'wallet'} size={16} />
+                </span>
+                <span className="d-row-txt">
+                  <span className="d-row-title">{t}</span>
+                  <span className="d-row-sub">{s}</span>
+                </span>
+                <span className="d-msg-date">{d}</span>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+    </>
+  )
+}
+
+/* ---------- Hourly bookings ---------- */
+const DAYS = [
+  { d: 'Today', n: 8 },
+  { d: 'Mon', n: 9 },
+  { d: 'Tue', n: 10 },
+  { d: 'Wed', n: 11 },
+  { d: 'Thu', n: 12 },
+  { d: 'Fri', n: 13 },
+  { d: 'Sat', n: 14 },
+]
+const SLOTS = [
+  ['16:00 – 17:00', '៛8,000'],
+  ['17:00 – 18:00', '៛8,000'],
+  ['18:00 – 19:00', '៛5,000'],
+]
+
+export function Bookings({ nav }: { nav: Nav }) {
+  const [view, setView] = useState<'slots' | 'mine'>('slots')
+  const [kind, setKind] = useState('Hourly guarantee')
+  const [day, setDay] = useState(8)
+  const [booked, setBooked] = useState<string[]>([])
+  const toggle = (k: string) => setBooked((b) => (b.includes(k) ? b.filter((x) => x !== k) : [...b, k]))
+
+  return (
+    <div className="d-col">
+      <TopBar
+        title={view === 'slots' ? 'Book guaranteed earnings' : 'My bookings'}
+        onBack={() => nav.reset('home')}
+        right={
+          <button className="d-iconbtn ai" aria-label="Assistant">
+            <Icon name="sparkle" />
+          </button>
+        }
+      />
+      <div className="d-body">
+        {view === 'slots' ? (
+          <>
+            <DateStrip days={DAYS} selected={day} onSelect={setDay} />
+            <div className="d-chips">
+              {['Hourly guarantee', 'Shift'].map((k) => (
+                <button key={k} className={kind === k ? 'on' : ''} onClick={() => setKind(k)}>
+                  {k}
+                </button>
+              ))}
+            </div>
+            {kind === 'Shift' ? (
+              <p className="d-empty">No shifts open for this day.</p>
+            ) : (
+              <div className="d-group">
+                {SLOTS.map(([t, a]) => {
+                  const k = day + ' ' + t
+                  const on = booked.includes(k)
+                  return (
+                    <div key={t} className="d-row static d-slot">
+                      <span className="d-row-txt">
+                        <span className="d-row-sub">Hourly guarantee</span>
+                        <span className="d-row-title">{t}</span>
+                        <span className="d-zone">● Peak zone · Daun Penh</span>
+                      </span>
+                      <span className="d-slot-r">
+                        <b>{a}</b>
+                        <span className="d-muted">per hour</span>
+                        <button className={'d-mini' + (on ? ' on' : '')} onClick={() => toggle(k)}>
+                          {on ? 'Booked ✓' : 'Book'}
+                        </button>
+                      </span>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+          </>
+        ) : booked.length ? (
+          <div className="d-group">
+            {booked.map((k) => (
+              <div key={k} className="d-row static">
+                <span className="d-row-txt">
+                  <span className="d-row-sub">{k.split(' ')[0]} May</span>
+                  <span className="d-row-title">{k.slice(k.indexOf(' ') + 1)}</span>
+                </span>
+                <button className="d-mini" onClick={() => toggle(k)}>
+                  Cancel
+                </button>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="d-empty-state">
+            <Icon name="calendar" size={44} stroke={1.4} />
+            <p>
+              <b>No bookings yet</b>
+              <br />
+              Book a slot to lock in hourly earnings.
+            </p>
+          </div>
+        )}
+      </div>
+      <nav className="d-nav two">
+        <button className={view === 'slots' ? 'on' : ''} onClick={() => setView('slots')}>
+          <span className="d-nav-ico">
+            <Icon name="list" />
+          </span>
+          Slots
+        </button>
+        <button className={view === 'mine' ? 'on' : ''} onClick={() => setView('mine')}>
+          <span className="d-nav-ico">
+            <Icon name="calendar" />
+          </span>
+          My bookings
+        </button>
+      </nav>
+    </div>
+  )
+}
+
+/* ---------- Account ---------- */
+export function Account({ nav }: { nav: Nav }) {
+  const [sheet, setSheet] = useState(false)
+  const tools: [string, string, () => void][] = [
+    ['chat', 'Messages', () => nav.reset('inbox')],
+    ['calendar', 'Bookings', () => nav.reset('bookings')],
+    ['bulb', 'Tips', () => {}],
+    ['diamond', 'Incentives', () => nav.reset('incentives')],
+  ]
+  return (
+    <div className="d-col rel">
+      <TopBar
+        title=""
+        right={
+          <>
+            <button className="d-iconbtn" aria-label="Settings">
+              <Icon name="gear" size={20} />
+            </button>
+            <HelpAi />
+          </>
+        }
+      />
+      <div className="d-body">
+        <button className="d-profile">
+          <span className="d-avatar">D</span>
+          <span className="d-row-txt">
+            <span className="d-row-title big">Dara Sok</span>
+            <span className="d-row-sub">★ 5.0</span>
+          </span>
+          <span className="d-chev">
+            <Icon name="chevron" size={18} />
+          </span>
+        </button>
+        <div className="d-card d-perf">
+          <span className="d-perf-h">Tuk-tuk · LPG</span>
+          <div>
+            <span>
+              <b>✓ 100%</b>
+              <small>Acceptance</small>
+            </span>
+            <span>
+              <b>○ 100%</b>
+              <small>Completion</small>
+            </span>
+            <span>
+              <b>✕ 0.0%</b>
+              <small>Cancellation</small>
+            </span>
+          </div>
+        </div>
+
+        <h3 className="d-h3">My tools</h3>
+        <div className="d-tools">
+          {tools.map(([i, l, f]) => (
+            <button key={l} onClick={f}>
+              <span className="d-tool-ico">
+                <Icon name={i} size={20} />
+                {l === 'Messages' && <i className="d-dot" />}
+              </span>
+              {l}
+            </button>
+          ))}
+          <button onClick={() => setSheet(true)}>
+            <span className="d-tool-ico">
+              <Icon name="dots" size={20} />
+            </span>
+            See all
+          </button>
+        </div>
+
+        <h3 className="d-h3">Learn with us</h3>
+        <div className="d-card d-learn">
+          <div>
+            <b>Understand your driving quality</b>
+            <button className="d-pillbtn">Learn more</button>
+          </div>
+          <span className="d-learn-art">
+            <Icon name="chart" size={34} />
+          </span>
+        </div>
+        <div className="d-group">
+          <ListRow icon="bank" title="Driver Academy" sub="Short lessons to grow your skills" />
+          <ListRow icon="bulb" title="Ways to earn more" sub="Peak hours, bookings and bonuses" />
+          <ListRow icon="leaf" tone="ev" title="EV Pledge" sub="Plan your switch to electric" onClick={() => nav.push('pledge')} />
+        </div>
+      </div>
+
+      {sheet && (
+        <div className="d-scrim" onClick={() => setSheet(false)}>
+          <div className="d-bsheet" onClick={(e) => e.stopPropagation()}>
+            <span className="d-grab" />
+            <h3 className="d-h3">My tools</h3>
+            <div className="d-tools grid">
+              {[...tools, ['crown', 'Benefits', () => {}] as [string, string, () => void], ['people', 'Referrals', () => {}] as [string, string, () => void], ['help', 'Help centre', () => {}] as [string, string, () => void]].map(
+                ([i, l, f]) => (
+                  <button
+                    key={l}
+                    onClick={() => {
+                      setSheet(false)
+                      f()
+                    }}
+                  >
+                    <span className="d-tool-ico">
+                      <Icon name={i} size={20} />
+                    </span>
+                    {l}
+                  </button>
+                ),
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
