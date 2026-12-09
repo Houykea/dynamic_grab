@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import type { Nav } from './types'
+import type { Vehicle } from './vehicle'
 import { DateStrip, HelpAi, Icon, ListRow, Segmented, TopBar } from './shell'
 
 /* ---------- Inbox ---------- */
-export function Inbox({ nav, pledgeRead, onReadPledge }: { nav: Nav; pledgeRead: boolean; onReadPledge: () => void }) {
+export function Inbox({ nav, pledgeRead, onReadPledge, leadSaved }: { nav: Nav; pledgeRead: boolean; onReadPledge: () => void; leadSaved: boolean }) {
   const [tab, setTab] = useState('All')
   const msgs = [
     ['Credit Topup Successful', 'You have successfully topped up your Credit Wallet.', '05 May'],
@@ -34,6 +35,18 @@ export function Inbox({ nav, pledgeRead, onReadPledge }: { nav: Nav; pledgeRead:
         </label>
         <Segmented items={['All', 'Promos', 'Updates (9+)']} value={tab} onChange={setTab} />
         <div className="d-msgs">
+          {leadSaved && tab !== 'Promos' && (
+            <button className="d-msg" onClick={() => nav.push('tryev')}>
+              <span className="d-msg-ico ev">
+                <Icon name="bolt" size={16} />
+              </span>
+              <span className="d-row-txt">
+                <span className="d-row-title">EV interest received</span>
+                <span className="d-row-sub">Thanks! Our EV team will call you within 2 days.</span>
+              </span>
+              <span className="d-msg-date">Now</span>
+            </button>
+          )}
           {tab !== 'Promos' && (
             <button
               className={'d-msg' + (pledgeRead ? '' : ' unread')}
@@ -200,7 +213,7 @@ export function Bookings({ nav }: { nav: Nav }) {
 }
 
 /* ---------- Account ---------- */
-export function Account({ nav }: { nav: Nav }) {
+export function Account({ nav, vehicle }: { nav: Nav; vehicle: Vehicle }) {
   const [sheet, setSheet] = useState(false)
   const tools: [string, string, () => void][] = [
     ['chat', 'Messages', () => nav.reset('inbox')],
@@ -233,7 +246,10 @@ export function Account({ nav }: { nav: Nav }) {
           </span>
         </button>
         <div className="d-card d-perf">
-          <span className="d-perf-h">Tuk-tuk · LPG</span>
+          <span className="d-perf-h">
+            {vehicle.kind} · {vehicle.plate}
+            {vehicle.status === 'review' && <span className="d-pill">In review</span>}
+          </span>
           <div>
             <span>
               <b>✓ 100%</b>

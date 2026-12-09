@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import type { Nav, OfferId, PledgeState, Route, Wallets } from './types'
 import { initialPledge } from './types'
 import { BottomNav, StatusBar } from './shell'
@@ -7,7 +7,11 @@ import Home from './Home'
 import { CashWallet, CreditWallet, Earnings, History, Incentives, Transfer, Txns, Wallet } from './Money'
 import { Account, Bookings, Inbox } from './Other'
 import EVPledge from '../EVPledge'
-import { OfferScreen, TryEV } from './offers'
+import { OfferScreen } from './offers'
+import TryEV from './TryEV'
+import type { TryStep } from './TryEV'
+import { CURRENT_VEHICLE } from './vehicle'
+import type { Vehicle } from './vehicle'
 import Paycheck from './Paycheck'
 import { DRIVER_START, RIDES, keptLPG, nowTime } from './rides'
 import type { DoneTrip, Ride } from './rides'
@@ -42,6 +46,12 @@ export default function DriverApp() {
   const [driverPos, setDriverPos] = useState<LatLngTuple>(DRIVER_START)
   const [lastRide, setLastRide] = useState<Ride>(RIDES[0])
   const kept = trips.reduce((s, t) => s + t.amt, 0)
+
+  // Lead + vehicle on the driver's profile
+  const [leadAt, setLeadAt] = useState<string | null>(null)
+  const [vehicle, setVehicle] = useState<Vehicle>(CURRENT_VEHICLE)
+  const [tryStep, setTryStep] = useState<TryStep>('own') // kept here so 'back' from an offer returns to the same step
+  const saveLead = useCallback(() => setLeadAt((t) => t ?? new Date().toISOString()), [])
 
   const completeRide = (r: Ride) => {
     setTrips((t) => [{ time: nowTime(), place: `${r.pickup.name} → ${r.dropoff.name}`, amt: keptLPG(r), tags: [r.pay] }, ...t])
@@ -123,19 +133,19 @@ export default function DriverApp() {
       screen = <Txns nav={nav} />
       break
     case 'inbox':
-      screen = <Inbox nav={nav} pledgeRead={pledgeRead} onReadPledge={() => setPledgeRead(true)} />
+      screen = <Inbox nav={nav} pledgeRead={pledgeRead} onReadPledge={() => setPledgeRead(true)} leadSaved={!!leadAt} />
       break
     case 'bookings':
       screen = <Bookings nav={nav} />
       break
     case 'account':
-      screen = <Account nav={nav} />
+      screen = <Account nav={nav} vehicle={vehicle} />
       break
     case 'paycheck':
       screen = <Paycheck nav={nav} ride={lastRide} onDone={() => nav.reset('home')} />
       break
     case 'tryev':
-      screen = <TryEV nav={nav} />
+      screen = <TryEV nav={nav} vehicle={vehicle} onLead={saveLead} onRegisterEV={setVehicle} step={tryStep} setStep={setTryStep} />
       break
     case 'offer':
       screen = (

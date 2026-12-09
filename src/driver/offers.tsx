@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { PointerEvent } from 'react'
 import type { Nav, OfferId } from './types'
 import { TopBar } from './shell'
-import { OWN_OFFER, offerById } from './offerData'
+import { offerById } from './offerData'
 import type { Offer } from './offerData'
 
 /** One tappable banner. */
@@ -143,87 +143,6 @@ export function OfferScreen({
         )}
         <button className="d-link center" onClick={() => nav.push('pledge')}>
           Still paying a loan? See EV Pledge →
-        </button>
-      </div>
-    </>
-  )
-}
-
-/** "Try out EV": the two ways to start, side by side in one decision page. */
-export function TryEV({ nav }: { nav: Nav }) {
-  const paths = [
-    {
-      offer: offerById('rent'),
-      best: 'Best if you want to try first',
-      facts: ['$5/day', 'No deposit', 'Stop anytime'],
-      btn: 'Rent an EV',
-    },
-    {
-      offer: OWN_OFFER,
-      best: "Best if you're ready to switch",
-      facts: ['$0 down', '$5.26/day', 'Yours in 4 yrs'],
-      btn: 'Own as you drive',
-    },
-  ]
-  return (
-    <>
-      <TopBar title="Try out EV" onBack={nav.pop} />
-      <div className="d-body">
-        <div>
-          <h2 className="d-tryh">Pick how you start</h2>
-          <p className="d-muted">Keep about ៛1,900 more per trip with an EV.</p>
-        </div>
-
-        {paths.map((p, k) => (
-          <div key={p.offer.id} className="d-path">
-            <span className="d-path-n">{k + 1}</span>
-            <Banner offer={p.offer} onOpen={nav.offer} />
-            <span className="d-path-best">{p.best}</span>
-            <div className="d-facts">
-              {p.facts.map((f) => (
-                <span key={f}>{f}</span>
-              ))}
-            </div>
-            <button className="d-btn" onClick={() => nav.offer(p.offer.id)}>
-              {p.btn}
-            </button>
-          </div>
-        ))}
-
-        <table className="d-cmp">
-          <thead>
-            <tr>
-              <th />
-              <th>Rent</th>
-              <th>Own</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>Per day</td>
-              <td>$5</td>
-              <td>$5.26</td>
-            </tr>
-            <tr>
-              <td>Upfront</td>
-              <td>No deposit</td>
-              <td>$0 (trade-in)</td>
-            </tr>
-            <tr>
-              <td>EV is yours</td>
-              <td>No</td>
-              <td>After 4 yrs</td>
-            </tr>
-            <tr>
-              <td>Stop anytime</td>
-              <td>Yes</td>
-              <td>No</td>
-            </tr>
-          </tbody>
-        </table>
-
-        <button className="d-link center" onClick={() => nav.push('pledge')}>
-          Still paying your tuk-tuk loan? See EV Pledge →
         </button>
       </div>
     </>
