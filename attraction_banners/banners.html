@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>EV attraction banners</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: transparent; }
+  body { font-family: Poppins, 'Segoe UI', sans-serif; }
+  .b { display: none; position: relative; width: 1290px; height: 560px; border-radius: 44px; overflow: hidden; }
+  .b.show { display: block; }
+  body.all .b { display: block; margin-bottom: 30px; }
+
+  .txt { position: absolute; left: 84px; top: 56px; bottom: 76px; width: 640px; z-index: 2; display: flex; flex-direction: column; align-items: flex-start; }
+  .kicker { display: inline-block; font-size: 26px; font-weight: 700; padding: 8px 22px; border-radius: 99px; letter-spacing: .02em; }
+  .h { font-size: 54px; font-weight: 800; line-height: 1.05; margin-top: 18px; letter-spacing: -.01em; }
+  .big { white-space: nowrap; font-size: 176px; font-weight: 900; line-height: .9; letter-spacing: -.04em; margin-top: 10px; display: flex; align-items: flex-start; }
+  .big sup { font-size: 64px; font-weight: 800; margin: 26px 0 0 10px; letter-spacing: 0; line-height: 1; }
+  .big .unit { font-size: 70px; font-weight: 800; align-self: flex-end; margin: 0 0 22px 14px; letter-spacing: 0; line-height: 1; }
+  .sub { font-size: 28px; font-weight: 600; margin: 10px 0 18px; }
+  .cta { margin-top: auto; display: inline-block; font-size: 26px; font-weight: 700; padding: 14px 34px; border-radius: 99px; }
+  .tc { position: absolute; right: 40px; bottom: 30px; font-size: 18px; font-weight: 500; opacity: .75; z-index: 2; }
+  .dots { position: absolute; left: 50%; bottom: 34px; transform: translateX(-50%); display: flex; gap: 14px; z-index: 2; }
+  .dots i { width: 16px; height: 16px; border-radius: 50%; background: currentColor; opacity: .3; }
+  .dots i.on { opacity: 1; width: 40px; border-radius: 99px; }
+  .art { position: absolute; right: 0; top: 0; width: 560px; height: 560px; z-index: 1; }
+
+  /* 1 charging */
+  #charge { background: radial-gradient(circle at 82% 40%, #1FA463 0%, #0B7A45 45%, #06512E 100%); color: #fff; }
+  #charge .kicker { background: #FFD43B; color: #06512E; }
+  #charge .big { color: #FFD43B; }
+  #charge .cta { background: #fff; color: #0B7A45; }
+
+  /* 2 trade-in */
+  #trade { background: #E8F3EC; color: #0B3D24; }
+  #trade::before { content: ''; position: absolute; right: -120px; top: -160px; width: 760px; height: 760px; border-radius: 50%; background: #CBE6D5; }
+  #trade .kicker { background: #0B7A45; color: #fff; }
+  #trade .big { color: #0B7A45; }
+  #trade .cta { background: #0B7A45; color: #fff; }
+
+  /* 3 smart loan */
+  #loan { background: linear-gradient(115deg, #FFD84D 0%, #F6B400 60%, #E09A00 100%); color: #3B2A00; }
+  #loan .kicker { background: #0B7A45; color: #fff; }
+  #loan .big { color: #0B3D24; }
+  #loan .cta { background: #0B3D24; color: #FFD84D; }
+
+  /* 4 invite */
+  #invite { background: #FFFBEA; color: #3A2A06; }
+  #invite::before { content: ''; position: absolute; left: -200px; top: -260px; width: 1080px; height: 1080px; border-radius: 50%; background: #FFE14D; }
+  #invite .kicker { background: #0B7A45; color: #fff; }
+  #invite .big { color: #0B3D24; }
+  #invite .cta { background: #0B7A45; color: #fff; }
+
+  /* 5 pay-as-you-go */
+  #rent { background: linear-gradient(120deg, #0E8A6A 0%, #0B7A45 55%, #075C35 100%); color: #fff; }
+  #rent .kicker { background: rgba(255,255,255,.18); color: #fff; }
+  #rent .big { color: #fff; }
+  #rent .big .unit { color: #B8F0CF; }
+  #rent .cta { background: #FFD43B; color: #06512E; }
+
+  /* ---- in-app mode (?app): shown at ~358px wide in the driver app (scale ~0.28) ---- */
+  .short { display: none; }
+  body.app .full { display: none; }
+  body.app .short { display: inline; }
+  body.app .sub, body.app .tc, body.app .dots { display: none; }
+  body.app .txt { top: 52px; bottom: 52px; }
+  body.app .kicker { font-size: 38px; padding: 10px 28px; }
+  body.app .h { font-size: 70px; margin-top: 22px; }
+  body.app .big { font-size: 190px; margin-top: 8px; }
+  body.app .big sup { font-size: 76px; }
+  body.app .big .unit { font-size: 80px; }
+  body.app .cta { font-size: 40px; padding: 18px 44px; }
+  body.app #charge .big, body.app #loan .big { font-size: 172px !important; }
+  body.app #invite .big { font-size: 160px !important; }
+
+  /* 6 own as you drive (trade-in) */
+  #own { background: linear-gradient(120deg, #F2FAF5 0%, #E8F3EC 55%, #D3EBDD 100%); color: #0B3D24; }
+  #own::before { content: ''; position: absolute; right: -140px; top: -120px; width: 720px; height: 720px; border-radius: 50%; background: #0B7A45; }
+  #own .kicker { background: #0B7A45; color: #fff; }
+  #own .big { color: #0B7A45; font-size: 150px !important; }
+  #own .big .unit { color: #0B3D24; }
+  #own .cta { background: #0B7A45; color: #fff; }
+  #own .tc { color: #fff; bottom: 14px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <!-- side-view tuk-tuk, 300x200 -->
+    <symbol id="tuk" viewBox="0 0 300 200">
+      <rect x="22" y="22" width="236" height="22" rx="11" fill="var(--roof)" />
+      <rect x="44" y="44" width="9" height="62" fill="var(--frame)" />
+      <rect x="150" y="44" width="9" height="62" fill="var(--frame)" />
+      <path d="M196 44 H236 L264 104 H196 Z" fill="var(--glass)" />
+      <rect x="62" y="76" width="82" height="26" rx="8" fill="var(--seat)" />
+      <path d="M26 100 H272 Q284 100 284 114 V140 H26 Q12 140 12 126 V114 Q12 100 26 100 Z" fill="var(--body)" />
+      <rect x="252" y="110" width="22" height="10" rx="5" fill="#FFE27A" />
+      <circle cx="74" cy="146" r="28" fill="#1E2A23" /><circle cx="74" cy="146" r="12" fill="#C9D3CC" />
+      <circle cx="232" cy="146" r="28" fill="#1E2A23" /><circle cx="232" cy="146" r="12" fill="#C9D3CC" />
+    </symbol>
+    <symbol id="bolt" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 10-13h-7z" /></symbol>
+  </defs>
+</svg>
+
+<!-- 1. CHARGING DISCOUNT -->
+<section class="b" id="charge">
+  <div class="txt">
+    <span class="kicker"><span class="full">⚡ EV drivers</span><span class="short">⚡ Partner stations</span></span>
+    <h2 class="h"><span class="full">Charge for less</span><span class="short">Save on charging</span></h2>
+    <div class="big">10–20<sup>%</sup></div>
+    <p class="sub"><b style="color:#FFD43B;font-weight:900">OFF</b> at partner charging stations</p>
+    <span class="cta">Find a station</span>
+  </div>
+  <svg class="art" viewBox="0 0 560 560">
+    <circle cx="300" cy="280" r="210" fill="#fff" opacity=".08" />
+    <circle cx="300" cy="280" r="150" fill="#fff" opacity=".08" />
+    <!-- charger -->
+    <rect x="200" y="110" width="170" height="330" rx="28" fill="#fff" />
+    <rect x="224" y="140" width="122" height="90" rx="14" fill="#E8F3EC" />
+    <use href="#bolt" x="255" y="152" width="60" height="66" fill="#0B7A45" />
+    <rect x="236" y="256" width="98" height="16" rx="8" fill="#DDE5DF" />
+    <rect x="236" y="284" width="66" height="16" rx="8" fill="#DDE5DF" />
+    <rect x="180" y="430" width="210" height="26" rx="13" fill="#DDE5DF" />
+    <!-- cable + plug -->
+    <path d="M370 330 C470 330 470 210 420 170" fill="none" stroke="#FFD43B" stroke-width="18" stroke-linecap="round" />
+    <rect x="392" y="118" width="58" height="66" rx="14" fill="#FFD43B" transform="rotate(-25 421 151)" />
+    <rect x="400" y="96" width="10" height="28" rx="5" fill="#FFD43B" transform="rotate(-25 421 151)" />
+    <rect x="428" y="96" width="10" height="28" rx="5" fill="#FFD43B" transform="rotate(-25 421 151)" />
+    <!-- tag -->
+    <g transform="rotate(12 470 400)">
+      <rect x="400" y="360" width="140" height="80" rx="18" fill="#FFD43B" />
+      <text x="470" y="414" text-anchor="middle" font-size="40" font-weight="900" fill="#06512E">SAVE</text>
+    </g>
+  </svg>
+  <div class="dots" style="color:#fff"><i class="on"></i><i></i><i></i><i></i><i></i></div>
+  <span class="tc">*Terms apply</span>
+</section>
+
+<!-- 2. TRADE-IN -->
+<section class="b" id="trade">
+  <div class="txt">
+    <span class="kicker">Trade-in with Grab</span>
+    <h2 class="h"><span class="full">Old LPG tuk-tuk in,<br />new EV out</span><span class="short">Swap LPG for EV</span></h2>
+    <div class="big">$0<span class="unit">down</span></div>
+    <p class="sub">Your old tuk-tuk pays the deposit</p>
+    <span class="cta">Value my tuk-tuk</span>
+  </div>
+  <svg class="art" viewBox="0 0 560 560">
+    <!-- old LPG -->
+    <g style="--roof:#9AA79F;--frame:#6C7A71;--glass:#D9E0DB;--seat:#B7C1BA;--body:#8A978F" opacity=".95">
+      <use href="#tuk" x="40" y="60" width="270" height="180" />
+    </g>
+    <rect x="70" y="40" width="96" height="40" rx="20" fill="#fff" />
+    <text x="118" y="68" text-anchor="middle" font-size="22" font-weight="800" fill="#6C7A71">LPG</text>
+    <!-- swap arrow -->
+    <path d="M320 210 C400 220 420 260 410 300" fill="none" stroke="#0B7A45" stroke-width="16" stroke-linecap="round" />
+    <path d="M384 290 L410 322 L436 288" fill="none" stroke="#0B7A45" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" />
+    <!-- new EV -->
+    <g style="--roof:#0B7A45;--frame:#075C35;--glass:#BFE6F2;--seat:#E8F3EC;--body:#13995A">
+      <use href="#tuk" x="170" y="300" width="340" height="226" />
+    </g>
+    <circle cx="300" cy="438" r="24" fill="#FFD43B" />
+    <use href="#bolt" x="286" y="422" width="28" height="32" fill="#06512E" />
+    <rect x="410" y="290" width="86" height="40" rx="20" fill="#0B7A45" />
+    <text x="453" y="318" text-anchor="middle" font-size="22" font-weight="800" fill="#fff">EV</text>
+  </svg>
+  <div class="dots" style="color:#0B7A45"><i></i><i class="on"></i><i></i><i></i><i></i></div>
+  <span class="tc">*Subject to vehicle check</span>
+</section>
+
+<!-- 3. SMART LOAN -->
+<section class="b" id="loan">
+  <div class="txt">
+    <span class="kicker">With Grab's bank partners</span>
+    <h2 class="h">EV Smart Loan</h2>
+    <p class="sub" style="margin-top:6px">Interest rate</p>
+    <div class="big" style="margin-top:0;font-size:160px">5–10<sup>%</sup><span class="unit">/ year</span></div>
+    <span class="cta">Check my rate</span>
+  </div>
+  <svg class="art" viewBox="0 0 560 560">
+    <circle cx="320" cy="290" r="220" fill="#fff" opacity=".22" />
+    <!-- phone -->
+    <g transform="rotate(-8 300 290)">
+      <rect x="196" y="70" width="220" height="420" rx="34" fill="#1E2A23" />
+      <rect x="210" y="86" width="192" height="388" rx="24" fill="#fff" />
+      <rect x="276" y="96" width="60" height="10" rx="5" fill="#1E2A23" />
+      <rect x="230" y="130" width="152" height="24" rx="8" fill="#E8F3EC" />
+      <text x="306" y="148" text-anchor="middle" font-size="16" font-weight="700" fill="#0B7A45">EV Smart Loan</text>
+      <circle cx="306" cy="232" r="52" fill="#0B7A45" />
+      <path d="M282 232 L300 250 L332 214" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" />
+      <text x="306" y="322" text-anchor="middle" font-size="28" font-weight="800" fill="#0B3D24">Approved</text>
+      <rect x="236" y="346" width="140" height="14" rx="7" fill="#DDE5DF" />
+      <rect x="256" y="372" width="100" height="14" rx="7" fill="#DDE5DF" />
+      <rect x="236" y="410" width="140" height="44" rx="22" fill="#0B7A45" />
+    </g>
+    <!-- coins -->
+    <g font-weight="900" text-anchor="middle">
+      <circle cx="450" cy="420" r="58" fill="#0B7A45" /><circle cx="450" cy="420" r="44" fill="#13995A" />
+      <text x="450" y="440" font-size="56" fill="#FFD84D">$</text>
+      <circle cx="120" cy="160" r="40" fill="#0B7A45" /><circle cx="120" cy="160" r="30" fill="#13995A" />
+      <text x="120" y="174" font-size="38" fill="#FFD84D">%</text>
+    </g>
+    <!-- ribbon -->
+    <g transform="rotate(10 470 120)">
+      <rect x="380" y="86" width="180" height="62" rx="14" fill="#0B3D24" />
+      <text x="470" y="127" text-anchor="middle" font-size="26" font-weight="800" fill="#FFD84D">LOW RATE</text>
+    </g>
+  </svg>
+  <div class="dots" style="color:#0B3D24"><i></i><i></i><i class="on"></i><i></i><i></i></div>
+  <span class="tc">*Rate depends on bank approval</span>
+</section>
+
+<!-- 4. INVITE FRIENDS -->
+<section class="b" id="invite">
+  <div class="txt">
+    <span class="kicker">Refer a driver</span>
+    <h2 class="h">Invite friends to EV</h2>
+    <div class="big" style="font-size:156px">40,000<sup>៛</sup></div>
+    <p class="sub">for you, for each friend who switches</p>
+    <span class="cta">Invite now</span>
+  </div>
+  <svg class="art" viewBox="0 0 560 560">
+    <!-- share icon -->
+    <g fill="none" stroke="#0B7A45" stroke-width="12" stroke-linecap="round">
+      <path d="M110 140 L170 108 M110 150 L170 184" />
+    </g>
+    <circle cx="96" cy="146" r="22" fill="#0B7A45" /><circle cx="184" cy="100" r="22" fill="#0B7A45" /><circle cx="184" cy="192" r="22" fill="#0B7A45" />
+    <!-- driver 1 -->
+    <circle cx="250" cy="200" r="58" fill="#E9B894" />
+    <path d="M192 192 Q194 130 250 128 Q308 130 308 192 Q290 160 250 160 Q210 160 192 192 Z" fill="#2B2018" />
+    <path d="M160 470 Q160 290 250 290 Q340 290 340 470 Z" fill="#0B7A45" />
+    <rect x="236" y="250" width="28" height="44" fill="#E9B894" />
+    <!-- driver 2 -->
+    <circle cx="410" cy="232" r="54" fill="#D8A27C" />
+    <path d="M354 220 Q360 168 410 166 Q462 168 466 220 Q446 196 410 196 Q376 196 354 220 Z" fill="#1E1611" />
+    <path d="M326 480 Q326 318 410 318 Q494 318 494 480 Z" fill="#13995A" />
+    <rect x="397" y="280" width="26" height="42" fill="#D8A27C" />
+    <!-- phone in hand -->
+    <rect x="272" y="330" width="80" height="140" rx="14" fill="#1E2A23" />
+    <rect x="280" y="340" width="64" height="118" rx="8" fill="#E8F3EC" />
+    <use href="#bolt" x="296" y="370" width="32" height="40" fill="#0B7A45" />
+    <!-- coin -->
+    <circle cx="470" cy="110" r="52" fill="#F6B400" /><circle cx="470" cy="110" r="40" fill="#FFD84D" />
+    <text x="470" y="130" text-anchor="middle" font-size="54" font-weight="900" fill="#8A5A00">៛</text>
+  </svg>
+  <div class="dots" style="color:#0B7A45"><i></i><i></i><i></i><i class="on"></i><i></i></div>
+  <span class="tc">*Paid when friend completes 30 EV trips</span>
+</section>
+
+<!-- 5. PAY-AS-YOU-GO -->
+<section class="b" id="rent">
+  <div class="txt">
+    <span class="kicker">Pay-as-you-go</span>
+    <h2 class="h"><span class="full">Rent an EV, no loan</span><span class="short">Rent an EV</span></h2>
+    <div class="big">$5<span class="unit">/ day</span></div>
+    <p class="sub">No deposit · Stop anytime</p>
+    <span class="cta">Start renting</span>
+  </div>
+  <svg class="art" viewBox="0 0 560 560">
+    <circle cx="300" cy="300" r="220" fill="#fff" opacity=".08" />
+    <!-- calendar -->
+    <g transform="rotate(-8 170 160)">
+      <rect x="90" y="80" width="170" height="160" rx="22" fill="#fff" />
+      <rect x="90" y="80" width="170" height="44" rx="22" fill="#FFD43B" />
+      <rect x="90" y="104" width="170" height="20" fill="#FFD43B" />
+      <text x="175" y="200" text-anchor="middle" font-size="64" font-weight="900" fill="#0B7A45">1</text>
+      <text x="175" y="228" text-anchor="middle" font-size="20" font-weight="700" fill="#66756c">DAY</text>
+    </g>
+    <!-- key -->
+    <g transform="rotate(30 440 150)">
+      <circle cx="440" cy="120" r="44" fill="none" stroke="#FFD43B" stroke-width="16" />
+      <rect x="432" y="160" width="16" height="110" rx="8" fill="#FFD43B" />
+      <rect x="448" y="226" width="30" height="14" rx="7" fill="#FFD43B" />
+      <rect x="448" y="250" width="22" height="14" rx="7" fill="#FFD43B" />
+    </g>
+    <!-- EV tuk-tuk -->
+    <g style="--roof:#FFD43B;--frame:#E5B800;--glass:#CFEFFF;--seat:#fff;--body:#fff">
+      <use href="#tuk" x="70" y="280" width="420" height="280" />
+    </g>
+    <circle cx="232" cy="420" r="26" fill="#0B7A45" />
+    <use href="#bolt" x="216" y="402" width="32" height="36" fill="#FFD43B" />
+  </svg>
+  <div class="dots" style="color:#fff"><i></i><i></i><i></i><i></i><i class="on"></i></div>
+  <span class="tc">*Price for illustration</span>
+</section>
+
+<!-- 6. TRADE-IN: OWN AS YOU DRIVE -->
+<section class="b" id="own">
+  <div class="txt">
+    <span class="kicker">Trade-in with Grab</span>
+    <h2 class="h"><span class="full">Trade in, own as<br />you drive</span><span class="short">Own as you drive</span></h2>
+    <div class="big">$5.26<span class="unit">/ day</span></div>
+    <p class="sub">$0 down · Yours in 4 years</p>
+    <span class="cta">Start owning</span>
+  </div>
+  <svg class="art" viewBox="0 0 560 560">
+    <!-- ownership ring: 4 years -->
+    <circle cx="340" cy="160" r="104" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="22" />
+    <circle cx="340" cy="160" r="104" fill="none" stroke="#FFD43B" stroke-width="22" stroke-linecap="round"
+            stroke-dasharray="653" stroke-dashoffset="163" transform="rotate(-90 340 160)" />
+    <text x="340" y="160" text-anchor="middle" font-size="54" font-weight="900" fill="#fff">4 yrs</text>
+    <text x="340" y="196" text-anchor="middle" font-size="22" font-weight="700" fill="#B8F0CF">then it's yours</text>
+    <!-- EV tuk-tuk -->
+    <g style="--roof:#FFD43B;--frame:#E5B800;--glass:#CFEFFF;--seat:#E8F3EC;--body:#fff">
+      <use href="#tuk" x="150" y="320" width="330" height="220" />
+    </g>
+    <circle cx="278" cy="432" r="22" fill="#0B7A45" />
+    <use href="#bolt" x="265" y="417" width="26" height="30" fill="#FFD43B" />
+    <!-- "YOURS" key tag -->
+    <g transform="rotate(-12 440 290)">
+      <rect x="380" y="262" width="136" height="58" rx="14" fill="#FFD43B" />
+      <circle cx="398" cy="291" r="8" fill="#0B7A45" />
+      <text x="458" y="302" text-anchor="middle" font-size="28" font-weight="900" fill="#06512E">YOURS</text>
+    </g>
+  </svg>
+  <span class="tc">*Subject to approval</span>
+</section>
+<script>
+  const id = location.hash.slice(1)
+  const el = id && document.getElementById(id)
+  if (el) el.classList.add('show')
+  else document.body.classList.add('all')
+  if (location.search.includes('app')) document.body.classList.add('app')
+</script>
+</body>
+</html>

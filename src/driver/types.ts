@@ -13,11 +13,16 @@ export type Route =
   | 'bookings'
   | 'account'
   | 'pledge'
+  | 'offer'
+  | 'tryev'
+
+export type OfferId = 'trade' | 'rent' | 'loan' | 'charge' | 'own'
 
 export type Nav = {
   push: (r: Route) => void
   pop: () => void
   reset: (r: Route) => void
+  offer: (id: OfferId) => void
 }
 
 export type Stage = 1 | 2 | 3

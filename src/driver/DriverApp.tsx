@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { Nav, PledgeState, Route, Wallets } from './types'
+import type { Nav, OfferId, PledgeState, Route, Wallets } from './types'
 import { initialPledge } from './types'
 import { BottomNav, StatusBar } from './shell'
 import type { Tab } from './shell'
@@ -7,13 +7,14 @@ import Home from './Home'
 import { CashWallet, CreditWallet, Earnings, History, Incentives, Transfer, Txns, Wallet } from './Money'
 import { Account, Bookings, Inbox } from './Other'
 import EVPledge from '../EVPledge'
+import { OfferScreen, TryEV } from './offers'
 import './driver.css'
 
 const MAIN_TABS: Route[] = ['home', 'earnings', 'bookings', 'inbox', 'account']
 const MONEY_TABS: Route[] = ['earnings', 'incentives', 'wallet']
 const ALL: Route[] = [
   'home', 'earnings', 'history', 'incentives', 'wallet', 'credit', 'cash',
-  'cashout', 'topup', 'txns', 'inbox', 'bookings', 'account', 'pledge',
+  'cashout', 'topup', 'txns', 'inbox', 'bookings', 'account', 'pledge', 'offer', 'tryev',
 ]
 
 export default function DriverApp() {
@@ -25,12 +26,18 @@ export default function DriverApp() {
   const [wallets, setWallets] = useState<Wallets>({ credit: 37100, cash: 65904 })
   const [pledge, setPledge] = useState<PledgeState>(initialPledge)
   const [pledgeRead, setPledgeRead] = useState(false)
+  const [offerId, setOfferId] = useState<OfferId>('trade')
+  const [interest, setInterest] = useState<OfferId[]>([])
 
   const route = stack[stack.length - 1]
   const nav: Nav = {
     push: (r) => setStack((s) => [...s, r]),
     pop: () => setStack((s) => (s.length > 1 ? s.slice(0, -1) : s)),
     reset: (r) => setStack(r === 'home' ? ['home'] : ['home', r]),
+    offer: (id) => {
+      setOfferId(id)
+      setStack((s) => [...s, 'offer'])
+    },
   }
 
   // Home-level tabs (as in the driver app's main screen)
@@ -63,7 +70,7 @@ export default function DriverApp() {
       screen = <History nav={nav} />
       break
     case 'incentives':
-      screen = <Incentives />
+      screen = <Incentives nav={nav} />
       break
     case 'wallet':
       screen = <Wallet nav={nav} w={wallets} pledge={pledge} />
@@ -91,6 +98,20 @@ export default function DriverApp() {
       break
     case 'account':
       screen = <Account nav={nav} />
+      break
+    case 'tryev':
+      screen = <TryEV nav={nav} />
+      break
+    case 'offer':
+      screen = (
+        <OfferScreen
+          key={offerId}
+          nav={nav}
+          id={offerId}
+          interested={interest.includes(offerId)}
+          onInterest={(id) => setInterest((l) => [...l, id])}
+        />
+      )
       break
     case 'pledge':
       screen = <EVPledge s={pledge} set={setPledge} onBack={() => (stack.length > 1 ? nav.pop() : nav.reset('wallet'))} />

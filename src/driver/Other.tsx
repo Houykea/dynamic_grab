@@ -52,9 +52,19 @@ export function Inbox({ nav, pledgeRead, onReadPledge }: { nav: Nav; pledgeRead:
               <span className="d-msg-date">Today</span>
             </button>
           )}
-          {tab === 'Promos' ? (
-            <p className="d-empty">No promos right now.</p>
-          ) : (
+          {tab !== 'Updates (9+)' && (
+            <button className="d-msg" onClick={() => nav.offer('trade')}>
+              <span className="d-msg-ico ev">
+                <Icon name="car" size={16} />
+              </span>
+              <span className="d-row-txt">
+                <span className="d-row-title">📌 Swap your LPG tuk-tuk for an EV</span>
+                <span className="d-row-sub">Trade-in with Grab: $0 down. Get a free value check.</span>
+              </span>
+              <span className="d-msg-date">Pinned</span>
+            </button>
+          )}
+          {tab === 'Promos' ? null : (
             msgs.map(([t, s, d], i) => (
               <div key={i} className="d-msg">
                 <span className="d-msg-ico">

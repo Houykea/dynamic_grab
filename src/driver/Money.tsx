@@ -2,6 +2,10 @@ import { useState } from 'react'
 import type { Nav, PledgeState, Route, Wallets } from './types'
 import { riel } from './types'
 import { DateStrip, HelpAi, Icon, ListRow, Segmented, TopBar } from './shell'
+import { Banner } from './offers'
+import { offerById } from './offerData'
+import EVCompare, { EVTripHint } from './EVCompare'
+import { TODAY_KEPT, TRIPS_TODAY } from './ev'
 
 /* ---------- Earnings ---------- */
 export function Earnings({ nav }: { nav: Nav }) {
@@ -39,6 +43,8 @@ export function Earnings({ nav }: { nav: Nav }) {
         <div className="d-group">
           <ListRow title="Completed jobs" sub="2 jobs" onClick={() => nav.push('history')} />
         </div>
+        <p className="d-hint">EV drivers spend less per trip on energy.</p>
+        <Banner offer={offerById('charge')} onOpen={nav.offer} />
       </div>
     </>
   )
@@ -65,7 +71,15 @@ export function History({ nav }: { nav: Nav }) {
         {tab === 'Daily' && <DateStrip days={WEEK} selected={day} onSelect={setDay} />}
         <div className="d-card">
           <span className="d-muted">Total earnings</span>
-          <b className="d-big">{tab === 'Weekly' ? '៛5,842' : today ? '៛5,842' : '៛0'}</b>
+          <b className="d-big">{tab === 'Weekly' || today ? riel(TODAY_KEPT) : '៛0'}</b>
+          {(tab === 'Weekly' || today) && (
+            <>
+              <EVCompare kept={TODAY_KEPT} trips={TRIPS_TODAY} title={tab === 'Weekly' ? 'With an EV this week' : 'With an EV today'} />
+              <button className="d-trybtn" onClick={() => nav.push('tryev')}>
+                <Icon name="bolt" size={18} /> Try out EV
+              </button>
+            </>
+          )}
         </div>
         {today || tab === 'Weekly' ? (
           <>
@@ -97,7 +111,10 @@ function Trip({ time, place, amt, tags }: { time: string; place: string; amt: nu
           ))}
         </span>
       </span>
-      <b>{riel(amt)}</b>
+      <span className="d-trip-amt">
+        <b>{riel(amt)}</b>
+        <EVTripHint />
+      </span>
       <span className="d-chev">
         <Icon name="chevron" size={18} />
       </span>
@@ -106,7 +123,7 @@ function Trip({ time, place, amt, tags }: { time: string; place: string; amt: nu
 }
 
 /* ---------- Incentives ---------- */
-export function Incentives() {
+export function Incentives({ nav }: { nav: Nav }) {
   const [tab, setTab] = useState('Today')
   return (
     <>
@@ -127,6 +144,8 @@ export function Incentives() {
               <text x="74" y="16" fontSize="12" fill="#9AA79F" fontWeight="700">z z</text>
             </svg>
             <p>{tab === 'Today' ? 'No incentives available today.' : 'No upcoming incentives yet.'}</p>
+            <p className="d-hint">Want to earn more? Try an EV for a day.</p>
+            <Banner offer={offerById('rent')} onOpen={nav.offer} />
           </div>
         )}
       </div>
@@ -183,6 +202,7 @@ export function Wallet({ nav, w, pledge }: { nav: Nav; w: Wallets; pledge: Pledg
             onClick={() => nav.push('pledge')}
           />
         </div>
+        <Banner offer={offerById('loan')} onOpen={nav.offer} />
       </div>
     </>
   )
