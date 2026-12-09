@@ -1,8 +1,15 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { PointerEvent, ReactNode } from 'react'
 import type { Nav } from './types'
 import EVCompare from './EVCompare'
-import { TODAY_KEPT, TRIPS_TODAY } from './ev'
+import { YESTERDAY_KEPT } from './ev'
+import { riel } from './types'
+import type { LatLngTuple } from 'leaflet'
+import type { Ride } from './rides'
+import { fetchRoute } from './rides'
+import type { Drive } from './LiveMap'
+import { JobOffer, TripPanel } from './Trip'
+import type { Phase } from './Trip'
 import { Icon } from './shell'
 import LiveMap from './LiveMap'
 import { Carousel } from './offers'
@@ -13,7 +20,25 @@ const SHEET_HALF = 282 // default: map strip + sheet
 const SHEET_FULL = 0 // sheet covers the map
 const SHEET_PEEK = 96 // visible sheet height when collapsed (handle + auto-accept row)
 
-export default function Home({ nav }: { nav: Nav }) {
+const PANEL_H = { offer: 360, trip: 250 } // trip panel heights, for map padding
+const MS_TO_PICKUP = 4500
+const MS_TO_DROP = 7000
+
+export default function Home({
+  nav,
+  kept,
+  trips,
+  driverPos,
+  ride,
+  onComplete,
+}: {
+  nav: Nav
+  kept: number
+  trips: number
+  driverPos: LatLngTuple
+  ride: Ride | null
+  onComplete: (ride: Ride) => void
+}) {
   const [online, setOnline] = useState(true)
   const [auto, setAuto] = useState(false)
   const [showHi, setShowHi] = useState(true)
@@ -21,7 +46,48 @@ export default function Home({ nav }: { nav: Nav }) {
   const [openNews, setOpenNews] = useState(true)
   const [moved, setMoved] = useState(false)
   const [recenter, setRecenter] = useState(0)
-  const [onTrip] = useState(false) // carousel must not auto-rotate during a trip
+
+  // ---- mock job: tap passenger → offer → pickup → drop-off → pay-check ----
+  const [phase, setPhase] = useState<Phase>('idle')
+  const [toPickup, setToPickup] = useState<LatLngTuple[] | null>(null)
+  const [tripPath, setTripPath] = useState<LatLngTuple[] | null>(null)
+  const [drive, setDrive] = useState<Drive | null>(null)
+  const onTrip = phase !== 'idle' // carousel must not auto-rotate during a job
+
+  useEffect(() => {
+    if (phase !== 'offer' || !ride) return
+    const ac = new AbortController()
+    fetchRoute(driverPos, ride.pickup.pos, ac.signal).then(setToPickup).catch(() => {})
+    fetchRoute(ride.pickup.pos, ride.dropoff.pos, ac.signal).then(setTripPath).catch(() => {})
+    return () => ac.abort()
+  }, [phase, ride, driverPos])
+
+  const openOffer = () => {
+    if (!ride) return
+    // straight lines first, replaced by road routes when they arrive
+    setToPickup([driverPos, ride.pickup.pos])
+    setTripPath([ride.pickup.pos, ride.dropoff.pos])
+    setPhase('offer')
+  }
+  const decline = useCallback(() => setPhase('idle'), [])
+  const accept = () => {
+    setPhase('toPickup')
+    setDrive({ id: 1, path: toPickup!, ms: MS_TO_PICKUP })
+  }
+  const startTrip = () => {
+    setPhase('toDrop')
+    setDrive({ id: 2, path: tripPath!, ms: MS_TO_DROP })
+  }
+  const arrived = (id: number) => setPhase(id === 1 ? 'atPickup' : 'atDrop')
+
+  const routeShown =
+    phase === 'offer' && toPickup && tripPath
+      ? [...toPickup, ...tripPath]
+      : phase === 'toPickup' || phase === 'atPickup'
+        ? toPickup
+        : phase === 'toDrop' || phase === 'atDrop'
+          ? tripPath
+          : null
 
   // ---- draggable bottom sheet ----
   const homeRef = useRef<HTMLDivElement>(null)
@@ -74,8 +140,21 @@ export default function Home({ nav }: { nav: Nav }) {
       {/* Map layer: fills the screen. Fallback drawing shows if tiles can't load (offline). */}
       <div className="d-maplayer">
         <MapArt />
-        <LiveMap visibleH={mapH} recenterSignal={recenter} onMoved={setMoved} />
-        <div className={'d-mapctl' + (top < 120 ? ' hide' : '')} style={{ top: top - 92 }}>
+        <LiveMap
+          visibleH={mapH}
+          bottomPad={phase === 'offer' ? PANEL_H.offer : PANEL_H.trip}
+          driverStart={driverPos}
+          recenterSignal={recenter}
+          onMoved={setMoved}
+          passenger={online && phase === 'idle' && ride ? { pos: ride.pickup.pos, name: ride.passenger } : null}
+          onPassengerTap={openOffer}
+          route={routeShown}
+          pickup={onTrip && ride && phase !== 'toDrop' && phase !== 'atDrop' ? ride.pickup.pos : null}
+          dropoff={onTrip && ride ? ride.dropoff.pos : null}
+          drive={drive}
+          onArrive={arrived}
+        />
+        <div className={'d-mapctl' + (top < 120 || onTrip ? ' hide' : '')} style={{ top: top - 92 }}>
           <button
             className={'d-power' + (online ? ' on' : '')}
             aria-label={online ? 'Go offline' : 'Go online'}
@@ -96,8 +175,20 @@ export default function Home({ nav }: { nav: Nav }) {
         </div>
       </div>
 
+      {/* Job UI replaces the sheet while a ride is active */}
+      {phase === 'offer' && ride && <JobOffer ride={ride} onAccept={accept} onDecline={decline} />}
+      {onTrip && phase !== 'offer' && ride && (
+        <TripPanel
+          ride={ride}
+          phase={phase}
+          driveMs={phase === 'toPickup' ? MS_TO_PICKUP : MS_TO_DROP}
+          onStart={startTrip}
+          onComplete={() => onComplete(ride)}
+        />
+      )}
+
       {/* Bottom sheet: drag or tap the handle to snap between peek / half / full */}
-      <div className={'d-sheet ' + snap + (dragTop !== null ? ' dragging' : '')} style={{ top }}>
+      <div className={'d-sheet ' + snap + (dragTop !== null ? ' dragging' : '') + (onTrip ? ' away' : '')} style={{ top }}>
         <button
           className="d-handle"
           aria-label={sheetLabel}
@@ -150,12 +241,12 @@ export default function Home({ nav }: { nav: Nav }) {
                     👏
                   </span>
                   <p>
-                    Nice! You earned <b>៛2,921</b> more than yesterday.
+                    Nice! You earned <b>{riel(kept - YESTERDAY_KEPT)}</b> more than yesterday.
                   </p>
                 </div>
 
                 {/* EV comparison: the driver's own day, replayed with an EV */}
-                <EVCompare kept={TODAY_KEPT} trips={TRIPS_TODAY} />
+                <EVCompare kept={kept} trips={trips} />
 
                 <div className="d-hi-actions">
                   <button className="d-trybtn" onClick={() => nav.push('tryev')}>

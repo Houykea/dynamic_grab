@@ -8,13 +8,17 @@ import { CashWallet, CreditWallet, Earnings, History, Incentives, Transfer, Txns
 import { Account, Bookings, Inbox } from './Other'
 import EVPledge from '../EVPledge'
 import { OfferScreen, TryEV } from './offers'
+import Paycheck from './Paycheck'
+import { DRIVER_START, RIDES, keptLPG, nowTime } from './rides'
+import type { DoneTrip, Ride } from './rides'
+import type { LatLngTuple } from 'leaflet'
 import './driver.css'
 
 const MAIN_TABS: Route[] = ['home', 'earnings', 'bookings', 'inbox', 'account']
 const MONEY_TABS: Route[] = ['earnings', 'incentives', 'wallet']
 const ALL: Route[] = [
   'home', 'earnings', 'history', 'incentives', 'wallet', 'credit', 'cash',
-  'cashout', 'topup', 'txns', 'inbox', 'bookings', 'account', 'pledge', 'offer', 'tryev',
+  'cashout', 'topup', 'txns', 'inbox', 'bookings', 'account', 'pledge', 'offer', 'tryev', 'paycheck',
 ]
 
 export default function DriverApp() {
@@ -28,6 +32,24 @@ export default function DriverApp() {
   const [pledgeRead, setPledgeRead] = useState(false)
   const [offerId, setOfferId] = useState<OfferId>('trade')
   const [interest, setInterest] = useState<OfferId[]>([])
+
+  // Today's trips (first two from the video), mock rides and where the driver is now
+  const [trips, setTrips] = useState<DoneTrip[]>([
+    { time: '11:19 AM', place: 'Sen Sok market → Toul Kork', amt: 2921, tags: ['Digital pay', 'Promo'] },
+    { time: '10:57 AM', place: 'Street 504 → Chroy Changvar', amt: 2921, tags: ['Digital pay'] },
+  ])
+  const [rideIdx, setRideIdx] = useState(0)
+  const [driverPos, setDriverPos] = useState<LatLngTuple>(DRIVER_START)
+  const [lastRide, setLastRide] = useState<Ride>(RIDES[0])
+  const kept = trips.reduce((s, t) => s + t.amt, 0)
+
+  const completeRide = (r: Ride) => {
+    setTrips((t) => [{ time: nowTime(), place: `${r.pickup.name} → ${r.dropoff.name}`, amt: keptLPG(r), tags: [r.pay] }, ...t])
+    setLastRide(r)
+    setDriverPos(r.dropoff.pos)
+    setRideIdx((i) => i + 1)
+    setStack(['home', 'paycheck'])
+  }
 
   const route = stack[stack.length - 1]
   const nav: Nav = {
@@ -61,13 +83,23 @@ export default function DriverApp() {
   let screen
   switch (route) {
     case 'home':
-      screen = <Home nav={nav} />
+      screen = (
+        <Home
+          key={rideIdx}
+          nav={nav}
+          kept={kept}
+          trips={trips.length}
+          driverPos={driverPos}
+          ride={RIDES[rideIdx % RIDES.length]}
+          onComplete={completeRide}
+        />
+      )
       break
     case 'earnings':
-      screen = <Earnings nav={nav} />
+      screen = <Earnings nav={nav} kept={kept} count={trips.length} />
       break
     case 'history':
-      screen = <History nav={nav} />
+      screen = <History nav={nav} trips={trips} />
       break
     case 'incentives':
       screen = <Incentives nav={nav} />
@@ -98,6 +130,9 @@ export default function DriverApp() {
       break
     case 'account':
       screen = <Account nav={nav} />
+      break
+    case 'paycheck':
+      screen = <Paycheck nav={nav} ride={lastRide} onDone={() => nav.reset('home')} />
       break
     case 'tryev':
       screen = <TryEV nav={nav} />

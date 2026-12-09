@@ -1,0 +1,67 @@
+import type { Nav } from './types'
+import { riel } from './types'
+import type { Ride } from './rides'
+import { keptEV, keptLPG } from './rides'
+import { EV_DAILY_USD } from './ev'
+import { Icon } from './shell'
+
+/**
+ * Pay-check after a completed trip. Two numbers only:
+ * what you earned (hero) and how much more an EV would have kept (+delta).
+ */
+export default function Paycheck({ nav, ride, onDone }: { nav: Nav; ride: Ride; onDone: () => void }) {
+  const lpg = keptLPG(ride)
+  const ev = keptEV(ride)
+
+  return (
+    <div className="d-pay">
+      <div className="d-pay-body">
+        <header className="d-pay-hero">
+          <span className="d-pay-check" aria-hidden>
+            <svg viewBox="0 0 52 52" width="44" height="44">
+              <circle cx="26" cy="26" r="24" fill="#fff" />
+              <path d="M15 27l7 7 15-16" fill="none" stroke="#0B7A45" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </span>
+          <span className="d-pay-label">Trip completed · You earned</span>
+          <b className="d-pay-amt">{riel(lpg)}</b>
+        </header>
+
+        <section className="d-evtripcard" aria-label={`With an EV you would keep ${riel(ev - lpg)} more`}>
+          <div className="d-evtrip-h">
+            <span>
+              <Icon name="bolt" size={16} /> With an EV
+            </span>
+            <b>+{riel(ev - lpg)}</b>
+          </div>
+          <div className="d-bar lpg">
+            <span className="d-bar-l">LPG</span>
+            <span className="d-bar-track">
+              <span className="d-bar-fill" style={{ width: `${(lpg / ev) * 100}%` }} />
+            </span>
+            <span className="d-bar-v">{riel(lpg)}</span>
+          </div>
+          <div className="d-bar ev">
+            <span className="d-bar-l">EV</span>
+            <span className="d-bar-track">
+              <span className="d-bar-fill" style={{ width: '100%' }} />
+            </span>
+            <span className="d-bar-v">{riel(ev)}</span>
+          </div>
+          <span className="d-muted">
+            EV from ${EV_DAILY_USD.toFixed(2)}/day · $0 down
+          </span>
+          <button className="d-trybtn" onClick={() => nav.push('tryev')}>
+            <Icon name="bolt" size={18} /> Try out EV
+          </button>
+        </section>
+      </div>
+
+      <footer className="d-pay-foot">
+        <button className="d-btn dark" onClick={onDone}>
+          Back to map
+        </button>
+      </footer>
+    </div>
+  )
+}

@@ -5,10 +5,10 @@ import { DateStrip, HelpAi, Icon, ListRow, Segmented, TopBar } from './shell'
 import { Banner } from './offers'
 import { offerById } from './offerData'
 import EVCompare, { EVTripHint } from './EVCompare'
-import { TODAY_KEPT, TRIPS_TODAY } from './ev'
+import type { DoneTrip } from './rides'
 
 /* ---------- Earnings ---------- */
-export function Earnings({ nav }: { nav: Nav }) {
+export function Earnings({ nav, kept, count }: { nav: Nav; kept: number; count: number }) {
   return (
     <>
       <TopBar
@@ -27,7 +27,7 @@ export function Earnings({ nav }: { nav: Nav }) {
         <div className="d-hscroll">
           <div className="d-card d-stat">
             <span className="d-muted">Today's earnings</span>
-            <b className="d-big">៛5,842</b>
+            <b className="d-big">{riel(kept)}</b>
             <button className="d-link" onClick={() => nav.push('history')}>
               View details
             </button>
@@ -41,7 +41,7 @@ export function Earnings({ nav }: { nav: Nav }) {
           </div>
         </div>
         <div className="d-group">
-          <ListRow title="Completed jobs" sub="2 jobs" onClick={() => nav.push('history')} />
+          <ListRow title="Completed jobs" sub={`${count} jobs`} onClick={() => nav.push('history')} />
         </div>
         <p className="d-hint">EV drivers spend less per trip on energy.</p>
         <Banner offer={offerById('charge')} onOpen={nav.offer} />
@@ -59,7 +59,8 @@ const WEEK = [
   { d: 'Today', n: 8 },
 ]
 
-export function History({ nav }: { nav: Nav }) {
+export function History({ nav, trips }: { nav: Nav; trips: DoneTrip[] }) {
+  const kept = trips.reduce((s, t) => s + t.amt, 0)
   const [tab, setTab] = useState('Daily')
   const [day, setDay] = useState(8)
   const today = day === 8
@@ -71,10 +72,10 @@ export function History({ nav }: { nav: Nav }) {
         {tab === 'Daily' && <DateStrip days={WEEK} selected={day} onSelect={setDay} />}
         <div className="d-card">
           <span className="d-muted">Total earnings</span>
-          <b className="d-big">{tab === 'Weekly' || today ? riel(TODAY_KEPT) : '៛0'}</b>
+          <b className="d-big">{tab === 'Weekly' || today ? riel(kept) : '៛0'}</b>
           {(tab === 'Weekly' || today) && (
             <>
-              <EVCompare kept={TODAY_KEPT} trips={TRIPS_TODAY} title={tab === 'Weekly' ? 'With an EV this week' : 'With an EV today'} />
+              <EVCompare kept={kept} trips={trips.length} title={tab === 'Weekly' ? 'With an EV this week' : 'With an EV today'} />
               <button className="d-trybtn" onClick={() => nav.push('tryev')}>
                 <Icon name="bolt" size={18} /> Try out EV
               </button>
@@ -83,10 +84,11 @@ export function History({ nav }: { nav: Nav }) {
         </div>
         {today || tab === 'Weekly' ? (
           <>
-            <h3 className="d-h3">Today · 2 completed</h3>
+            <h3 className="d-h3">Today · {trips.length} completed</h3>
             <div className="d-group">
-              <Trip time="11:19 AM" place="Sen Sok market → Toul Kork" amt={2921} tags={['Digital pay', 'Promo']} />
-              <Trip time="10:57 AM" place="Street 504 → Chroy Changvar" amt={2921} tags={['Digital pay']} />
+              {trips.map((t) => (
+                <Trip key={t.time + t.place} {...t} />
+              ))}
             </div>
           </>
         ) : (

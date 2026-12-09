@@ -15,6 +15,7 @@ export type Route =
   | 'pledge'
   | 'offer'
   | 'tryev'
+  | 'paycheck'
 
 export type OfferId = 'trade' | 'rent' | 'loan' | 'charge' | 'own'
 

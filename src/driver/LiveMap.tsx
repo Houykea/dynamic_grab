@@ -1,9 +1,8 @@
 import { useEffect, useRef } from 'react'
 import L from 'leaflet'
+import type { LatLngTuple } from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 
-// Driver position: central Phnom Penh, near Wat Phnom / Daun Penh
-const DRIVER: L.LatLngTuple = [11.5705, 104.9215]
 const ZOOM = 15
 
 const driverIcon = L.divIcon({
@@ -13,44 +12,104 @@ const driverIcon = L.divIcon({
   iconAnchor: [22, 22],
 })
 
+const passengerIcon = (name: string) =>
+  L.divIcon({
+    className: 'd-pax',
+    html: `<span class="d-pax-ring"></span><span class="d-pax-dot"><svg viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="8" r="4" fill="#fff"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6z" fill="#fff"/></svg></span><span class="d-pax-tag">${name} · Ride request<b>Tap</b></span>`,
+    iconSize: [40, 40],
+    iconAnchor: [20, 20],
+  })
+
+const pinIcon = (kind: 'pickup' | 'dropoff') =>
+  L.divIcon({ className: 'd-pin ' + kind, html: '<span></span>', iconSize: [22, 22], iconAnchor: [11, 11] })
+
+export type Drive = { id: number; path: LatLngTuple[]; ms: number }
+
 /**
- * Real, draggable map of Phnom Penh. The map fills the whole Home area, but the
- * driver is kept in the visible strip above the bottom sheet (`visibleH` px).
+ * Real, draggable map of Phnom Penh with the driver, a mock passenger and trip routes.
+ * When idle, the driver is centred in the visible strip above the sheet (`visibleH` px).
+ * During a job the map fits the route above the trip panel (`bottomPad` px).
  */
 export default function LiveMap({
   visibleH,
+  bottomPad,
+  driverStart,
   recenterSignal,
   onMoved,
+  passenger,
+  onPassengerTap,
+  route,
+  pickup,
+  dropoff,
+  drive,
+  onArrive,
 }: {
   visibleH: number
+  bottomPad: number
+  driverStart: LatLngTuple
   recenterSignal: number
   onMoved: (moved: boolean) => void
+  passenger: { pos: LatLngTuple; name: string } | null
+  onPassengerTap: () => void
+  route: LatLngTuple[] | null
+  pickup: LatLngTuple | null
+  dropoff: LatLngTuple | null
+  drive: Drive | null
+  onArrive: (id: number) => void
 }) {
   const el = useRef<HTMLDivElement>(null)
   const map = useRef<L.Map | null>(null)
+  const driver = useRef<L.Marker | null>(null)
+  const pos = useRef<LatLngTuple>(driverStart)
   const intent = useRef(false) // true while the driver is touching / scrolling the map
   const userMoved = useRef(false)
+  const tapRef = useRef(onPassengerTap)
+  const arriveRef = useRef(onArrive)
+  const paxRef = useRef(passenger)
+  // Runs before the effects below, so they always see the latest props
+  useEffect(() => {
+    tapRef.current = onPassengerTap
+    arriveRef.current = onArrive
+    paxRef.current = passenger
+  })
 
   // Place the driver in the middle of the visible strip, not the middle of the container.
   const focus = (animate: boolean) => {
     const m = map.current
     if (!m) return
+    const pax = paxRef.current
+    if (pax) {
+      // Show both the driver and the waiting passenger (room for the label on top, controls at the bottom)
+      intent.current = false
+      m.fitBounds(L.latLngBounds([pos.current, pax.pos]), {
+        paddingTopLeft: [60, 90],
+        paddingBottomRight: [60, m.getSize().y - visibleH + 110],
+        maxZoom: 16,
+        animate,
+      })
+      userMoved.current = false
+      onMoved(false)
+      return
+    }
     const offsetY = m.getSize().y / 2 - visibleH / 2
-    const p = m.project(DRIVER, ZOOM).add([0, offsetY])
+    const p = m.project(pos.current, ZOOM).add([0, offsetY])
     intent.current = false
     m.setView(m.unproject(p, ZOOM), ZOOM, { animate })
     userMoved.current = false
     onMoved(false)
   }
 
+  const fit = (pts: LatLngTuple[]) => {
+    const m = map.current
+    if (!m || pts.length < 2) return
+    intent.current = false
+    m.fitBounds(L.latLngBounds(pts), { paddingTopLeft: [40, 70], paddingBottomRight: [40, bottomPad + 30], maxZoom: 16, animate: true })
+  }
+
+  // ---- create map once ----
   useEffect(() => {
     if (!el.current) return
-    const m = L.map(el.current, {
-      zoomControl: false,
-      attributionControl: false,
-      scrollWheelZoom: true,
-      tap: true,
-    } as L.MapOptions)
+    const m = L.map(el.current, { zoomControl: false, attributionControl: false, scrollWheelZoom: true } as L.MapOptions)
     map.current = m
     L.control.attribution({ position: 'topright', prefix: false }).addTo(m)
     // Standard OpenStreetMap tiles: free, no key; attribution required. Muted with CSS to fit the app theme.
@@ -59,7 +118,7 @@ export default function LiveMap({
       minZoom: 11,
       attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     }).addTo(m)
-    L.marker(DRIVER, { icon: driverIcon, keyboard: false, interactive: false }).addTo(m)
+    driver.current = L.marker(pos.current, { icon: driverIcon, keyboard: false, interactive: false, zIndexOffset: 1000 }).addTo(m)
     // Only moves started by the driver's own input count as "moved away".
     const markIntent = () => (intent.current = true)
     const c = m.getContainer()
@@ -79,16 +138,89 @@ export default function LiveMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Keep the driver centred in the visible map while the sheet moves (unless the driver panned away).
+  // ---- idle: keep driver centred while the sheet moves ----
   useEffect(() => {
-    if (!userMoved.current) focus(false)
+    if (!route && !userMoved.current) focus(false)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visibleH])
+  }, [visibleH, route, passenger])
 
   useEffect(() => {
-    if (recenterSignal) focus(true)
+    if (!recenterSignal) return
+    if (route) fit(route)
+    else focus(true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [recenterSignal])
 
+  // ---- passenger pin ----
+  useEffect(() => {
+    const m = map.current
+    if (!m || !passenger) return
+    const mk = L.marker(passenger.pos, { icon: passengerIcon(passenger.name), keyboard: true, title: `${passenger.name}, ride request. Tap to view.` })
+      .addTo(m)
+      .on('click', () => tapRef.current())
+    return () => {
+      mk.remove()
+    }
+  }, [passenger])
+
+  // ---- route + pickup / dropoff pins ----
+  useEffect(() => {
+    const m = map.current
+    if (!m) return
+    const layers: L.Layer[] = []
+    if (route) {
+      layers.push(L.polyline(route, { color: '#fff', weight: 9, opacity: 0.9 }).addTo(m))
+      layers.push(L.polyline(route, { color: '#0B7A45', weight: 5 }).addTo(m))
+      fit(route)
+    }
+    if (pickup) layers.push(L.marker(pickup, { icon: pinIcon('pickup'), interactive: false }).addTo(m))
+    if (dropoff) layers.push(L.marker(dropoff, { icon: pinIcon('dropoff'), interactive: false }).addTo(m))
+    return () => layers.forEach((l) => l.remove())
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [route, pickup, dropoff])
+
+  // ---- drive the marker along a path ----
+  useEffect(() => {
+    if (!drive || !driver.current) return
+    const path = drive.path
+    const seg: number[] = [0]
+    for (let k = 1; k < path.length; k++) seg.push(seg[k - 1] + dist(path[k - 1], path[k]))
+    const total = seg[seg.length - 1] || 1
+    const svg = driver.current.getElement()?.querySelector('svg') as SVGElement | null
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const ms = reduce ? 1 : drive.ms
+    let raf = 0
+    const t0 = performance.now()
+    const step = (now: number) => {
+      const f = Math.min(1, (now - t0) / ms)
+      const d = ease(f) * total
+      let k = 1
+      while (k < seg.length - 1 && seg[k] < d) k++
+      const a = path[k - 1]
+      const b = path[k]
+      const u = seg[k] === seg[k - 1] ? 1 : (d - seg[k - 1]) / (seg[k] - seg[k - 1])
+      const p: LatLngTuple = [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]
+      pos.current = p
+      driver.current!.setLatLng(p)
+      if (svg) svg.style.transform = `rotate(${bearing(a, b)}deg)`
+      if (f < 1) raf = requestAnimationFrame(step)
+      else arriveRef.current(drive.id)
+    }
+    raf = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(raf)
+  }, [drive])
+
   return <div ref={el} className="d-leaflet" role="application" aria-label="Map of Phnom Penh. Drag to move." />
 }
+
+function dist(a: LatLngTuple, b: LatLngTuple) {
+  const x = (b[1] - a[1]) * Math.cos(((a[0] + b[0]) / 2) * (Math.PI / 180))
+  const y = b[0] - a[0]
+  return Math.sqrt(x * x + y * y)
+}
+function bearing(a: LatLngTuple, b: LatLngTuple) {
+  const x = (b[1] - a[1]) * Math.cos(a[0] * (Math.PI / 180))
+  const y = b[0] - a[0]
+  return (Math.atan2(x, y) * 180) / Math.PI
+}
+const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2)
