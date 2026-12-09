@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>End-to-end flow: Attraction, Eligibility, EV Adoption</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root{--g:#0B7A45;--gl:#E8F3EC;--bd:#C9D2CC;--ink:#17261d;--mut:#5d6c63;--amb:#8a6a00}
+  *{box-sizing:border-box}
+  body{margin:0;background:#fff;font-family:Inter,system-ui,sans-serif;color:var(--ink)}
+  .canvas{position:relative;width:1800px;height:1100px;margin:0 auto}
+  .title{position:absolute;left:0;right:0;top:26px;text-align:center;font-size:36px;font-weight:800;letter-spacing:-.02em}
+  .stage{position:absolute;left:0;top:90px;width:1800px;height:1000px}
+  svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+
+  .panel{position:absolute;top:0;width:560px;height:990px;border-radius:30px;background:#F7F9F8}
+  .panel.ev{background:#EEF6F1}
+  .head{position:absolute;top:28px;left:0;right:0;display:flex;align-items:center;justify-content:center;gap:12px}
+  .head .n{width:38px;height:38px;border-radius:50%;background:#7D8A82;color:#fff;display:grid;place-items:center;font-weight:800;font-size:18px}
+  .panel.ev .head .n{background:var(--g)}
+  .head h2{margin:0;font-size:25px;font-weight:800}
+  .tag{position:absolute;top:74px;left:0;right:0;text-align:center;font-size:14px;font-weight:600;color:var(--mut)}
+
+  .box{position:absolute;height:96px;border-radius:20px;background:#fff;border:2px solid var(--bd);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:10px 16px}
+  .box b{font-size:20px;font-weight:700}
+  .box span{margin-top:4px;font-size:15.5px;color:var(--mut);line-height:1.35}
+  .box span em{font-style:normal;font-weight:700;color:var(--g)}
+  .box.key{background:var(--g);border-color:var(--g);color:#fff}
+  .box.key span{color:#d9f0e2}
+  .box.ask{background:#FFF7E0;border-color:#E2B53E}
+  .box.ask b{color:#5c4700}
+  .box.sm{height:116px}
+  .box.sm b{font-size:18px}
+  .box.sm span{font-size:14.5px}
+
+  .yn{position:absolute;padding:4px 14px;border-radius:99px;font-size:14px;font-weight:700;background:#fff;border:2px solid #E2B53E;color:var(--amb)}
+  .note{position:absolute;font-size:15px;color:var(--mut);text-align:center}
+</style>
+</head>
+<body>
+<div class="canvas">
+  <div class="title">From LPG to EV: the driver's journey</div>
+  <div class="stage">
+    <div class="panel" style="left:30px"><div class="head"><span class="n">1</span><h2>Attraction</h2></div><div class="tag">Petrol driver app</div></div>
+    <div class="panel" style="left:620px"><div class="head"><span class="n">2</span><h2>Eligibility Assessment</h2></div><div class="tag">Petrol driver app</div></div>
+    <div class="panel ev" style="left:1210px"><div class="head"><span class="n">3</span><h2>EV Adoption</h2></div><div class="tag">EV driver app</div></div>
+
+    <svg viewBox="0 0 1800 1000" aria-hidden="true">
+      <defs><marker id="a" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#0B7A45"/></marker></defs>
+      <g fill="none" stroke="#0B7A45" stroke-width="6" stroke-linecap="round" marker-end="url(#a)">
+        <!-- 1 Attraction -->
+        <path d="M310 246 L310 284"/><path d="M310 386 L310 424"/><path d="M310 526 L310 564"/>
+        <!-- 1 → 2 -->
+        <path d="M552 618 C620 618 600 198 652 198"/>
+        <!-- 2 branch -->
+        <path d="M870 246 C870 290 775 285 775 324"/>
+        <path d="M930 246 C930 290 1025 285 1025 324"/>
+        <path d="M775 446 L775 474"/><path d="M775 596 L775 624"/>
+        <path d="M1025 446 L1025 474"/>
+        <path d="M775 746 L775 814"/><path d="M1025 596 L1025 814"/>
+        <!-- 2 → 3 -->
+        <path d="M1142 868 C1210 868 1190 198 1242 198"/>
+        <!-- 3 EV Adoption -->
+        <path d="M1490 246 L1490 284"/><path d="M1490 386 L1490 424"/><path d="M1490 526 L1490 564"/><path d="M1490 666 L1490 704"/>
+      </g>
+    </svg>
+
+    <!-- 1 Attraction -->
+    <div class="box" style="left:70px;top:150px;width:480px"><b>Sees EV offers</b><span>Home banners: trade-in · rent · loan · charging</span></div>
+    <div class="box" style="left:70px;top:290px;width:480px"><b>Compares earnings</b><span>Pay-check: <em>+៛1,900</em> per trip with an EV</span></div>
+    <div class="box key" style="left:70px;top:430px;width:480px"><b>Taps "Try out EV"</b><span>One tap from Home or the pay-check</span></div>
+    <div class="box" style="left:70px;top:570px;width:480px"><b>Interest saved</b><span>Grab calls within 2 days</span></div>
+
+    <!-- 2 Eligibility -->
+    <div class="box ask" style="left:660px;top:150px;width:480px"><b>Already have an EV?</b><span>Asked first, so owners skip the checks</span></div>
+    <span class="yn" style="left:752px;top:266px">No</span>
+    <span class="yn" style="left:1000px;top:266px">Yes</span>
+    <div class="box sm" style="left:660px;top:330px;width:230px"><b>Pre-qualified</b><span>From Grab profile: 2+ yrs · rating 5.0</span></div>
+    <div class="box sm" style="left:660px;top:480px;width:230px"><b>Picks a plan</b><span>Rent $5/day<br>Own $5.26/day<br>Loan 5–10%</span></div>
+    <div class="box sm" style="left:660px;top:630px;width:230px"><b>Approval</b><span>Grab and bank partner</span></div>
+    <div class="box sm" style="left:910px;top:330px;width:230px"><b>Adds the EV</b><span>Model · plate · registration photo</span></div>
+    <div class="box sm" style="left:910px;top:480px;width:230px"><b>Grab checks</b><span>1–2 days</span></div>
+    <div class="box key" style="left:660px;top:820px;width:480px"><b>EV approved ✓</b><span>App switches to the EV driver app</span></div>
+
+    <!-- 3 EV Adoption -->
+    <div class="box" style="left:1250px;top:150px;width:480px"><b>Welcome, EV driver</b><span>Shows what's new in the app</span></div>
+    <div class="box" style="left:1250px;top:290px;width:480px"><b>Links UnifyCharge</b><span>Log in · SMS code · Allow</span></div>
+    <div class="box" style="left:1250px;top:430px;width:480px"><b>Tops up from earnings</b><span>Cash Wallet → UnifyCharge balance</span></div>
+    <div class="box key" style="left:1250px;top:570px;width:480px"><b>Charges at the Grab price</b><span>៛637.5/kWh instead of ៛750 · 15% off</span></div>
+    <div class="box" style="left:1250px;top:710px;width:480px"><b>Sees the saving</b><span>10 kWh: paid <em>៛6,375</em> · saved <em>៛1,125</em></span></div>
+    <div class="note" style="left:1250px;top:850px;width:480px">Warranty and 24/7 help start on day one</div>
+  </div>
+</div>
+</body>
+</html>
