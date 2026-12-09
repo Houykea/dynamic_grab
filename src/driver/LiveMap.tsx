@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import L from 'leaflet'
 import type { LatLngTuple } from 'leaflet'
 import 'leaflet/dist/leaflet.css'
+import type { Station } from './stations'
 
 const ZOOM = 15
 
@@ -23,6 +24,23 @@ const passengerIcon = (name: string) =>
 const pinIcon = (kind: 'pickup' | 'dropoff') =>
   L.divIcon({ className: 'd-pin ' + kind, html: '<span></span>', iconSize: [22, 22], iconAnchor: [11, 11] })
 
+const BOLT = '<svg viewBox="0 0 24 24" width="14" height="14"><path d="M13 3L5 14h6l-1 7 8-11h-6z" fill="currentColor"/></svg>'
+const WRENCH = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5.5a4 4 0 0 0 5 5l-9 9a2.1 2.1 0 0 1-3-3l9-9a4 4 0 0 0-2-2z"/></svg>'
+
+// UnifyCharge-style pin: "x/y" free on charging pins, wrench on service pins
+const stationIcon = (s: Station, selected: boolean) =>
+  L.divIcon({
+    className: 'd-st ' + s.kind + (selected ? ' sel' : '') + (s.kind === 'charge' && !s.free ? ' full' : '') + (s.fits === false ? ' nofit' : ''),
+    html:
+      s.kind === 'charge'
+        ? '<span>' + BOLT + '<b>' + s.free + '/' + s.total + '</b></span>'
+        : '<span>' + WRENCH + '</span>',
+    iconSize: [0, 0],
+    iconAnchor: [0, 0],
+  })
+
+const NO_STATIONS: Station[] = []
+
 export type Drive = { id: number; path: LatLngTuple[]; ms: number }
 
 /**
@@ -43,6 +61,9 @@ export default function LiveMap({
   dropoff,
   drive,
   onArrive,
+  stations = NO_STATIONS,
+  selectedStation = null,
+  onStationTap,
 }: {
   visibleH: number
   bottomPad: number
@@ -56,6 +77,9 @@ export default function LiveMap({
   dropoff: LatLngTuple | null
   drive: Drive | null
   onArrive: (id: number) => void
+  stations?: Station[]
+  selectedStation?: string | null
+  onStationTap?: (s: Station) => void
 }) {
   const el = useRef<HTMLDivElement>(null)
   const map = useRef<L.Map | null>(null)
@@ -66,11 +90,13 @@ export default function LiveMap({
   const tapRef = useRef(onPassengerTap)
   const arriveRef = useRef(onArrive)
   const paxRef = useRef(passenger)
+  const stationTapRef = useRef(onStationTap)
   // Runs before the effects below, so they always see the latest props
   useEffect(() => {
     tapRef.current = onPassengerTap
     arriveRef.current = onArrive
     paxRef.current = passenger
+    stationTapRef.current = onStationTap
   })
 
   // Place the driver in the middle of the visible strip, not the middle of the container.
@@ -162,6 +188,23 @@ export default function LiveMap({
       mk.remove()
     }
   }, [passenger])
+
+  // ---- charging / service station pins (EV driver) ----
+  useEffect(() => {
+    const m = map.current
+    if (!m) return
+    const mks = stations.map((s) =>
+      L.marker(s.pos, {
+        icon: stationIcon(s, s.id === selectedStation),
+        keyboard: true,
+        title: s.kind === 'charge' ? s.name + ', ' + s.free + ' of ' + s.total + ' chargers free' : s.name + ', service centre',
+        zIndexOffset: s.id === selectedStation ? 900 : 0,
+      })
+        .addTo(m)
+        .on('click', () => stationTapRef.current?.(s)),
+    )
+    return () => mks.forEach((k) => k.remove())
+  }, [stations, selectedStation])
 
   // ---- route + pickup / dropoff pins ----
   useEffect(() => {

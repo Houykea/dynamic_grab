@@ -1,39 +1,54 @@
 import { useCallback, useState } from 'react'
-import type { Nav, OfferId, PledgeState, Route, Wallets } from './types'
-import { initialPledge } from './types'
+import type { Mode, Nav, OfferId, Route, Wallets } from './types'
 import { BottomNav, StatusBar } from './shell'
 import type { Tab } from './shell'
 import Home from './Home'
 import { CashWallet, CreditWallet, Earnings, History, Incentives, Transfer, Txns, Wallet } from './Money'
 import { Account, Bookings, Inbox } from './Other'
-import EVPledge from '../EVPledge'
 import { OfferScreen } from './offers'
 import TryEV from './TryEV'
 import type { TryStep } from './TryEV'
 import { CURRENT_VEHICLE } from './vehicle'
 import type { Vehicle } from './vehicle'
 import Paycheck from './Paycheck'
-import { DRIVER_START, RIDES, keptLPG, nowTime } from './rides'
+import { DRIVER_START, RIDES, keptEV, keptLPG, nowTime } from './rides'
 import type { DoneTrip, Ride } from './rides'
 import type { LatLngTuple } from 'leaflet'
+import type { ChargeSession, ChargeState } from './chargeData'
+import { initialCharge } from './chargeData'
+import { ChargingScreen, UCApp, UCLink } from './Charging'
+import { EVWelcome, GetHelp, Invite, Warranty } from './EVScreens'
+import type { Layers } from './stations'
+import { STATIONS } from './stations'
 import './driver.css'
+import './ev.css'
 
 const MAIN_TABS: Route[] = ['home', 'earnings', 'bookings', 'inbox', 'account']
 const MONEY_TABS: Route[] = ['earnings', 'incentives', 'wallet']
 const ALL: Route[] = [
   'home', 'earnings', 'history', 'incentives', 'wallet', 'credit', 'cash',
-  'cashout', 'topup', 'txns', 'inbox', 'bookings', 'account', 'pledge', 'offer', 'tryev', 'paycheck',
+  'cashout', 'topup', 'txns', 'inbox', 'bookings', 'account', 'offer', 'tryev', 'paycheck',
+  'evwelcome', 'charging', 'uclink', 'ucapp', 'ucadd', 'help', 'warranty', 'invite',
 ]
 
+// Demo EV used when the prototype opens straight into the EV driver app
+const DEMO_EV: Vehicle = { kind: 'EV tuk-tuk', model: 'Bajaj RE E-TEC', plate: '2AB-1234', status: 'active' }
+
+// Deep links for demos: /#wallet, /#tryev (petrol) · /#ev, /#ev-charging, /#ev-ucapp (EV driver)
+const HASH = location.hash.slice(1)
+const START_EV = HASH === 'ev' || HASH.startsWith('ev-')
+
 export default function DriverApp() {
-  // Optional deep link for demos, e.g. /#wallet or /#pledge
   const [stack, setStack] = useState<Route[]>(() => {
-    const h = location.hash.slice(1) as Route
+    const h = (START_EV ? HASH.slice(3) : HASH) as Route
     return ALL.includes(h) && h !== 'home' ? ['home', h] : ['home']
   })
+  const [mode, setMode] = useState<Mode>(START_EV ? 'ev' : 'petrol')
+  const ev = mode === 'ev'
+  const [charge, setCharge] = useState<ChargeState>(initialCharge)
+  const [layers, setLayers] = useState<Layers>({ charge: true, service: true })
+  const [chargePlace, setChargePlace] = useState('Aeon Mall 1')
   const [wallets, setWallets] = useState<Wallets>({ credit: 37100, cash: 65904 })
-  const [pledge, setPledge] = useState<PledgeState>(initialPledge)
-  const [pledgeRead, setPledgeRead] = useState(false)
   const [offerId, setOfferId] = useState<OfferId>('trade')
   const [interest, setInterest] = useState<OfferId[]>([])
 
@@ -49,12 +64,39 @@ export default function DriverApp() {
 
   // Lead + vehicle on the driver's profile
   const [leadAt, setLeadAt] = useState<string | null>(null)
-  const [vehicle, setVehicle] = useState<Vehicle>(CURRENT_VEHICLE)
+  const [vehicle, setVehicle] = useState<Vehicle>(START_EV ? DEMO_EV : CURRENT_VEHICLE)
   const [tryStep, setTryStep] = useState<TryStep>('own') // kept here so 'back' from an offer returns to the same step
   const saveLead = useCallback(() => setLeadAt((t) => t ?? new Date().toISOString()), [])
 
+  const evTrips = trips.filter((t) => t.tags.includes('EV')).length
+
+  // ---- petrol → EV switch ----
+  const approveEV = () => {
+    setVehicle((v) => ({ ...v, status: 'active' }))
+    setMode('ev')
+    setStack(['home', 'evwelcome'])
+  }
+  const switchMode = (m: Mode) => {
+    setMode(m)
+    setVehicle(m === 'ev' ? (vehicle.kind.startsWith('EV') ? { ...vehicle, status: 'active' } : DEMO_EV) : CURRENT_VEHICLE)
+    setStack(m === 'ev' ? ['home', 'evwelcome'] : ['home'])
+  }
+
+  // ---- UnifyCharge (Option C) ----
+  const onLinked = useCallback(() => {
+    setCharge((c) => ({ ...c, linked: true }))
+    setStack((s) => (s.length > 1 ? s.slice(0, -1) : s)) // close the UnifyCharge page, back to where linking started
+  }, [])
+  const onPaid = (s: ChargeSession) => setCharge((c) => ({ ...c, balance: c.balance - s.paid, sessions: [s, ...c.sessions] }))
+  const onDriverPos = (p: LatLngTuple) => {
+    setDriverPos(p)
+    const st = STATIONS.find((x) => x.pos === p)
+    if (st?.kind === 'charge') setChargePlace(st.name)
+  }
+
   const completeRide = (r: Ride) => {
-    setTrips((t) => [{ time: nowTime(), place: `${r.pickup.name} → ${r.dropoff.name}`, amt: keptLPG(r), tags: [r.pay] }, ...t])
+    const amt = ev ? keptEV(r) : keptLPG(r)
+    setTrips((t) => [{ time: nowTime(), place: `${r.pickup.name} → ${r.dropoff.name}`, amt, tags: ev ? [r.pay, 'EV'] : [r.pay] }, ...t])
     setLastRide(r)
     setDriverPos(r.dropoff.pos)
     setRideIdx((i) => i + 1)
@@ -77,7 +119,7 @@ export default function DriverApp() {
     { key: 'home', label: 'Home', icon: 'home', onClick: () => nav.reset('home') },
     { key: 'earnings', label: 'Earnings', icon: 'chart', onClick: () => nav.reset('earnings') },
     { key: 'bookings', label: 'Bookings', icon: 'calendar', onClick: () => nav.reset('bookings') },
-    { key: 'inbox', label: 'Inbox', icon: 'chat', onClick: () => nav.reset('inbox'), badge: !pledgeRead },
+    { key: 'inbox', label: 'Inbox', icon: 'chat', onClick: () => nav.reset('inbox'), badge: ev && !charge.linked },
     { key: 'account', label: 'Account', icon: 'user', onClick: () => nav.reset('account') },
   ]
   // Earnings area has its own 3-tab bar: Earnings · Incentives · Wallet
@@ -87,8 +129,10 @@ export default function DriverApp() {
     { key: 'wallet', label: 'Wallet', icon: 'wallet', onClick: () => nav.reset('wallet') },
   ]
 
-  const transfer = (mode: 'cashout' | 'topup') => (amt: number) =>
-    setWallets((w) => (mode === 'topup' ? { credit: w.credit + amt, cash: w.cash - amt } : { ...w, cash: w.cash - amt }))
+  const transfer = (m: 'cashout' | 'topup' | 'charge') => (amt: number) => {
+    setWallets((w) => (m === 'topup' ? { credit: w.credit + amt, cash: w.cash - amt } : { ...w, cash: w.cash - amt }))
+    if (m === 'charge') setCharge((c) => ({ ...c, balance: c.balance + amt }))
+  }
 
   let screen
   switch (route) {
@@ -102,20 +146,26 @@ export default function DriverApp() {
           driverPos={driverPos}
           ride={RIDES[rideIdx % RIDES.length]}
           onComplete={completeRide}
+          mode={mode}
+          charge={charge}
+          layers={layers}
+          onLayers={setLayers}
+          onDriverPos={onDriverPos}
+          evTrips={evTrips}
         />
       )
       break
     case 'earnings':
-      screen = <Earnings nav={nav} kept={kept} count={trips.length} />
+      screen = <Earnings nav={nav} kept={kept} count={trips.length} charge={ev ? charge : undefined} />
       break
     case 'history':
-      screen = <History nav={nav} trips={trips} />
+      screen = <History nav={nav} trips={trips} ev={ev} />
       break
     case 'incentives':
-      screen = <Incentives nav={nav} />
+      screen = <Incentives nav={nav} ev={ev} evTrips={evTrips} />
       break
     case 'wallet':
-      screen = <Wallet nav={nav} w={wallets} pledge={pledge} />
+      screen = <Wallet nav={nav} w={wallets} charge={ev ? charge : undefined} />
       break
     case 'credit':
       screen = <CreditWallet nav={nav} w={wallets} />
@@ -133,19 +183,19 @@ export default function DriverApp() {
       screen = <Txns nav={nav} />
       break
     case 'inbox':
-      screen = <Inbox nav={nav} pledgeRead={pledgeRead} onReadPledge={() => setPledgeRead(true)} leadSaved={!!leadAt} />
+      screen = <Inbox nav={nav} leadSaved={!!leadAt} charge={ev ? charge : undefined} />
       break
     case 'bookings':
       screen = <Bookings nav={nav} />
       break
     case 'account':
-      screen = <Account nav={nav} vehicle={vehicle} />
+      screen = <Account nav={nav} vehicle={vehicle} mode={mode} onMode={switchMode} charge={charge} onUnlink={() => setCharge((c) => ({ ...c, linked: false }))} />
       break
     case 'paycheck':
-      screen = <Paycheck nav={nav} ride={lastRide} onDone={() => nav.reset('home')} />
+      screen = <Paycheck nav={nav} ride={lastRide} onDone={() => nav.reset('home')} ev={ev} />
       break
     case 'tryev':
-      screen = <TryEV nav={nav} vehicle={vehicle} onLead={saveLead} onRegisterEV={setVehicle} step={tryStep} setStep={setTryStep} />
+      screen = <TryEV nav={nav} vehicle={vehicle} onLead={saveLead} onRegisterEV={setVehicle} step={tryStep} setStep={setTryStep} onApprove={approveEV} />
       break
     case 'offer':
       screen = (
@@ -158,8 +208,37 @@ export default function DriverApp() {
         />
       )
       break
-    case 'pledge':
-      screen = <EVPledge s={pledge} set={setPledge} onBack={() => (stack.length > 1 ? nav.pop() : nav.reset('wallet'))} />
+    case 'evwelcome':
+      screen = <EVWelcome nav={nav} vehicle={vehicle} />
+      break
+    case 'charging':
+      screen = <ChargingScreen nav={nav} c={charge} />
+      break
+    case 'uclink':
+      screen = <UCLink nav={nav} onLinked={onLinked} />
+      break
+    case 'ucapp':
+      screen = (
+        <UCApp
+          nav={nav}
+          c={charge}
+          place={chargePlace}
+          onPaid={onPaid}
+          onTopUpOther={(amt) => setCharge((c) => ({ ...c, balance: c.balance + amt }))}
+        />
+      )
+      break
+    case 'ucadd':
+      screen = <Transfer key="ucadd" nav={nav} w={wallets} mode="charge" toBalance={charge.balance} onDone={transfer('charge')} />
+      break
+    case 'help':
+      screen = <GetHelp nav={nav} />
+      break
+    case 'warranty':
+      screen = <Warranty nav={nav} vehicle={vehicle} />
+      break
+    case 'invite':
+      screen = <Invite nav={nav} />
       break
   }
 

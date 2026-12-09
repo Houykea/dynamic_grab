@@ -1,0 +1,36 @@
+import { riel } from './types'
+
+// ---- UnifyCharge partnership (Option C: linked account, Grab price at the charger) ----
+// Sample numbers. Real price and discount come from the Grab x UnifyCharge contract.
+export const UC_PRICE = 750 // KHR per kWh, public price seen in the UnifyCharge app
+export const GRAB_DISCOUNT = 0.15
+export const GRAB_PRICE = UC_PRICE * (1 - GRAB_DISCOUNT) // 637.5
+
+// The two IDs that get tied together when the driver links
+export const GRAB_DRIVER_ID = 'D-1042'
+export const UC_ACCOUNT_ID = 'U-5521'
+export const UC_PHONE = '+855 12 345 678'
+export const UC_PHONE_MASKED = '+855 12 *** 678'
+
+// Demo charging session
+export const DEMO_KWH = 10
+export const DEMO_CHARGER = { id: 'AEON-03', plug: 'Type 2 AC · 7 kW' }
+
+export type ChargeSession = { place: string; time: string; kwh: number; paid: number; saved: number }
+
+export type ChargeState = {
+  linked: boolean
+  balance: number // UnifyCharge balance (lives at UnifyCharge, not in Grab)
+  sessions: ChargeSession[]
+}
+
+export const initialCharge: ChargeState = { linked: false, balance: 4000, sessions: [] }
+
+/** Price per kWh, e.g. "៛637.5" */
+export const rate = (n: number) => '៛' + (Number.isInteger(n) ? n.toLocaleString('en-US') : n.toFixed(1))
+
+export const costOf = (kwh: number, linked: boolean) => Math.round(kwh * (linked ? GRAB_PRICE : UC_PRICE))
+export const savedOf = (kwh: number) => Math.round(kwh * UC_PRICE) - costOf(kwh, true)
+
+export const totalSaved = (c: ChargeState) => c.sessions.reduce((s, x) => s + x.saved, 0)
+export const savedLabel = (c: ChargeState) => riel(totalSaved(c))

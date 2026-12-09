@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>EV Driver Lifecycle</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root{--g:#0B7A45;--gl:#E8F3EC;--bd:#DDE5DF;--amb:#8a6a00;--ink:#17261d;--mut:#5d6c63}
+  *{box-sizing:border-box}
+  body{margin:0;background:#fff;font-family:Inter,system-ui,sans-serif;color:var(--ink)}
+  .canvas{position:relative;width:1420px;height:900px;margin:0 auto;background:#fff}
+  svg{position:absolute;inset:0;width:100%;height:100%}
+
+  .card{position:absolute;width:340px;padding:22px 24px;border-radius:24px;background:#fff;border:2px solid #C9D2CC;display:flex;gap:16px;align-items:center}
+  .card.ev{background:var(--gl);border-color:var(--g)}
+  .card.wait{width:300px;border:2px dashed #E2B53E;background:#FFFBEF}
+  .num{flex:none;width:44px;height:44px;border-radius:50%;background:#7D8A82;color:#fff;display:grid;place-items:center;font-size:20px;font-weight:800}
+  .ev .num{background:var(--g)}
+  .wait .num{background:#E2B53E;font-size:22px}
+  h2{margin:0;font-size:22px;font-weight:800}
+  p{margin:4px 0 0;font-size:17px;color:var(--mut);white-space:nowrap}
+  p b{color:var(--g)}
+  .wait p b{color:var(--amb)}
+
+  .center{position:absolute;left:450px;top:250px;width:520px;text-align:center}
+  h1{margin:0;font-size:46px;font-weight:800;letter-spacing:-.02em}
+  .apps{margin:30px auto 0;display:flex;align-items:center;justify-content:center;gap:14px;font-size:17px;font-weight:700}
+  .app{padding:14px 20px;border-radius:16px}
+  .app small{display:block;font-size:14px;font-weight:500;margin-top:2px}
+  .app.petrol{background:#fff;border:2px solid #C9D2CC;color:#3e4c43}
+  .app.ev{background:var(--g);color:#fff}
+  .arrow{color:var(--g);font-size:14px}
+  .arrow span{display:block;font-size:28px;line-height:1}
+
+  .pill{position:absolute;padding:8px 16px;border-radius:99px;background:var(--g);color:#fff;font-size:15px;font-weight:700}
+  .ribbon{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);padding:14px 30px;border-radius:99px;background:var(--gl);font-size:18px;font-weight:600;color:var(--ink);white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="canvas">
+  <svg viewBox="0 0 1420 900" aria-hidden="true">
+    <defs>
+      <marker id="g" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#0B7A45"/></marker>
+      <marker id="y" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#E2B53E"/></marker>
+    </defs>
+    <g fill="none" stroke="#0B7A45" stroke-width="7" stroke-linecap="round" marker-end="url(#g)">
+      <path d="M882 95 Q1090 90 1145 188"/>
+      <path d="M1150 334 L1150 410"/>
+      <path d="M1030 556 Q1000 690 882 702"/>
+      <path d="M520 702 Q280 700 250 556"/>
+      <path d="M250 412 L250 336"/>
+      <path d="M255 188 Q300 95 520 95"/>
+    </g>
+  </svg>
+
+  <section class="card" style="left:530px;top:40px"><span class="num">1</span><div><h2>Acquisition</h2><p>EV earns <b>+៛1,900</b>/trip</p></div></section>
+  <section class="card" style="left:980px;top:200px"><span class="num">2</span><div><h2>Registration</h2><p>Have an EV? Add it</p></div></section>
+  <section class="card" style="left:980px;top:420px"><span class="num">3</span><div><h2>Eligibility</h2><p>Rent · Own · Loan</p></div></section>
+  <section class="card ev" style="left:530px;top:640px"><span class="num">4</span><div><h2>EV Adoption</h2><p>Link UnifyCharge <b>-15%</b></p></div></section>
+  <section class="card ev" style="left:80px;top:420px"><span class="num">5</span><div><h2>Retention</h2><p>Charging map · 24/7 help</p></div></section>
+  <section class="card ev" style="left:80px;top:200px"><span class="num">6</span><div><h2>Referral</h2><p><b>៛40,000</b> per friend</p></div></section>
+
+  <div class="center">
+    <h1>EV Driver Lifecycle</h1>
+    <div class="apps">
+      <div class="app petrol">Petrol app<small>1–3</small></div>
+      <div class="arrow"><span>→</span>EV approved</div>
+      <div class="app ev">EV app<small>4–6</small></div>
+    </div>
+  </div>
+
+  <div class="ribbon">Grab · UnifyCharge · Banks · Warranty partners</div>
+</div>
+</body>
+</html>

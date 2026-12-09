@@ -19,6 +19,7 @@ export default function TryEV({
   onRegisterEV,
   step,
   setStep,
+  onApprove,
 }: {
   nav: Nav
   vehicle: Vehicle
@@ -26,6 +27,7 @@ export default function TryEV({
   onRegisterEV: (v: Vehicle) => void
   step: TryStep
   setStep: (s: TryStep) => void
+  onApprove?: () => void
 }) {
 
   // 1. Record interest as soon as the driver shows intent (Grab gets the lead even if they stop here)
@@ -54,7 +56,7 @@ export default function TryEV({
             }}
           />
         )}
-        {step === 'done' && <Done nav={nav} vehicle={vehicle} />}
+        {step === 'done' && <Done nav={nav} vehicle={vehicle} onApprove={onApprove} />}
       </div>
     </>
   )
@@ -126,9 +128,6 @@ function Options({ nav }: { nav: Nav }) {
             <span className="warn">!</span> Tuk-tuk loan: 18 months left
           </li>
         </ul>
-        <button className="d-link" onClick={() => nav.push('pledge')}>
-          Switch when your loan ends with EV Pledge →
-        </button>
       </section>
 
       <h3 className="d-h3">Pick how you start</h3>
@@ -228,7 +227,7 @@ function Register({ vehicle, onSubmit }: { vehicle: Vehicle; onSubmit: (v: Vehic
 }
 
 /* ---------- Submitted ---------- */
-function Done({ nav, vehicle }: { nav: Nav; vehicle: Vehicle }) {
+function Done({ nav, vehicle, onApprove }: { nav: Nav; vehicle: Vehicle; onApprove?: () => void }) {
   return (
     <>
       <div className="d-done">
@@ -256,6 +255,11 @@ function Done({ nav, vehicle }: { nav: Nav; vehicle: Vehicle }) {
       <button className="d-btn" onClick={() => nav.reset('home')}>
         Back to Home
       </button>
+      {onApprove && (
+        <button className="d-demo" onClick={onApprove}>
+          Demo · approve my EV now
+        </button>
+      )}
     </>
   )
 }

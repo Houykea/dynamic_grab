@@ -2,10 +2,25 @@ import { useState } from 'react'
 import type { Nav } from './types'
 import type { Vehicle } from './vehicle'
 import { DateStrip, HelpAi, Icon, ListRow, Segmented, TopBar } from './shell'
+import type { Mode } from './types'
+import { riel } from './types'
+import type { ChargeState } from './chargeData'
+import { GRAB_PRICE, UC_PHONE_MASKED, UC_PRICE, rate } from './chargeData'
+import { UnlinkSheet } from './Charging'
 
 /* ---------- Inbox ---------- */
-export function Inbox({ nav, pledgeRead, onReadPledge, leadSaved }: { nav: Nav; pledgeRead: boolean; onReadPledge: () => void; leadSaved: boolean }) {
+export function Inbox({
+  nav,
+  leadSaved,
+  charge,
+}: {
+  nav: Nav
+  leadSaved: boolean
+  charge?: ChargeState // set = EV driver
+}) {
   const [tab, setTab] = useState('All')
+  const ev = !!charge
+  const last = charge?.sessions[0]
   const msgs = [
     ['Credit Topup Successful', 'You have successfully topped up your Credit Wallet.', '05 May'],
     ['Credit Topup Successful', 'You have successfully topped up your Credit Wallet.', '05 May'],
@@ -35,7 +50,47 @@ export function Inbox({ nav, pledgeRead, onReadPledge, leadSaved }: { nav: Nav; 
         </label>
         <Segmented items={['All', 'Promos', 'Updates (9+)']} value={tab} onChange={setTab} />
         <div className="d-msgs">
-          {leadSaved && tab !== 'Promos' && (
+          {ev && tab !== 'Promos' && (
+            <>
+              {last && last.saved > 0 && (
+                <button className="d-msg" onClick={() => nav.push('charging')}>
+                  <span className="d-msg-ico ev">
+                    <Icon name="bolt" size={16} />
+                  </span>
+                  <span className="d-row-txt">
+                    <span className="d-row-title">You saved {riel(last.saved)} on charging</span>
+                    <span className="d-row-sub">
+                      {last.place} · {last.kwh.toFixed(1)} kWh at the Grab price
+                    </span>
+                  </span>
+                  <span className="d-msg-date">Now</span>
+                </button>
+              )}
+              <button className={'d-msg' + (charge!.linked ? '' : ' unread')} onClick={() => nav.push('charging')}>
+                <span className="d-msg-ico ev">
+                  <Icon name="link" size={16} />
+                </span>
+                <span className="d-row-txt">
+                  <span className="d-row-title">{charge!.linked ? 'UnifyCharge linked ✓' : 'Link UnifyCharge: pay 15% less'}</span>
+                  <span className="d-row-sub">
+                    {charge!.linked ? `Grab price ${rate(GRAB_PRICE)}/kWh is on.` : `Grab price ${rate(GRAB_PRICE)}/kWh instead of ${rate(UC_PRICE)}.`}
+                  </span>
+                </span>
+                <span className="d-msg-date">Today</span>
+              </button>
+              <button className="d-msg" onClick={() => nav.push('evwelcome')}>
+                <span className="d-msg-ico ev">
+                  <Icon name="shield" size={16} />
+                </span>
+                <span className="d-row-txt">
+                  <span className="d-row-title">Welcome to Grab EV</span>
+                  <span className="d-row-sub">Your EV is approved. Warranty and 24/7 help are on.</span>
+                </span>
+                <span className="d-msg-date">Today</span>
+              </button>
+            </>
+          )}
+          {!ev && leadSaved && tab !== 'Promos' && (
             <button className="d-msg" onClick={() => nav.push('tryev')}>
               <span className="d-msg-ico ev">
                 <Icon name="bolt" size={16} />
@@ -47,25 +102,7 @@ export function Inbox({ nav, pledgeRead, onReadPledge, leadSaved }: { nav: Nav; 
               <span className="d-msg-date">Now</span>
             </button>
           )}
-          {tab !== 'Promos' && (
-            <button
-              className={'d-msg' + (pledgeRead ? '' : ' unread')}
-              onClick={() => {
-                onReadPledge()
-                nav.push('pledge')
-              }}
-            >
-              <span className="d-msg-ico ev">
-                <Icon name="leaf" size={16} />
-              </span>
-              <span className="d-row-txt">
-                <span className="d-row-title">You're eligible for the EV Pledge</span>
-                <span className="d-row-sub">Get booking priority now. Switch to an EV when your loan ends.</span>
-              </span>
-              <span className="d-msg-date">Today</span>
-            </button>
-          )}
-          {tab !== 'Updates (9+)' && (
+          {!ev && tab !== 'Updates (9+)' && (
             <button className="d-msg" onClick={() => nav.offer('trade')}>
               <span className="d-msg-ico ev">
                 <Icon name="car" size={16} />
@@ -213,7 +250,23 @@ export function Bookings({ nav }: { nav: Nav }) {
 }
 
 /* ---------- Account ---------- */
-export function Account({ nav, vehicle }: { nav: Nav; vehicle: Vehicle }) {
+export function Account({
+  nav,
+  vehicle,
+  mode = 'petrol',
+  onMode,
+  charge,
+  onUnlink,
+}: {
+  nav: Nav
+  vehicle: Vehicle
+  mode?: Mode
+  onMode?: (m: Mode) => void
+  charge?: ChargeState
+  onUnlink?: () => void
+}) {
+  const [unlink, setUnlink] = useState(false)
+  const ev = mode === 'ev'
   const [sheet, setSheet] = useState(false)
   const tools: [string, string, () => void][] = [
     ['chat', 'Messages', () => nav.reset('inbox')],
@@ -249,6 +302,7 @@ export function Account({ nav, vehicle }: { nav: Nav; vehicle: Vehicle }) {
           <span className="d-perf-h">
             {vehicle.kind} · {vehicle.plate}
             {vehicle.status === 'review' && <span className="d-pill">In review</span>}
+            {ev && <span className="d-pill">⚡ EV</span>}
           </span>
           <div>
             <span>
@@ -298,10 +352,49 @@ export function Account({ nav, vehicle }: { nav: Nav; vehicle: Vehicle }) {
         <div className="d-group">
           <ListRow icon="bank" title="Driver Academy" sub="Short lessons to grow your skills" />
           <ListRow icon="bulb" title="Ways to earn more" sub="Peak hours, bookings and bonuses" />
-          <ListRow icon="leaf" tone="ev" title="EV Pledge" sub="Plan your switch to electric" onClick={() => nav.push('pledge')} />
+          {ev ? (
+            <>
+              <ListRow icon="shield" tone="ev" title="Warranty & service" sub="Battery 5 yrs · partner centres" onClick={() => nav.push('warranty')} />
+              <ListRow icon="bolt" tone="ev" title="Charging" sub="UnifyCharge · Grab price" onClick={() => nav.push('charging')} />
+              <ListRow icon="gift" tone="ev" title="Invite friends" sub="៛40,000 per friend" onClick={() => nav.push('invite')} />
+            </>
+          ) : (
+            <ListRow icon="bolt" tone="ev" title="Try out EV" sub="Ways to get an EV" onClick={() => nav.push('tryev')} />
+          )}
         </div>
+        {ev && charge && (
+          <>
+            <h3 className="d-h3">Linked accounts</h3>
+            <div className="d-group">
+              <div className="d-row static">
+                <span className="d-row-ico ev">
+                  <Icon name="link" size={20} />
+                </span>
+                <span className="d-row-txt">
+                  <span className="d-row-title">UnifyCharge</span>
+                  <span className="d-row-sub">{charge.linked ? 'Linked · ' + UC_PHONE_MASKED : 'Not linked'}</span>
+                </span>
+                {charge.linked ? (
+                  <button className="d-mini" onClick={() => setUnlink(true)}>
+                    Unlink
+                  </button>
+                ) : (
+                  <button className="d-mini on" onClick={() => nav.push('charging')}>
+                    Link
+                  </button>
+                )}
+              </div>
+            </div>
+          </>
+        )}
+        {onMode && (
+          <button className="d-demo" onClick={() => onMode(ev ? 'petrol' : 'ev')}>
+            Demo · view as {ev ? 'petrol (LPG) driver' : 'EV driver'}
+          </button>
+        )}
       </div>
 
+      {unlink && onUnlink && <UnlinkSheet onUnlink={onUnlink} onClose={() => setUnlink(false)} />}
       {sheet && (
         <div className="d-scrim" onClick={() => setSheet(false)}>
           <div className="d-bsheet" onClick={(e) => e.stopPropagation()}>

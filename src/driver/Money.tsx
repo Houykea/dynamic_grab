@@ -1,14 +1,16 @@
 import { useState } from 'react'
-import type { Nav, PledgeState, Route, Wallets } from './types'
+import type { Nav, Route, Wallets } from './types'
 import { riel } from './types'
 import { DateStrip, HelpAi, Icon, ListRow, Segmented, TopBar } from './shell'
 import { Banner } from './offers'
 import { offerById } from './offerData'
 import EVCompare, { EVTripHint } from './EVCompare'
 import type { DoneTrip } from './rides'
+import type { ChargeState } from './chargeData'
+import { GRAB_PRICE, rate, totalSaved } from './chargeData'
 
 /* ---------- Earnings ---------- */
-export function Earnings({ nav, kept, count }: { nav: Nav; kept: number; count: number }) {
+export function Earnings({ nav, kept, count, charge }: { nav: Nav; kept: number; count: number; charge?: ChargeState }) {
   return (
     <>
       <TopBar
@@ -43,8 +45,22 @@ export function Earnings({ nav, kept, count }: { nav: Nav; kept: number; count: 
         <div className="d-group">
           <ListRow title="Completed jobs" sub={`${count} jobs`} onClick={() => nav.push('history')} />
         </div>
-        <p className="d-hint">EV drivers spend less per trip on energy.</p>
-        <Banner offer={offerById('charge')} onOpen={nav.offer} />
+        {charge ? (
+          <div className="d-group">
+            <ListRow
+              icon="bolt"
+              tone="ev"
+              title="Charging"
+              sub={charge.linked ? `Saved ${riel(totalSaved(charge))} · ${rate(GRAB_PRICE)}/kWh` : `Link UnifyCharge · ${rate(GRAB_PRICE)}/kWh`}
+              onClick={() => nav.push('charging')}
+            />
+          </div>
+        ) : (
+          <>
+            <p className="d-hint">EV drivers spend less per trip on energy.</p>
+            <Banner offer={offerById('charge')} onOpen={nav.offer} />
+          </>
+        )}
       </div>
     </>
   )
@@ -59,7 +75,7 @@ const WEEK = [
   { d: 'Today', n: 8 },
 ]
 
-export function History({ nav, trips }: { nav: Nav; trips: DoneTrip[] }) {
+export function History({ nav, trips, ev = false }: { nav: Nav; trips: DoneTrip[]; ev?: boolean }) {
   const kept = trips.reduce((s, t) => s + t.amt, 0)
   const [tab, setTab] = useState('Daily')
   const [day, setDay] = useState(8)
@@ -73,7 +89,7 @@ export function History({ nav, trips }: { nav: Nav; trips: DoneTrip[] }) {
         <div className="d-card">
           <span className="d-muted">Total earnings</span>
           <b className="d-big">{tab === 'Weekly' || today ? riel(kept) : '៛0'}</b>
-          {(tab === 'Weekly' || today) && (
+          {!ev && (tab === 'Weekly' || today) && (
             <>
               <EVCompare kept={kept} trips={trips.length} title={tab === 'Weekly' ? 'With an EV this week' : 'With an EV today'} />
               <button className="d-trybtn" onClick={() => nav.push('tryev')}>
@@ -87,7 +103,7 @@ export function History({ nav, trips }: { nav: Nav; trips: DoneTrip[] }) {
             <h3 className="d-h3">Today · {trips.length} completed</h3>
             <div className="d-group">
               {trips.map((t) => (
-                <Trip key={t.time + t.place} {...t} />
+                <Trip key={t.time + t.place} {...t} hint={!ev} />
               ))}
             </div>
           </>
@@ -99,7 +115,7 @@ export function History({ nav, trips }: { nav: Nav; trips: DoneTrip[] }) {
   )
 }
 
-function Trip({ time, place, amt, tags }: { time: string; place: string; amt: number; tags: string[] }) {
+function Trip({ time, place, amt, tags, hint }: { time: string; place: string; amt: number; tags: string[]; hint: boolean }) {
   return (
     <button className="d-row d-trip">
       <span className="d-row-txt">
@@ -115,7 +131,7 @@ function Trip({ time, place, amt, tags }: { time: string; place: string; amt: nu
       </span>
       <span className="d-trip-amt">
         <b>{riel(amt)}</b>
-        <EVTripHint />
+        {hint && <EVTripHint />}
       </span>
       <span className="d-chev">
         <Icon name="chevron" size={18} />
@@ -125,14 +141,20 @@ function Trip({ time, place, amt, tags }: { time: string; place: string; amt: nu
 }
 
 /* ---------- Incentives ---------- */
-export function Incentives({ nav }: { nav: Nav }) {
+export function Incentives({ nav, ev = false, evTrips = 0 }: { nav: Nav; ev?: boolean; evTrips?: number }) {
   const [tab, setTab] = useState('Today')
   return (
     <>
       <TopBar title="Incentives" right={<HelpAi />} />
       <div className="d-body">
         <Segmented items={['Today', 'Upcoming', 'Ended']} value={tab} onChange={setTab} />
-        {tab === 'Ended' ? (
+        {ev && tab !== 'Ended' ? (
+          tab === 'Today' ? (
+            <EVBonus done={18 + evTrips} />
+          ) : (
+            <Bonus dates="Sat 13 – Sun 14" hours="4:00 PM – 7:59 PM" text="Weekend peak: EV drivers get ៛1,000 extra per trip." amt={1000} label="Per trip" pill="EV only" />
+          )
+        ) : tab === 'Ended' ? (
           <>
             <Bonus dates="20 – 25 Apr" hours="12:00 AM – 12:00 AM" text="Complete trips to earn a bonus on top of your fares." amt={40000} />
             <Bonus dates="9 – 15 Apr" hours="4:00 PM – 6:59 PM" text="Peak-hour bonus for evening trips." amt={100000} />
@@ -155,17 +177,54 @@ export function Incentives({ nav }: { nav: Nav }) {
   )
 }
 
-function Bonus({ dates, hours, text, amt }: { dates: string; hours: string; text: string; amt: number }) {
+const EV_BONUS_TARGET = 30
+function EVBonus({ done }: { done: number }) {
+  const n = Math.min(done, EV_BONUS_TARGET)
+  return (
+    <div className="d-card d-bonus">
+      <div className="d-bonus-h">
+        <span>This week · ends Sunday</span>
+        <span className="d-pill">EV only</span>
+      </div>
+      <div className="d-evbonus">
+        <b>{riel(20000)}</b>
+        <span className="d-muted">for {EV_BONUS_TARGET} trips</span>
+      </div>
+      <span className="d-friend-bar">
+        <i style={{ width: (n / EV_BONUS_TARGET) * 100 + '%' }} />
+      </span>
+      <span className="d-muted">
+        {n}/{EV_BONUS_TARGET} trips · {EV_BONUS_TARGET - n} to go
+      </span>
+    </div>
+  )
+}
+
+function Bonus({
+  dates,
+  hours,
+  text,
+  amt,
+  label = 'Bonus earned',
+  pill = 'Ended',
+}: {
+  dates: string
+  hours: string
+  text: string
+  amt: number
+  label?: string
+  pill?: string
+}) {
   return (
     <div className="d-card d-bonus">
       <div className="d-bonus-h">
         <span>{dates}</span>
-        <span className="d-pill grey">Ended</span>
+        <span className={'d-pill' + (pill === 'Ended' ? ' grey' : '')}>{pill}</span>
       </div>
       <span className="d-muted">{hours}</span>
       <p>🎉 {text}</p>
       <div className="d-bonus-f">
-        <span className="d-muted">Bonus earned</span>
+        <span className="d-muted">{label}</span>
         <b>{riel(amt)}</b>
       </div>
     </div>
@@ -173,15 +232,7 @@ function Bonus({ dates, hours, text, amt }: { dates: string; hours: string; text
 }
 
 /* ---------- Wallet ---------- */
-export function Wallet({ nav, w, pledge }: { nav: Nav; w: Wallets; pledge: PledgeState }) {
-  const pledgeSub =
-    pledge.stage === 1
-      ? 'Priority now, EV with $0 down later'
-      : pledge.stage === 2
-        ? `Pledge active · pot $${pledge.pot.toFixed(2)}`
-        : pledge.approved
-          ? 'EV approved'
-          : 'Loan paid off · get your EV'
+export function Wallet({ nav, w, charge }: { nav: Nav; w: Wallets; charge?: ChargeState }) {
   return (
     <>
       <TopBar title="Wallet" right={<HelpAi />} />
@@ -190,21 +241,29 @@ export function Wallet({ nav, w, pledge }: { nav: Nav; w: Wallets; pledge: Pledg
           <ListRow icon="wallet" tone="grey" title="Credit Wallet" sub={riel(w.credit)} onClick={() => nav.push('credit')} />
           <ListRow icon="wallet" tone="green" title="Cash Wallet" sub={riel(w.cash)} onClick={() => nav.push('cash')} />
         </div>
-        <h3 className="d-h3">Grow</h3>
-        <div className="d-group">
-          <ListRow
-            icon="leaf"
-            tone="ev"
-            title={
-              <>
-                EV Pledge {pledge.stage === 1 && <span className="d-pill">New</span>}
-              </>
-            }
-            sub={pledgeSub}
-            onClick={() => nav.push('pledge')}
-          />
-        </div>
-        <Banner offer={offerById('loan')} onOpen={nav.offer} />
+        {charge ? (
+          <>
+            <h3 className="d-h3">Charging</h3>
+            <div className="d-group">
+              <ListRow
+                icon="bolt"
+                tone="ev"
+                title={
+                  <>
+                    UnifyCharge {!charge.linked && <span className="d-pill">-15%</span>}
+                  </>
+                }
+                sub={charge.linked ? `${riel(charge.balance)} · Grab price ${rate(GRAB_PRICE)}/kWh` : `Link to pay ${rate(GRAB_PRICE)}/kWh`}
+                onClick={() => nav.push('charging')}
+              />
+            </div>
+            <button className="d-banner" onClick={() => nav.push('invite')}>
+              <img src="/banners/invite_friends.png" alt="Invite a friend to drive an EV and get 40,000 riel" draggable={false} />
+            </button>
+          </>
+        ) : (
+          <Banner offer={offerById('loan')} onOpen={nav.offer} />
+        )}
       </div>
     </>
   )
@@ -284,21 +343,30 @@ export function Transfer({
   w,
   mode,
   onDone,
+  toBalance = 0,
 }: {
   nav: Nav
   w: Wallets
-  mode: 'cashout' | 'topup'
+  mode: 'cashout' | 'topup' | 'charge'
   onDone: (amt: number) => void
+  toBalance?: number
 }) {
   const [amt, setAmt] = useState('')
   const [done, setDone] = useState(false)
   const n = Number(amt.replace(/[^0-9]/g, ''))
   const valid = n > 0 && n <= w.cash
-  const to = mode === 'cashout' ? { name: 'Bank account', sub: '****6608', icon: 'bank' } : { name: 'Credit Wallet', sub: riel(w.credit), icon: 'wallet' }
+  const to =
+    mode === 'cashout'
+      ? { name: 'Bank account', sub: '****6608', icon: 'bank' }
+      : mode === 'charge'
+        ? { name: 'UnifyCharge', sub: riel(toBalance), icon: 'bolt' }
+        : { name: 'Credit Wallet', sub: riel(w.credit), icon: 'wallet' }
+  const title = { cashout: 'Cash out', topup: 'Top up', charge: 'Add to UnifyCharge' }[mode]
+  const doneMsg = { cashout: 'Cash out requested', topup: 'Top up successful', charge: 'Added to UnifyCharge' }[mode]
 
   return (
     <>
-      <TopBar title={mode === 'cashout' ? 'Cash out' : 'Top up'} onBack={nav.pop} />
+      <TopBar title={title} onBack={nav.pop} />
       <div className="d-body">
         <div className="d-card d-xfer">
           <div>
@@ -322,8 +390,13 @@ export function Transfer({
 
         {done ? (
           <div className="d-card d-ok">
-            <b>✓ {mode === 'cashout' ? 'Cash out requested' : 'Top up successful'}</b>
+            <b>✓ {doneMsg}</b>
             <span className="d-muted">{riel(n)} moved.</span>
+            {mode === 'charge' && (
+              <button className="d-btn" onClick={nav.pop}>
+                Done
+              </button>
+            )}
           </div>
         ) : (
           <>
@@ -347,7 +420,7 @@ export function Transfer({
                 setDone(true)
               }}
             >
-              {mode === 'cashout' ? 'Cash out' : 'Top up'}
+              {mode === 'charge' ? 'Add' : title}
             </button>
           </>
         )}

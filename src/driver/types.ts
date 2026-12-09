@@ -12,10 +12,18 @@ export type Route =
   | 'inbox'
   | 'bookings'
   | 'account'
-  | 'pledge'
   | 'offer'
   | 'tryev'
   | 'paycheck'
+  // EV driver side
+  | 'evwelcome'
+  | 'charging'
+  | 'uclink'
+  | 'ucapp'
+  | 'ucadd'
+  | 'help'
+  | 'warranty'
+  | 'invite'
 
 export type OfferId = 'trade' | 'rent' | 'loan' | 'charge' | 'own'
 
@@ -26,28 +34,9 @@ export type Nav = {
   offer: (id: OfferId) => void
 }
 
-export type Stage = 1 | 2 | 3
-
-export type PledgeState = {
-  stage: Stage
-  agreed: boolean
-  pot: number
-  months: number
-  plan: number
-  approved: boolean
-}
-
-export const PLEDGE_MONTHS = 18
-
-export const initialPledge: PledgeState = {
-  stage: 1,
-  agreed: false,
-  pot: 12.4,
-  months: PLEDGE_MONTHS,
-  plan: 4,
-  approved: false,
-}
-
 export type Wallets = { credit: number; cash: number }
 
 export const riel = (n: number) => '៛' + Math.round(n).toLocaleString('en-US')
+
+/** Which driver app the driver sees: petrol (LPG) side or EV side after the EV is approved. */
+export type Mode = 'petrol' | 'ev'

@@ -141,9 +141,6 @@ export function OfferScreen({
             {o.cta}
           </button>
         )}
-        <button className="d-link center" onClick={() => nav.push('pledge')}>
-          Still paying a loan? See EV Pledge →
-        </button>
       </div>
     </>
   )

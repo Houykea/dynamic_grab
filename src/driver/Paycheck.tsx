@@ -9,9 +9,9 @@ import { Icon } from './shell'
  * Pay-check after a completed trip. Two numbers only:
  * what you earned (hero) and how much more an EV would have kept (+delta).
  */
-export default function Paycheck({ nav, ride, onDone }: { nav: Nav; ride: Ride; onDone: () => void }) {
+export default function Paycheck({ nav, ride, onDone, ev = false }: { nav: Nav; ride: Ride; onDone: () => void; ev?: boolean }) {
   const lpg = keptLPG(ride)
-  const ev = keptEV(ride)
+  const evKept = keptEV(ride)
 
   return (
     <div className="d-pay">
@@ -24,20 +24,33 @@ export default function Paycheck({ nav, ride, onDone }: { nav: Nav; ride: Ride; 
             </svg>
           </span>
           <span className="d-pay-label">Trip completed · You earned</span>
-          <b className="d-pay-amt">{riel(lpg)}</b>
+          <b className="d-pay-amt">{riel(ev ? evKept : lpg)}</b>
         </header>
 
-        <section className="d-evtripcard" aria-label={`With an EV you would keep ${riel(ev - lpg)} more`}>
+        {ev ? (
+          <section className="d-evtripcard">
+            <div className="d-evtrip-h">
+              <span>
+                <Icon name="bolt" size={16} /> Saved vs LPG
+              </span>
+              <b>+{riel(evKept - lpg)}</b>
+            </div>
+            <span className="d-muted">
+              Energy for this trip: {riel(ride.charge)} instead of {riel(ride.lpg)}
+            </span>
+          </section>
+        ) : (
+        <section className="d-evtripcard" aria-label={`With an EV you would keep ${riel(evKept - lpg)} more`}>
           <div className="d-evtrip-h">
             <span>
               <Icon name="bolt" size={16} /> With an EV
             </span>
-            <b>+{riel(ev - lpg)}</b>
+            <b>+{riel(evKept - lpg)}</b>
           </div>
           <div className="d-bar lpg">
             <span className="d-bar-l">LPG</span>
             <span className="d-bar-track">
-              <span className="d-bar-fill" style={{ width: `${(lpg / ev) * 100}%` }} />
+              <span className="d-bar-fill" style={{ width: `${(lpg / evKept) * 100}%` }} />
             </span>
             <span className="d-bar-v">{riel(lpg)}</span>
           </div>
@@ -46,7 +59,7 @@ export default function Paycheck({ nav, ride, onDone }: { nav: Nav; ride: Ride; 
             <span className="d-bar-track">
               <span className="d-bar-fill" style={{ width: '100%' }} />
             </span>
-            <span className="d-bar-v">{riel(ev)}</span>
+            <span className="d-bar-v">{riel(evKept)}</span>
           </div>
           <span className="d-muted">
             EV from ${EV_DAILY_USD.toFixed(2)}/day · $0 down
@@ -55,6 +68,7 @@ export default function Paycheck({ nav, ride, onDone }: { nav: Nav; ride: Ride; 
             <Icon name="bolt" size={18} /> Try out EV
           </button>
         </section>
+        )}
       </div>
 
       <footer className="d-pay-foot">

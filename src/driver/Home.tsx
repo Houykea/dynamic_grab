@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { PointerEvent, ReactNode } from 'react'
 import type { Nav } from './types'
 import EVCompare from './EVCompare'
@@ -14,6 +14,13 @@ import { Icon } from './shell'
 import LiveMap from './LiveMap'
 import { Carousel } from './offers'
 import { OFFERS } from './offerData'
+import type { Mode } from './types'
+import type { Layers, Station } from './stations'
+import { STATIONS, km } from './stations'
+import type { ChargeState } from './chargeData'
+import { EVSheet, LayerChips, MapHelp, StationPanel } from './EVHome'
+import type { StationPhase } from './EVHome'
+import { GetHelp } from './EVScreens'
 
 // Bottom-sheet snap points (distance from top of the Home area)
 const SHEET_HALF = 282 // default: map strip + sheet
@@ -23,6 +30,8 @@ const SHEET_PEEK = 96 // visible sheet height when collapsed (handle + auto-acce
 const PANEL_H = { offer: 360, trip: 250 } // trip panel heights, for map padding
 const MS_TO_PICKUP = 4500
 const MS_TO_DROP = 7000
+const MS_TO_STATION = 5000
+const STATION_PAD = 330
 
 export default function Home({
   nav,
@@ -31,6 +40,12 @@ export default function Home({
   driverPos,
   ride,
   onComplete,
+  mode = 'petrol',
+  charge,
+  layers,
+  onLayers,
+  onDriverPos,
+  evTrips = 0,
 }: {
   nav: Nav
   kept: number
@@ -38,7 +53,14 @@ export default function Home({
   driverPos: LatLngTuple
   ride: Ride | null
   onComplete: (ride: Ride) => void
+  mode?: Mode
+  charge?: ChargeState
+  layers?: Layers
+  onLayers?: (l: Layers) => void
+  onDriverPos?: (p: LatLngTuple) => void
+  evTrips?: number
 }) {
+  const ev = mode === 'ev'
   const [online, setOnline] = useState(true)
   const [auto, setAuto] = useState(false)
   const [showHi, setShowHi] = useState(true)
@@ -53,6 +75,7 @@ export default function Home({
   const [tripPath, setTripPath] = useState<LatLngTuple[] | null>(null)
   const [drive, setDrive] = useState<Drive | null>(null)
   const onTrip = phase !== 'idle' // carousel must not auto-rotate during a job
+  const [helpOver, setHelpOver] = useState(false) // Get help on top of an active trip
 
   useEffect(() => {
     if (phase !== 'offer' || !ride) return
@@ -78,10 +101,48 @@ export default function Home({
     setPhase('toDrop')
     setDrive({ id: 2, path: tripPath!, ms: MS_TO_DROP })
   }
-  const arrived = (id: number) => setPhase(id === 1 ? 'atPickup' : 'atDrop')
+  // ---- EV: tap a station pin → panel → Go (drive there) → "You're here" ----
+  const [station, setStation] = useState<Station | null>(null)
+  const [stPhase, setStPhase] = useState<StationPhase>('view')
+  const [stRoute, setStRoute] = useState<LatLngTuple[] | null>(null)
+  const stToken = useRef(0)
+  const pickStation = (s: Station) => {
+    if (onTrip) return
+    const t = ++stToken.current
+    setStation(s)
+    setStPhase('view')
+    setStRoute([driverPos, s.pos])
+    fetchRoute(driverPos, s.pos)
+      .then((r) => t === stToken.current && setStRoute(r))
+      .catch(() => {})
+  }
+  const goStation = () => {
+    setStPhase('going')
+    setDrive({ id: 3, path: stRoute!, ms: MS_TO_STATION })
+  }
+  const closeStation = () => {
+    stToken.current++
+    if (stPhase === 'going') setDrive(null)
+    setStation(null)
+    setStRoute(null)
+  }
+  const shownStations = useMemo(
+    () => (ev && layers ? STATIONS.filter((s) => layers[s.kind] || s.id === station?.id) : undefined),
+    [ev, layers, station],
+  )
 
-  const routeShown =
-    phase === 'offer' && toPickup && tripPath
+  const arrived = (id: number) => {
+    if (id === 3) {
+      setStPhase('here')
+      if (station) onDriverPos?.(station.pos)
+      return
+    }
+    setPhase(id === 1 ? 'atPickup' : 'atDrop')
+  }
+
+  const routeShown = station
+    ? stRoute
+    : phase === 'offer' && toPickup && tripPath
       ? [...toPickup, ...tripPath]
       : phase === 'toPickup' || phase === 'atPickup'
         ? toPickup
@@ -136,25 +197,30 @@ export default function Home({
   const sheetLabel = snap === 'peek' ? 'Show panel' : 'Hide panel to see the map'
 
   return (
-    <div className="d-home" ref={homeRef}>
+    <div className={'d-home' + (ev ? ' ev' : '')} ref={homeRef}>
       {/* Map layer: fills the screen. Fallback drawing shows if tiles can't load (offline). */}
       <div className="d-maplayer">
         <MapArt />
         <LiveMap
           visibleH={mapH}
-          bottomPad={phase === 'offer' ? PANEL_H.offer : PANEL_H.trip}
+          bottomPad={station ? STATION_PAD : phase === 'offer' ? PANEL_H.offer : PANEL_H.trip}
           driverStart={driverPos}
           recenterSignal={recenter}
           onMoved={setMoved}
-          passenger={online && phase === 'idle' && ride ? { pos: ride.pickup.pos, name: ride.passenger } : null}
+          passenger={online && phase === 'idle' && !station && ride ? { pos: ride.pickup.pos, name: ride.passenger } : null}
           onPassengerTap={openOffer}
           route={routeShown}
           pickup={onTrip && ride && phase !== 'toDrop' && phase !== 'atDrop' ? ride.pickup.pos : null}
           dropoff={onTrip && ride ? ride.dropoff.pos : null}
           drive={drive}
           onArrive={arrived}
+          stations={onTrip ? undefined : shownStations}
+          selectedStation={station?.id ?? null}
+          onStationTap={pickStation}
         />
-        <div className={'d-mapctl' + (top < 120 || onTrip ? ' hide' : '')} style={{ top: top - 92 }}>
+        {ev && layers && onLayers && !onTrip && !station && <LayerChips layers={layers} onChange={onLayers} />}
+        {ev && <MapHelp onClick={() => (onTrip ? setHelpOver(true) : nav.push('help'))} />}
+        <div className={'d-mapctl' + (top < 120 || onTrip || station ? ' hide' : '')} style={{ top: top - 92 }}>
           <button
             className={'d-power' + (online ? ' on' : '')}
             aria-label={online ? 'Go offline' : 'Go online'}
@@ -187,8 +253,26 @@ export default function Home({
         />
       )}
 
+      {station && !onTrip && (
+        <StationPanel
+          station={station}
+          dist={km(driverPos, station.pos)}
+          phase={stPhase}
+          linked={!!charge?.linked}
+          nav={nav}
+          onGo={goStation}
+          onClose={closeStation}
+        />
+      )}
+
+      {helpOver && onTrip && (
+        <div className="d-overlay" role="dialog" aria-label="Get help">
+          <GetHelp nav={{ ...nav, pop: () => setHelpOver(false) }} overTrip />
+        </div>
+      )}
+
       {/* Bottom sheet: drag or tap the handle to snap between peek / half / full */}
-      <div className={'d-sheet ' + snap + (dragTop !== null ? ' dragging' : '') + (onTrip ? ' away' : '')} style={{ top }}>
+      <div className={'d-sheet ' + snap + (dragTop !== null ? ' dragging' : '') + (onTrip || station ? ' away' : '')} style={{ top }}>
         <button
           className="d-handle"
           aria-label={sheetLabel}
@@ -227,6 +311,10 @@ export default function Home({
             ))}
           </div>
 
+          {ev && charge ? (
+            <EVSheet nav={nav} kept={kept} trips={evTrips} charge={charge} driverPos={driverPos} onPick={pickStation} />
+          ) : (
+            <>
           {/* Attraction carousel: first thing below the driver's tools, above the fold */}
           <section className="d-sec">
             <div className="d-sec-h static">Switch to EV</div>
@@ -263,15 +351,6 @@ export default function Home({
           </Section>
 
           <Section title="News" open={openNews} onToggle={() => setOpenNews(!openNews)}>
-            <button className="d-card d-news ev" onClick={() => nav.push('pledge')}>
-              <span className="d-news-ico">
-                <Icon name="leaf" />
-              </span>
-              <span>
-                <b>EV Pledge: priority now, EV later</b>
-                <span className="d-muted">Still paying your tuk-tuk loan? Pledge today in your Wallet.</span>
-              </span>
-            </button>
             <div className="d-card d-news">
               <span className="d-news-ico grey">
                 <Icon name="bulb" />
@@ -282,6 +361,8 @@ export default function Home({
               </span>
             </div>
           </Section>
+            </>
+          )}
         </div>
       </div>
     </div>
