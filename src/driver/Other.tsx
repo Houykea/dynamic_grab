@@ -1,3 +1,4 @@
+import { LangSwitch, T } from '../i18n'
 import { useState } from 'react'
 import type { Nav } from './types'
 import type { Vehicle } from './vehicle'
@@ -35,7 +36,7 @@ export function Inbox({
         right={
           <>
             <button className="d-chatbtn">
-              <Icon name="chat" size={18} /> Chats <i className="d-badge">2</i>
+              <Icon name="chat" size={18} /> <T>Chats</T> <i className="d-badge">2</i>
             </button>
             <button className="d-iconbtn ai" aria-label="Assistant">
               <Icon name="sparkle" />
@@ -58,12 +59,12 @@ export function Inbox({
                     <Icon name="bolt" size={16} />
                   </span>
                   <span className="d-row-txt">
-                    <span className="d-row-title">You saved {riel(last.saved)} on charging</span>
+                    <span className="d-row-title"><T>You saved</T> <T>{riel(last.saved)}</T> <T>on charging</T></span>
                     <span className="d-row-sub">
-                      {last.place} · {last.kwh.toFixed(1)} kWh at the Grab price
+                      <T>{last.place}</T> · <T>{last.kwh.toFixed(1)}</T> <T>kWh at the Grab price</T>
                     </span>
                   </span>
-                  <span className="d-msg-date">Now</span>
+                  <span className="d-msg-date"><T>Now</T></span>
                 </button>
               )}
               <button className={'d-msg' + (charge!.linked ? '' : ' unread')} onClick={() => nav.push('charging')}>
@@ -71,22 +72,22 @@ export function Inbox({
                   <Icon name="link" size={16} />
                 </span>
                 <span className="d-row-txt">
-                  <span className="d-row-title">{charge!.linked ? 'UnifyCharge linked ✓' : 'Link UnifyCharge: pay 15% less'}</span>
+                  <span className="d-row-title"><T>{charge!.linked ? 'UnifyCharge linked ✓' : 'Link UnifyCharge: pay 15% less'}</T></span>
                   <span className="d-row-sub">
-                    {charge!.linked ? `Grab price ${rate(GRAB_PRICE)}/kWh is on.` : `Grab price ${rate(GRAB_PRICE)}/kWh instead of ${rate(UC_PRICE)}.`}
+                    <T>{charge!.linked ? `Grab price ${rate(GRAB_PRICE)}/kWh is on.` : `Grab price ${rate(GRAB_PRICE)}/kWh instead of ${rate(UC_PRICE)}.`}</T>
                   </span>
                 </span>
-                <span className="d-msg-date">Today</span>
+                <span className="d-msg-date"><T>Today</T></span>
               </button>
               <button className="d-msg" onClick={() => nav.push('evwelcome')}>
                 <span className="d-msg-ico ev">
                   <Icon name="shield" size={16} />
                 </span>
                 <span className="d-row-txt">
-                  <span className="d-row-title">Welcome to Grab EV</span>
-                  <span className="d-row-sub">Your EV is approved. Warranty and 24/7 help are on.</span>
+                  <span className="d-row-title"><T>Welcome to Grab EV</T></span>
+                  <span className="d-row-sub"><T>Your EV is approved. Warranty and 24/7 help are on.</T></span>
                 </span>
-                <span className="d-msg-date">Today</span>
+                <span className="d-msg-date"><T>Today</T></span>
               </button>
             </>
           )}
@@ -96,10 +97,10 @@ export function Inbox({
                 <Icon name="bolt" size={16} />
               </span>
               <span className="d-row-txt">
-                <span className="d-row-title">EV interest received</span>
-                <span className="d-row-sub">Thanks! Our EV team will call you within 2 days.</span>
+                <span className="d-row-title"><T>EV interest received</T></span>
+                <span className="d-row-sub"><T>Thanks! Our EV team will call you within 2 days.</T></span>
               </span>
-              <span className="d-msg-date">Now</span>
+              <span className="d-msg-date"><T>Now</T></span>
             </button>
           )}
           {!ev && tab !== 'Updates (9+)' && (
@@ -108,10 +109,10 @@ export function Inbox({
                 <Icon name="car" size={16} />
               </span>
               <span className="d-row-txt">
-                <span className="d-row-title">📌 Swap your LPG tuk-tuk for an EV</span>
-                <span className="d-row-sub">Trade-in with Grab: $0 down. Get a free value check.</span>
+                <span className="d-row-title"><T>📌 Swap your LPG tuk-tuk for an EV</T></span>
+                <span className="d-row-sub"><T>Trade-in with Grab: $0 down. Get a free value check.</T></span>
               </span>
-              <span className="d-msg-date">Pinned</span>
+              <span className="d-msg-date"><T>Pinned</T></span>
             </button>
           )}
           {tab === 'Promos' ? null : (
@@ -121,10 +122,10 @@ export function Inbox({
                   <Icon name={t.startsWith('Safety') ? 'shield' : 'wallet'} size={16} />
                 </span>
                 <span className="d-row-txt">
-                  <span className="d-row-title">{t}</span>
-                  <span className="d-row-sub">{s}</span>
+                  <span className="d-row-title"><T>{t}</T></span>
+                  <span className="d-row-sub"><T>{s}</T></span>
                 </span>
-                <span className="d-msg-date">{d}</span>
+                <span className="d-msg-date"><T>{d}</T></span>
               </div>
             ))
           )}
@@ -175,12 +176,12 @@ export function Bookings({ nav }: { nav: Nav }) {
             <div className="d-chips">
               {['Hourly guarantee', 'Shift'].map((k) => (
                 <button key={k} className={kind === k ? 'on' : ''} onClick={() => setKind(k)}>
-                  {k}
+                  <T>{k}</T>
                 </button>
               ))}
             </div>
             {kind === 'Shift' ? (
-              <p className="d-empty">No shifts open for this day.</p>
+              <p className="d-empty"><T>No shifts open for this day.</T></p>
             ) : (
               <div className="d-group">
                 {SLOTS.map(([t, a]) => {
@@ -189,15 +190,15 @@ export function Bookings({ nav }: { nav: Nav }) {
                   return (
                     <div key={t} className="d-row static d-slot">
                       <span className="d-row-txt">
-                        <span className="d-row-sub">Hourly guarantee</span>
-                        <span className="d-row-title">{t}</span>
-                        <span className="d-zone">● Peak zone · Daun Penh</span>
+                        <span className="d-row-sub"><T>Hourly guarantee</T></span>
+                        <span className="d-row-title"><T>{t}</T></span>
+                        <span className="d-zone"><T>● Peak zone · Daun Penh</T></span>
                       </span>
                       <span className="d-slot-r">
-                        <b>{a}</b>
-                        <span className="d-muted">per hour</span>
+                        <b><T>{a}</T></b>
+                        <span className="d-muted"><T>per hour</T></span>
                         <button className={'d-mini' + (on ? ' on' : '')} onClick={() => toggle(k)}>
-                          {on ? 'Booked ✓' : 'Book'}
+                          <T>{on ? 'Booked ✓' : 'Book'}</T>
                         </button>
                       </span>
                     </div>
@@ -211,11 +212,11 @@ export function Bookings({ nav }: { nav: Nav }) {
             {booked.map((k) => (
               <div key={k} className="d-row static">
                 <span className="d-row-txt">
-                  <span className="d-row-sub">{k.split(' ')[0]} May</span>
-                  <span className="d-row-title">{k.slice(k.indexOf(' ') + 1)}</span>
+                  <span className="d-row-sub"><T>{k.split(' ')[0]}</T> <T>May</T></span>
+                  <span className="d-row-title"><T>{k.slice(k.indexOf(' ') + 1)}</T></span>
                 </span>
                 <button className="d-mini" onClick={() => toggle(k)}>
-                  Cancel
+                  <T>Cancel</T>
                 </button>
               </div>
             ))}
@@ -224,9 +225,9 @@ export function Bookings({ nav }: { nav: Nav }) {
           <div className="d-empty-state">
             <Icon name="calendar" size={44} stroke={1.4} />
             <p>
-              <b>No bookings yet</b>
+              <b><T>No bookings yet</T></b>
               <br />
-              Book a slot to lock in hourly earnings.
+              <T>Book a slot to lock in hourly earnings.</T>
             </p>
           </div>
         )}
@@ -236,13 +237,13 @@ export function Bookings({ nav }: { nav: Nav }) {
           <span className="d-nav-ico">
             <Icon name="list" />
           </span>
-          Slots
+          <T>Slots</T>
         </button>
         <button className={view === 'mine' ? 'on' : ''} onClick={() => setView('mine')}>
           <span className="d-nav-ico">
             <Icon name="calendar" />
           </span>
-          My bookings
+          <T>My bookings</T>
         </button>
       </nav>
     </div>
@@ -288,10 +289,11 @@ export function Account({
         }
       />
       <div className="d-body">
+        <LangSwitch />
         <button className="d-profile">
-          <span className="d-avatar">D</span>
+          <span className="d-avatar"><T>D</T></span>
           <span className="d-row-txt">
-            <span className="d-row-title big">Dara Sok</span>
+            <span className="d-row-title big"><T>Dara Sok</T></span>
             <span className="d-row-sub">★ 5.0</span>
           </span>
           <span className="d-chev">
@@ -300,27 +302,27 @@ export function Account({
         </button>
         <div className="d-card d-perf">
           <span className="d-perf-h">
-            {vehicle.kind} · {vehicle.plate}
-            {vehicle.status === 'review' && <span className="d-pill">In review</span>}
-            {ev && <span className="d-pill">⚡ EV</span>}
+            <T>{vehicle.kind}</T> · <T>{vehicle.plate}</T>
+            {vehicle.status === 'review' && <span className="d-pill"><T>In review</T></span>}
+            {ev && <span className="d-pill"><T>⚡ EV</T></span>}
           </span>
           <div>
             <span>
               <b>✓ 100%</b>
-              <small>Acceptance</small>
+              <small><T>Acceptance</T></small>
             </span>
             <span>
               <b>○ 100%</b>
-              <small>Completion</small>
+              <small><T>Completion</T></small>
             </span>
             <span>
               <b>✕ 0.0%</b>
-              <small>Cancellation</small>
+              <small><T>Cancellation</T></small>
             </span>
           </div>
         </div>
 
-        <h3 className="d-h3">My tools</h3>
+        <h3 className="d-h3"><T>My tools</T></h3>
         <div className="d-tools">
           {tools.map(([i, l, f]) => (
             <button key={l} onClick={f}>
@@ -328,22 +330,22 @@ export function Account({
                 <Icon name={i} size={20} />
                 {l === 'Messages' && <i className="d-dot" />}
               </span>
-              {l}
+              <T>{l}</T>
             </button>
           ))}
           <button onClick={() => setSheet(true)}>
             <span className="d-tool-ico">
               <Icon name="dots" size={20} />
             </span>
-            See all
+            <T>See all</T>
           </button>
         </div>
 
-        <h3 className="d-h3">Learn with us</h3>
+        <h3 className="d-h3"><T>Learn with us</T></h3>
         <div className="d-card d-learn">
           <div>
-            <b>Understand your driving quality</b>
-            <button className="d-pillbtn">Learn more</button>
+            <b><T>Understand your driving quality</T></b>
+            <button className="d-pillbtn"><T>Learn more</T></button>
           </div>
           <span className="d-learn-art">
             <Icon name="chart" size={34} />
@@ -364,23 +366,23 @@ export function Account({
         </div>
         {ev && charge && (
           <>
-            <h3 className="d-h3">Linked accounts</h3>
+            <h3 className="d-h3"><T>Linked accounts</T></h3>
             <div className="d-group">
               <div className="d-row static">
                 <span className="d-row-ico ev">
                   <Icon name="link" size={20} />
                 </span>
                 <span className="d-row-txt">
-                  <span className="d-row-title">UnifyCharge</span>
-                  <span className="d-row-sub">{charge.linked ? 'Linked · ' + UC_PHONE_MASKED : 'Not linked'}</span>
+                  <span className="d-row-title"><T>UnifyCharge</T></span>
+                  <span className="d-row-sub"><T>{charge.linked ? 'Linked · ' + UC_PHONE_MASKED : 'Not linked'}</T></span>
                 </span>
                 {charge.linked ? (
                   <button className="d-mini" onClick={() => setUnlink(true)}>
-                    Unlink
+                    <T>Unlink</T>
                   </button>
                 ) : (
                   <button className="d-mini on" onClick={() => nav.push('charging')}>
-                    Link
+                    <T>Link</T>
                   </button>
                 )}
               </div>
@@ -389,7 +391,7 @@ export function Account({
         )}
         {onMode && (
           <button className="d-demo" onClick={() => onMode(ev ? 'petrol' : 'ev')}>
-            Demo · view as {ev ? 'petrol (LPG) driver' : 'EV driver'}
+            <T>Demo · view as</T> <T>{ev ? 'petrol (LPG) driver' : 'EV driver'}</T>
           </button>
         )}
       </div>
@@ -399,7 +401,7 @@ export function Account({
         <div className="d-scrim" onClick={() => setSheet(false)}>
           <div className="d-bsheet" onClick={(e) => e.stopPropagation()}>
             <span className="d-grab" />
-            <h3 className="d-h3">My tools</h3>
+            <h3 className="d-h3"><T>My tools</T></h3>
             <div className="d-tools grid">
               {[...tools, ['crown', 'Benefits', () => {}] as [string, string, () => void], ['people', 'Referrals', () => {}] as [string, string, () => void], ['help', 'Help centre', () => {}] as [string, string, () => void]].map(
                 ([i, l, f]) => (
@@ -413,7 +415,7 @@ export function Account({
                     <span className="d-tool-ico">
                       <Icon name={i} size={20} />
                     </span>
-                    {l}
+                    <T>{l}</T>
                   </button>
                 ),
               )}

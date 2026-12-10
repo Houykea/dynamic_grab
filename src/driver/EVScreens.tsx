@@ -1,3 +1,4 @@
+import { T } from '../i18n'
 import { useState } from 'react'
 import type { Nav } from './types'
 import { riel } from './types'
@@ -15,44 +16,44 @@ export function EVWelcome({ nav, vehicle }: { nav: Nav; vehicle: Vehicle }) {
           <span className="d-evw-ico" aria-hidden>
             <Icon name="bolt" size={34} stroke={2.2} />
           </span>
-          <span className="d-pay-label">Your EV is approved</span>
-          <b className="d-evw-h">Welcome, EV driver!</b>
+          <span className="d-pay-label"><T>Your EV is approved</T></span>
+          <b className="d-evw-h"><T>Welcome, EV driver!</T></b>
           <span className="d-pay-sub">
-            {vehicle.model} · {vehicle.plate}
+            <T>{vehicle.model}</T> · <T>{vehicle.plate}</T>
           </span>
         </header>
 
-        <h3 className="d-h3 d-center">What's new in your app</h3>
+        <h3 className="d-h3 d-center"><T>What's new in your app</T></h3>
         <ul className="d-evw-list">
           <li>
             <span className="d-st-ico charge">
               <Icon name="pin" size={18} />
             </span>
-            Map shows charging and service
+            <T>Map shows charging and service</T>
           </li>
           <li>
             <span className="d-st-ico charge">
               <Icon name="bolt" size={18} />
             </span>
             <span>
-              Grab price <b>{rate(GRAB_PRICE)}</b>/kWh
+              <T>Grab price</T> <b><T>{rate(GRAB_PRICE)}</T></b><T>/kWh</T>
             </span>
           </li>
           <li>
             <span className="d-st-ico service">
               <Icon name="shield" size={18} />
             </span>
-            Warranty and 24/7 help
+            <T>Warranty and 24/7 help</T>
           </li>
         </ul>
-        <p className="d-muted d-center">"Switch to EV" offers are gone. You did it.</p>
+        <p className="d-muted d-center"><T>"Switch to EV" offers are gone. You did it.</T></p>
       </div>
       <footer className="d-pay-foot d-two-col">
         <button className="d-btn" onClick={() => nav.reset('charging')}>
-          Link UnifyCharge
+          <T>Link UnifyCharge</T>
         </button>
         <button className="d-btn ghost" onClick={() => nav.reset('account')}>
-          Go to profile
+          <T>Go to profile</T>
         </button>
       </footer>
     </div>
@@ -71,48 +72,48 @@ export function GetHelp({ nav, overTrip = false }: { nav: Nav; overTrip?: boolea
       <div className="d-body">
         <section className="d-uptime">
           <Icon name="shield" size={26} />
-          <b>Back on the road in 2 days</b>
-          <span>or we lend you an EV</span>
+          <b><T>Back on the road in 2 days</T></b>
+          <span><T>or we lend you an EV</T></span>
         </section>
 
         <a className="d-helpbtn call" href={`tel:${HOTLINE.replace(/\s/g, '')}`}>
           <Icon name="phone" size={24} />
           <span>
-            <b>Call EV hotline</b>
-            <small>24/7 · {HOTLINE}</small>
+            <b><T>Call EV hotline</T></b>
+            <small>24/7 · <T>{HOTLINE}</T></small>
           </span>
         </a>
         <button className={'d-helpbtn' + (sent ? ' done' : '')} onClick={() => setSent(true)}>
           <Icon name="pin" size={24} />
           <span>
-            <b>{sent ? 'Location sent ✓' : 'Send my location'}</b>
-            <small>{sent ? 'EV Care will call you in 5 min' : 'So EV Care can find you'}</small>
+            <b><T>{sent ? 'Location sent ✓' : 'Send my location'}</T></b>
+            <small><T>{sent ? 'EV Care will call you in 5 min' : 'So EV Care can find you'}</T></small>
           </span>
         </button>
         <button className={'d-helpbtn' + (tow ? ' done' : '')} onClick={() => setTow(true)}>
           <Icon name="truck" size={24} />
           <span>
-            <b>{tow ? 'Tow truck on the way ✓' : 'Tow me to a warranty centre'}</b>
-            <small>{tow ? `~35 min · to ${centre.name} · ៛0` : 'Covered by your warranty'}</small>
+            <b><T>{tow ? 'Tow truck on the way ✓' : 'Tow me to a warranty centre'}</T></b>
+            <small><T>{tow ? `~35 min · to ${centre.name} · ៛0` : 'Covered by your warranty'}</T></small>
           </span>
         </button>
 
-        {overTrip && <p className="d-muted d-center">Your trip continues in the background.</p>}
+        {overTrip && <p className="d-muted d-center"><T>Your trip continues in the background.</T></p>}
         {!overTrip && (
         <button className="d-row d-group" onClick={() => nav.push('warranty')}>
           <span className="d-row-ico ev">
             <Icon name="shield" size={20} />
           </span>
           <span className="d-row-txt">
-            <span className="d-row-title">My warranty</span>
-            <span className="d-row-sub">What's covered · partner centres</span>
+            <span className="d-row-title"><T>My warranty</T></span>
+            <span className="d-row-sub"><T>What's covered · partner centres</T></span>
           </span>
           <span className="d-chev">
             <Icon name="chevron" size={18} />
           </span>
         </button>
         )}
-        <p className="d-muted d-fine d-center">Sample numbers for the prototype.</p>
+        <p className="d-muted d-fine d-center"><T>Sample numbers for the prototype.</T></p>
       </div>
     </>
   )
@@ -130,44 +131,44 @@ export function Warranty({ nav, vehicle }: { nav: Nav; vehicle: Vehicle }) {
             <Icon name="car" size={20} />
           </span>
           <span className="d-row-txt">
-            <span className="d-row-title">{vehicle.model}</span>
+            <span className="d-row-title"><T>{vehicle.model}</T></span>
             <span className="d-row-sub">
-              {vehicle.kind} · {vehicle.plate}
+              <T>{vehicle.kind}</T> · <T>{vehicle.plate}</T>
             </span>
           </span>
-          <span className="d-pill">Active</span>
+          <span className="d-pill"><T>Active</T></span>
         </section>
 
         <div className="d-evwin card">
           <span>
-            <small>Battery</small>
-            <b className="green">5 yrs</b>
-            <small>until May 2030</small>
+            <small><T>Battery</T></small>
+            <b className="green"><T>5 yrs</T></b>
+            <small><T>until May 2030</T></small>
           </span>
           <span>
-            <small>Motor & vehicle</small>
-            <b className="green">2 yrs</b>
-            <small>until May 2027</small>
+            <small><T>Motor & vehicle</T></small>
+            <b className="green"><T>2 yrs</T></b>
+            <small><T>until May 2027</T></small>
           </span>
         </div>
 
         <section className="d-card">
-          <span className="d-muted">Covered · ៛0 repairs</span>
+          <span className="d-muted"><T>Covered · ៛0 repairs</T></span>
           <ul className="d-points sm">
             <li>
-              <span>✓</span>Battery, motor, controller
+              <span>✓</span><T>Battery, motor, controller</T>
             </li>
             <li>
-              <span>✓</span>Charging port and cable
+              <span>✓</span><T>Charging port and cable</T>
             </li>
             <li>
-              <span>✓</span>Towing to a partner centre
+              <span>✓</span><T>Towing to a partner centre</T>
             </li>
           </ul>
-          <span className="d-muted">Not covered: tyres, brakes, accidents</span>
+          <span className="d-muted"><T>Not covered: tyres, brakes, accidents</T></span>
         </section>
 
-        <h3 className="d-h3">Partner centres</h3>
+        <h3 className="d-h3"><T>Partner centres</T></h3>
         <div className="d-group">
           {centres.map((s) => (
             <a key={s.id} className="d-row" href={`tel:${s.phone!.replace(/\s/g, '')}`}>
@@ -175,22 +176,22 @@ export function Warranty({ nav, vehicle }: { nav: Nav; vehicle: Vehicle }) {
                 <Icon name="wrench" size={18} stroke={2.2} />
               </span>
               <span className="d-row-txt">
-                <span className="d-row-title">{s.name}</span>
+                <span className="d-row-title"><T>{s.name}</T></span>
                 <span className="d-row-sub">
-                  {s.area} · {s.hours}
+                  <T>{s.area}</T> · <T>{s.hours}</T>
                 </span>
               </span>
               <span className="d-callchip">
-                <Icon name="phone" size={16} /> Call
+                <Icon name="phone" size={16} /> <T>Call</T>
               </span>
             </a>
           ))}
         </div>
 
         <button className="d-btn" onClick={() => nav.push('help')}>
-          Get help now
+          <T>Get help now</T>
         </button>
-        <p className="d-muted d-fine d-center">Warranty by Grab's EV partner. Sample terms.</p>
+        <p className="d-muted d-fine d-center"><T>Warranty by Grab's EV partner. Sample terms.</T></p>
       </div>
     </>
   )
@@ -222,37 +223,37 @@ export function Invite({ nav }: { nav: Nav }) {
       <TopBar title="Invite friends" onBack={nav.pop} />
       <div className="d-body">
         <section className="d-chhero">
-          <span className="d-muted">For each friend</span>
-          <b>{riel(REWARD)}</b>
-          <span>when they finish {TARGET} EV trips</span>
+          <span className="d-muted"><T>For each friend</T></span>
+          <b><T>{riel(REWARD)}</T></b>
+          <span><T>when they finish</T> {TARGET} <T>EV trips</T></span>
         </section>
 
         <div className="d-code">
           <span>
-            <small className="d-muted">Your code</small>
-            <b>{code}</b>
+            <small className="d-muted"><T>Your code</T></small>
+            <b><T>{code}</T></b>
           </span>
           <button className="d-btn" onClick={share}>
-            <Icon name="share" size={18} /> {copied ? 'Shared ✓' : 'Share'}
+            <Icon name="share" size={18} /> <T>{copied ? 'Shared ✓' : 'Share'}</T>
           </button>
         </div>
 
-        <h3 className="d-h3">Your friends</h3>
+        <h3 className="d-h3"><T>Your friends</T></h3>
         <div className="d-group">
           {FRIENDS.map((f) => (
             <div key={f.name} className="d-row static">
-              <span className="d-avatar sm">{f.name[0]}</span>
+              <span className="d-avatar sm"><T>{f.name[0]}</T></span>
               <span className="d-row-txt">
-                <span className="d-row-title">{f.name}</span>
+                <span className="d-row-title"><T>{f.name}</T></span>
                 <span className="d-friend-bar">
                   <i style={{ width: (f.trips / TARGET) * 100 + '%' }} />
                 </span>
               </span>
-              <span className="d-muted">{f.trips ? `${f.trips}/${TARGET} trips` : 'Invited'}</span>
+              <span className="d-muted"><T>{f.trips ? `${f.trips}/${TARGET} trips` : 'Invited'}</T></span>
             </div>
           ))}
         </div>
-        <p className="d-muted d-fine d-center">Friend must get an EV through Grab. Paid to your Cash Wallet.</p>
+        <p className="d-muted d-fine d-center"><T>Friend must get an EV through Grab. Paid to your Cash Wallet.</T></p>
       </div>
     </>
   )

@@ -1,3 +1,4 @@
+import { BannerImg, T } from '../i18n'
 import { useState } from 'react'
 import type { Nav, Route, Wallets } from './types'
 import { riel } from './types'
@@ -28,17 +29,17 @@ export function Earnings({ nav, kept, count, charge }: { nav: Nav; kept: number;
       <div className="d-body">
         <div className="d-hscroll">
           <div className="d-card d-stat">
-            <span className="d-muted">Today's earnings</span>
-            <b className="d-big">{riel(kept)}</b>
+            <span className="d-muted"><T>Today's earnings</T></span>
+            <b className="d-big"><T>{riel(kept)}</T></b>
             <button className="d-link" onClick={() => nav.push('history')}>
-              View details
+              <T>View details</T>
             </button>
           </div>
           <div className="d-card d-stat">
-            <span className="d-muted">Incentive earnings</span>
+            <span className="d-muted"><T>Incentive earnings</T></span>
             <b className="d-big">៛0</b>
             <button className="d-link" onClick={() => nav.push('incentives')}>
-              View details
+              <T>View details</T>
             </button>
           </div>
         </div>
@@ -57,7 +58,7 @@ export function Earnings({ nav, kept, count, charge }: { nav: Nav; kept: number;
           </div>
         ) : (
           <>
-            <p className="d-hint">EV drivers spend less per trip on energy.</p>
+            <p className="d-hint"><T>EV drivers spend less per trip on energy.</T></p>
             <Banner offer={offerById('charge')} onOpen={nav.offer} />
           </>
         )}
@@ -87,20 +88,20 @@ export function History({ nav, trips, ev = false }: { nav: Nav; trips: DoneTrip[
         <Segmented items={['Daily', 'Weekly']} value={tab} onChange={setTab} />
         {tab === 'Daily' && <DateStrip days={WEEK} selected={day} onSelect={setDay} />}
         <div className="d-card">
-          <span className="d-muted">Total earnings</span>
-          <b className="d-big">{tab === 'Weekly' || today ? riel(kept) : '៛0'}</b>
+          <span className="d-muted"><T>Total earnings</T></span>
+          <b className="d-big"><T>{tab === 'Weekly' || today ? riel(kept) : '៛0'}</T></b>
           {!ev && (tab === 'Weekly' || today) && (
             <>
               <EVCompare kept={kept} trips={trips.length} title={tab === 'Weekly' ? 'With an EV this week' : 'With an EV today'} />
               <button className="d-trybtn" onClick={() => nav.push('tryev')}>
-                <Icon name="bolt" size={18} /> Try out EV
+                <Icon name="bolt" size={18} /> <T>Try out EV</T>
               </button>
             </>
           )}
         </div>
         {today || tab === 'Weekly' ? (
           <>
-            <h3 className="d-h3">Today · {trips.length} completed</h3>
+            <h3 className="d-h3"><T>Today ·</T> {trips.length} <T>completed</T></h3>
             <div className="d-group">
               {trips.map((t) => (
                 <Trip key={t.time + t.place} {...t} hint={!ev} />
@@ -108,7 +109,7 @@ export function History({ nav, trips, ev = false }: { nav: Nav; trips: DoneTrip[
             </div>
           </>
         ) : (
-          <p className="d-empty">No jobs on this day.</p>
+          <p className="d-empty"><T>No jobs on this day.</T></p>
         )}
       </div>
     </>
@@ -119,18 +120,18 @@ function Trip({ time, place, amt, tags, hint }: { time: string; place: string; a
   return (
     <button className="d-row d-trip">
       <span className="d-row-txt">
-        <span className="d-row-sub">{time}</span>
-        <span className="d-row-title">{place}</span>
+        <span className="d-row-sub"><T>{time}</T></span>
+        <span className="d-row-title"><T>{place}</T></span>
         <span className="d-tags">
           {tags.map((t) => (
             <i key={t} className={t === 'Promo' ? 'amber' : ''}>
-              {t}
+              <T>{t}</T>
             </i>
           ))}
         </span>
       </span>
       <span className="d-trip-amt">
-        <b>{riel(amt)}</b>
+        <b><T>{riel(amt)}</T></b>
         {hint && <EVTripHint />}
       </span>
       <span className="d-chev">
@@ -165,10 +166,10 @@ export function Incentives({ nav, ev = false, evTrips = 0 }: { nav: Nav; ev?: bo
               <path d="M10 44h76v-8l-10-4-10-12H34L22 32l-12 4z" fill="none" stroke="#9AA79F" strokeWidth="2.5" strokeLinejoin="round" />
               <circle cx="28" cy="46" r="6" fill="#fff" stroke="#9AA79F" strokeWidth="2.5" />
               <circle cx="68" cy="46" r="6" fill="#fff" stroke="#9AA79F" strokeWidth="2.5" />
-              <text x="74" y="16" fontSize="12" fill="#9AA79F" fontWeight="700">z z</text>
+              <text x="74" y="16" fontSize="12" fill="#9AA79F" fontWeight="700"><T>z z</T></text>
             </svg>
-            <p>{tab === 'Today' ? 'No incentives available today.' : 'No upcoming incentives yet.'}</p>
-            <p className="d-hint">Want to earn more? Try an EV for a day.</p>
+            <p><T>{tab === 'Today' ? 'No incentives available today.' : 'No upcoming incentives yet.'}</T></p>
+            <p className="d-hint"><T>Want to earn more? Try an EV for a day.</T></p>
             <Banner offer={offerById('rent')} onOpen={nav.offer} />
           </div>
         )}
@@ -183,18 +184,18 @@ function EVBonus({ done }: { done: number }) {
   return (
     <div className="d-card d-bonus">
       <div className="d-bonus-h">
-        <span>This week · ends Sunday</span>
-        <span className="d-pill">EV only</span>
+        <span><T>This week · ends Sunday</T></span>
+        <span className="d-pill"><T>EV only</T></span>
       </div>
       <div className="d-evbonus">
-        <b>{riel(20000)}</b>
-        <span className="d-muted">for {EV_BONUS_TARGET} trips</span>
+        <b><T>{riel(20000)}</T></b>
+        <span className="d-muted"><T>for</T> {EV_BONUS_TARGET} <T>trips</T></span>
       </div>
       <span className="d-friend-bar">
         <i style={{ width: (n / EV_BONUS_TARGET) * 100 + '%' }} />
       </span>
       <span className="d-muted">
-        {n}/{EV_BONUS_TARGET} trips · {EV_BONUS_TARGET - n} to go
+        {n}/{EV_BONUS_TARGET} <T>trips ·</T> {EV_BONUS_TARGET - n} <T>to go</T>
       </span>
     </div>
   )
@@ -218,14 +219,14 @@ function Bonus({
   return (
     <div className="d-card d-bonus">
       <div className="d-bonus-h">
-        <span>{dates}</span>
-        <span className={'d-pill' + (pill === 'Ended' ? ' grey' : '')}>{pill}</span>
+        <span><T>{dates}</T></span>
+        <span className={'d-pill' + (pill === 'Ended' ? ' grey' : '')}><T>{pill}</T></span>
       </div>
-      <span className="d-muted">{hours}</span>
-      <p>🎉 {text}</p>
+      <span className="d-muted"><T>{hours}</T></span>
+      <p>🎉 <T>{text}</T></p>
       <div className="d-bonus-f">
-        <span className="d-muted">{label}</span>
-        <b>{riel(amt)}</b>
+        <span className="d-muted"><T>{label}</T></span>
+        <b><T>{riel(amt)}</T></b>
       </div>
     </div>
   )
@@ -243,14 +244,14 @@ export function Wallet({ nav, w, charge }: { nav: Nav; w: Wallets; charge?: Char
         </div>
         {charge ? (
           <>
-            <h3 className="d-h3">Charging</h3>
+            <h3 className="d-h3"><T>Charging</T></h3>
             <div className="d-group">
               <ListRow
                 icon="bolt"
                 tone="ev"
                 title={
                   <>
-                    UnifyCharge {!charge.linked && <span className="d-pill">-15%</span>}
+                    <T>UnifyCharge</T> {!charge.linked && <span className="d-pill">-15%</span>}
                   </>
                 }
                 sub={charge.linked ? `${riel(charge.balance)} · Grab price ${rate(GRAB_PRICE)}/kWh` : `Link to pay ${rate(GRAB_PRICE)}/kWh`}
@@ -258,7 +259,7 @@ export function Wallet({ nav, w, charge }: { nav: Nav; w: Wallets; charge?: Char
               />
             </div>
             <button className="d-banner" onClick={() => nav.push('invite')}>
-              <img src="/banners/invite_friends.png" alt="Invite a friend to drive an EV and get 40,000 riel" draggable={false} />
+              <BannerImg src="/banners/invite_friends.png" alt="Invite a friend to drive an EV and get 40,000 riel" />
             </button>
           </>
         ) : (
@@ -292,8 +293,8 @@ function WalletDetail({
           <span className={'d-bal-ico ' + tone}>
             <Icon name="wallet" size={28} />
           </span>
-          <span className="d-muted">{label}</span>
-          <b className="d-big green">{riel(amount)}</b>
+          <span className="d-muted"><T>{label}</T></span>
+          <b className="d-big green"><T>{riel(amount)}</T></b>
         </div>
         <div className="d-group">
           {rows.map((r) => (
@@ -370,48 +371,48 @@ export function Transfer({
       <div className="d-body">
         <div className="d-card d-xfer">
           <div>
-            <span className="d-muted">From</span>
+            <span className="d-muted"><T>From</T></span>
             <span className="d-bal-ico green sm">
               <Icon name="wallet" size={18} />
             </span>
-            <b>Cash Wallet</b>
-            <span className="d-muted">{riel(w.cash)}</span>
+            <b><T>Cash Wallet</T></b>
+            <span className="d-muted"><T>{riel(w.cash)}</T></span>
           </div>
           <span className="d-arrow">→</span>
           <div>
-            <span className="d-muted">To</span>
+            <span className="d-muted"><T>To</T></span>
             <span className="d-bal-ico grey sm">
               <Icon name={to.icon} size={18} />
             </span>
-            <b>{to.name}</b>
-            <span className="d-muted">{to.sub}</span>
+            <b><T>{to.name}</T></b>
+            <span className="d-muted"><T>{to.sub}</T></span>
           </div>
         </div>
 
         {done ? (
           <div className="d-card d-ok">
-            <b>✓ {doneMsg}</b>
-            <span className="d-muted">{riel(n)} moved.</span>
+            <b>✓ <T>{doneMsg}</T></b>
+            <span className="d-muted"><T>{riel(n)}</T> <T>moved.</T></span>
             {mode === 'charge' && (
               <button className="d-btn" onClick={nav.pop}>
-                Done
+                <T>Done</T>
               </button>
             )}
           </div>
         ) : (
           <>
             <label className="d-field">
-              <span className="d-muted">Amount (៛)</span>
+              <span className="d-muted"><T>Amount (៛)</T></span>
               <input inputMode="numeric" placeholder="0" value={amt} onChange={(e) => setAmt(e.target.value)} />
             </label>
             <div className="d-chips">
               {[10000, 20000, 50000].map((v) => (
                 <button key={v} onClick={() => setAmt(String(v))} disabled={v > w.cash}>
-                  {riel(v)}
+                  <T>{riel(v)}</T>
                 </button>
               ))}
             </div>
-            {n > w.cash && <p className="d-err">Amount is more than your Cash Wallet balance.</p>}
+            {n > w.cash && <p className="d-err"><T>Amount is more than your Cash Wallet balance.</T></p>}
             <button
               className="d-btn"
               disabled={!valid}
@@ -420,7 +421,7 @@ export function Transfer({
                 setDone(true)
               }}
             >
-              {mode === 'charge' ? 'Add' : title}
+              <T>{mode === 'charge' ? 'Add' : title}</T>
             </button>
           </>
         )}
@@ -445,10 +446,10 @@ export function Txns({ nav }: { nav: Nav }) {
           {items.map(([t, d, a], i) => (
             <div key={i} className="d-row static">
               <span className="d-row-txt">
-                <span className="d-row-title">{t}</span>
-                <span className="d-row-sub">{d}</span>
+                <span className="d-row-title"><T>{t}</T></span>
+                <span className="d-row-sub"><T>{d}</T></span>
               </span>
-              <b className={a.startsWith('+') ? 'green' : ''}>{a}</b>
+              <b className={a.startsWith('+') ? 'green' : ''}><T>{a}</T></b>
             </div>
           ))}
         </div>

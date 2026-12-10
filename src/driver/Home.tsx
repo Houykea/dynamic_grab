@@ -1,3 +1,4 @@
+import { T } from '../i18n'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { PointerEvent, ReactNode } from 'react'
 import type { Nav } from './types'
@@ -228,11 +229,11 @@ export default function Home({
           >
             <Icon name="power" size={24} stroke={2.4} />
           </button>
-          <span className={'d-online' + (online ? ' on' : '')}>{online ? "You're online" : "You're offline"}</span>
+          <span className={'d-online' + (online ? ' on' : '')}><T>{online ? "You're online" : "You're offline"}</T></span>
           <span className="d-spacer" />
           {moved && (
             <button className="d-recenter" onClick={() => setRecenter((n) => n + 1)} aria-label="Back to my location">
-              <Icon name="pin" size={18} /> Re-center
+              <Icon name="pin" size={18} /> <T>Re-center</T>
             </button>
           )}
           <button className="d-fab" aria-label="Assistant">
@@ -291,7 +292,7 @@ export default function Home({
         <div className="d-sheet-body">
           <button className={'d-auto' + (auto ? ' on' : '')} onClick={() => setAuto(!auto)}>
             <Icon name="bolt" size={18} />
-            <span>{auto ? 'Auto-accept is on' : 'Accept jobs automatically'}</span>
+            <span><T>{auto ? 'Auto-accept is on' : 'Accept jobs automatically'}</T></span>
             <span className={'d-switch' + (auto ? ' on' : '')} />
           </button>
 
@@ -306,7 +307,7 @@ export default function Home({
                 <span className="d-quick-ico">
                   <Icon name={i} />
                 </span>
-                {l}
+                <T>{l}</T>
               </button>
             ))}
           </div>
@@ -317,7 +318,7 @@ export default function Home({
             <>
           {/* Attraction carousel: first thing below the driver's tools, above the fold */}
           <section className="d-sec">
-            <div className="d-sec-h static">Switch to EV</div>
+            <div className="d-sec-h static"><T>Switch to EV</T></div>
             <Carousel offers={OFFERS} onOpen={nav.offer} auto={!onTrip} />
           </section>
 
@@ -329,7 +330,7 @@ export default function Home({
                     👏
                   </span>
                   <p>
-                    Nice! You earned <b>{riel(kept - YESTERDAY_KEPT)}</b> more than yesterday.
+                    <T>Nice! You earned</T> <b><T>{riel(kept - YESTERDAY_KEPT)}</T></b> <T>more than yesterday.</T>
                   </p>
                 </div>
 
@@ -338,15 +339,15 @@ export default function Home({
 
                 <div className="d-hi-actions">
                   <button className="d-trybtn" onClick={() => nav.push('tryev')}>
-                    <Icon name="bolt" size={18} /> Try out EV
+                    <Icon name="bolt" size={18} /> <T>Try out EV</T>
                   </button>
                   <button className="d-link grey" onClick={() => setShowHi(false)}>
-                    Close
+                    <T>Close</T>
                   </button>
                 </div>
               </div>
             ) : (
-              <p className="d-muted">No more highlights today.</p>
+              <p className="d-muted"><T>No more highlights today.</T></p>
             )}
           </Section>
 
@@ -356,8 +357,8 @@ export default function Home({
                 <Icon name="bulb" />
               </span>
               <span>
-                <b>Rainy afternoon, more requests</b>
-                <span className="d-muted">Go online 4–7 PM near Chroy Changvar to earn more.</span>
+                <b><T>Rainy afternoon, more requests</T></b>
+                <span className="d-muted"><T>Go online 4–7 PM near Chroy Changvar to earn more.</T></span>
               </span>
             </div>
           </Section>
@@ -373,7 +374,7 @@ function Section({ title, open, onToggle, children }: { title: string; open: boo
   return (
     <section className="d-sec">
       <button className="d-sec-h" onClick={onToggle} aria-expanded={open}>
-        {title}
+        <T>{title}</T>
         <span className={'d-caret' + (open ? ' open' : '')}>
           <Icon name="chevron" size={16} />
         </span>

@@ -1,4 +1,6 @@
+import { T } from '../i18n'
 import type { ReactNode } from 'react'
+import { LangToggle } from '../i18n'
 
 const P: Record<string, ReactNode> = {
   back: <path d="M15 5l-7 7 7 7" />,
@@ -123,7 +125,8 @@ export function StatusBar() {
     <div className="d-status">
       <span>11:30</span>
       <span className="d-status-r">
-        <span>4G</span>
+        <LangToggle />
+        <span><T>4G</T></span>
         <span className="d-batt" />
       </span>
     </div>
@@ -148,7 +151,7 @@ export function TopBar({
           <Icon name="back" />
         </button>
       )}
-      <h1>{title}</h1>
+      <h1><T>{title}</T></h1>
       <div className="d-top-r">{right}</div>
     </header>
   )
@@ -178,7 +181,7 @@ export function BottomNav({ tabs, active }: { tabs: Tab[]; active: string }) {
             <Icon name={t.icon} />
             {t.badge && <i className="d-dot" />}
           </span>
-          {t.label}
+          <T>{t.label}</T>
         </button>
       ))}
     </nav>
@@ -232,7 +235,7 @@ export function Segmented({
     <div className="d-seg" role="tablist">
       {items.map((i) => (
         <button key={i} role="tab" aria-selected={value === i} className={value === i ? 'on' : ''} onClick={() => onChange(i)}>
-          {i}
+          <T>{i}</T>
         </button>
       ))}
     </div>
@@ -252,7 +255,7 @@ export function DateStrip({
     <div className="d-dates">
       {days.map((x) => (
         <button key={x.n} className={selected === x.n ? 'on' : ''} onClick={() => onSelect(x.n)}>
-          <span>{x.d}</span>
+          <span><T>{x.d}</T></span>
           <b>{x.n}</b>
         </button>
       ))}

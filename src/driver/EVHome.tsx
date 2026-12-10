@@ -1,3 +1,4 @@
+import { BannerImg, T } from '../i18n'
 import type { LatLngTuple } from 'leaflet'
 import type { Nav } from './types'
 import { riel } from './types'
@@ -20,14 +21,14 @@ export function LayerChips({ layers, onChange }: { layers: Layers; onChange: (l:
       onClick={() => onChange({ ...layers, [key]: !layers[key] })}
     >
       <Icon name={icon} size={16} stroke={2.2} />
-      {label}
+      <T>{label}</T>
     </button>
   )
   return (
     <div className="d-layers" role="group" aria-label="Show on map">
       {chip('charge', 'bolt', 'Charging')}
       {chip('service', 'wrench', 'Service')}
-      {!layers.charge && !layers.service && <span className="d-layer-off">Map layers off</span>}
+      {!layers.charge && !layers.service && <span className="d-layer-off"><T>Map layers off</T></span>}
     </div>
   )
 }
@@ -37,7 +38,7 @@ export function MapHelp({ onClick }: { onClick: () => void }) {
   return (
     <button className="d-maphelp" onClick={onClick} aria-label="Get help: breakdown, tow, hotline">
       <Icon name="shield" size={18} stroke={2.2} />
-      Help
+      <T>Help</T>
     </button>
   )
 }
@@ -67,12 +68,12 @@ export function StationPanel({
     return (
       <div className="d-trip-panel d-stpanel" role="status">
         <span className="d-job-kind">
-          <Icon name={charge ? 'bolt' : 'wrench'} size={16} /> Going to {station.name}
+          <Icon name={charge ? 'bolt' : 'wrench'} size={16} /> <T>Going to</T> <T>{station.name}</T>
         </span>
-        <b className="d-st-eta">{mins} min</b>
-        <span className="d-muted">{dist.toFixed(1)} km</span>
+        <b className="d-st-eta">{mins} <T>min</T></b>
+        <span className="d-muted"><T>{dist.toFixed(1)}</T> <T>km</T></span>
         <button className="d-btn ghost" onClick={onClose}>
-          Cancel
+          <T>Cancel</T>
         </button>
       </div>
     )
@@ -81,24 +82,24 @@ export function StationPanel({
     return (
       <div className="d-trip-panel d-stpanel" role="dialog" aria-label={`You're at ${station.name}`}>
         <span className="d-qual-badge">✓</span>
-        <h2 className="d-st-name">You're at {station.name}</h2>
+        <h2 className="d-st-name"><T>You're at</T> <T>{station.name}</T></h2>
         {charge ? (
           <>
-            <span className="d-muted">Open UnifyCharge and scan the charger.</span>
+            <span className="d-muted"><T>Open UnifyCharge and scan the charger.</T></span>
             <button className="d-btn ucb" onClick={() => nav.push('ucapp')}>
-              <Icon name="scan" size={20} /> Open UnifyCharge
+              <Icon name="scan" size={20} /> <T>Open UnifyCharge</T>
             </button>
           </>
         ) : (
           <>
-            <span className="d-muted">Show your Grab ID at the desk. Warranty repairs are ៛0.</span>
+            <span className="d-muted"><T>Show your Grab ID at the desk. Warranty repairs are ៛0.</T></span>
             <button className="d-btn" onClick={() => nav.push('warranty')}>
-              My warranty
+              <T>My warranty</T>
             </button>
           </>
         )}
         <button className="d-link grey center" onClick={onClose}>
-          Close
+          <T>Close</T>
         </button>
       </div>
     )
@@ -110,9 +111,9 @@ export function StationPanel({
           <Icon name={charge ? 'bolt' : 'wrench'} size={20} stroke={2.2} />
         </span>
         <span className="d-row-txt">
-          <span className="d-st-name">{station.name}</span>
+          <span className="d-st-name"><T>{station.name}</T></span>
           <span className="d-muted">
-            {charge ? 'UnifyCharge' : 'Warranty partner'} · {dist.toFixed(1)} km · {station.hours}
+            <T>{charge ? 'UnifyCharge' : 'Warranty partner'}</T> · <T>{dist.toFixed(1)}</T> <T>km ·</T> <T>{station.hours}</T>
           </span>
         </span>
         <button className="d-iconbtn" aria-label="Close" onClick={onClose}>
@@ -127,45 +128,45 @@ export function StationPanel({
               <b className={station.free ? 'green' : 'red'}>
                 {station.free}/{station.total}
               </b>
-              <small>free now</small>
+              <small><T>free now</T></small>
             </span>
             <span>
               {linked ? (
                 <>
-                  <b className="green">{rate(GRAB_PRICE)}</b>
+                  <b className="green"><T>{rate(GRAB_PRICE)}</T></b>
                   <small>
-                    <s>{rate(UC_PRICE)}</s> /kWh · Grab price
+                    <s><T>{rate(UC_PRICE)}</T></s> <T>/kWh · Grab price</T>
                   </small>
                 </>
               ) : (
                 <>
-                  <b>{rate(UC_PRICE)}</b>
-                  <small>/kWh</small>
+                  <b><T>{rate(UC_PRICE)}</T></b>
+                  <small><T>/kWh</T></small>
                 </>
               )}
             </span>
           </div>
           <div className="d-plugs">
             {station.plugs!.map((p) => (
-              <span key={p}>{p}</span>
+              <span key={p}><T>{p}</T></span>
             ))}
-            <span className={station.fits ? 'fit' : 'nofit'}>{station.fits ? '✓ Fits your EV' : 'Car plugs only'}</span>
+            <span className={station.fits ? 'fit' : 'nofit'}><T>{station.fits ? '✓ Fits your EV' : 'Car plugs only'}</T></span>
           </div>
           {!linked && (
             <button className="d-st-link" onClick={() => nav.push('charging')}>
               <Icon name="link" size={18} />
               <span>
-                Link UnifyCharge to pay <b>{rate(GRAB_PRICE)}</b>
+                <T>Link UnifyCharge to pay</T> <b><T>{rate(GRAB_PRICE)}</T></b>
               </span>
               <Icon name="chevron" size={16} />
             </button>
           )}
           <div className="d-job-actions">
             <button className="d-btn ghost" onClick={() => nav.push('help')}>
-              Help
+              <T>Help</T>
             </button>
             <button className="d-btn" onClick={onGo} disabled={!station.fits}>
-              Go
+              <T>Go</T>
             </button>
           </div>
         </>
@@ -173,18 +174,18 @@ export function StationPanel({
         <>
           <ul className="d-points sm">
             <li>
-              <span>✓</span>Warranty repairs ៛0
+              <span>✓</span><T>Warranty repairs ៛0</T>
             </li>
             <li>
-              <span>✓</span>Battery and motor check
+              <span>✓</span><T>Battery and motor check</T>
             </li>
           </ul>
           <div className="d-job-actions">
             <a className="d-btn ghost" href={`tel:${station.phone!.replace(/\s/g, '')}`}>
-              <Icon name="phone" size={18} /> Call
+              <Icon name="phone" size={18} /> <T>Call</T>
             </a>
             <button className="d-btn" onClick={onGo}>
-              Go
+              <T>Go</T>
             </button>
           </div>
         </>
@@ -219,14 +220,14 @@ export function EVSheet({
         <button className="d-st-link" onClick={() => nav.push('charging')}>
           <Icon name="link" size={18} />
           <span>
-            Link UnifyCharge to pay <b>{rate(GRAB_PRICE)}</b>/kWh
+            <T>Link UnifyCharge to pay</T> <b><T>{rate(GRAB_PRICE)}</T></b><T>/kWh</T>
           </span>
           <Icon name="chevron" size={16} />
         </button>
       )}
 
       <section className="d-sec">
-        <div className="d-sec-h static">Nearest charging</div>
+        <div className="d-sec-h static"><T>Nearest charging</T></div>
         <div className="d-group">
           {near.map((s) => (
             <button key={s.id} className="d-row" onClick={() => onPick(s)}>
@@ -234,12 +235,12 @@ export function EVSheet({
                 <Icon name="bolt" size={18} stroke={2.2} />
               </span>
               <span className="d-row-txt">
-                <span className="d-row-title">{s.name}</span>
+                <span className="d-row-title"><T>{s.name}</T></span>
                 <span className="d-row-sub">
-                  {s.km.toFixed(1)} km · {s.fits ? `${s.free}/${s.total} free` : 'Car plugs only'}
+                  <T>{s.km.toFixed(1)}</T> <T>km ·</T> <T>{s.fits ? `${s.free}/${s.total} free` : 'Car plugs only'}</T>
                 </span>
               </span>
-              <b className={'d-near-price' + (charge.linked ? ' green' : '')}>{rate(charge.linked ? GRAB_PRICE : UC_PRICE)}</b>
+              <b className={'d-near-price' + (charge.linked ? ' green' : '')}><T>{rate(charge.linked ? GRAB_PRICE : UC_PRICE)}</T></b>
               <span className="d-chev">
                 <Icon name="chevron" size={18} />
               </span>
@@ -249,42 +250,42 @@ export function EVSheet({
       </section>
 
       <section className="d-sec">
-        <div className="d-sec-h static">Today's highlights</div>
+        <div className="d-sec-h static"><T>Today's highlights</T></div>
         <div className="d-card d-today">
-          <span className="d-muted">You earned today</span>
-          <b className="d-today-amt">{riel(kept)}</b>
+          <span className="d-muted"><T>You earned today</T></span>
+          <b className="d-today-amt"><T>{riel(kept)}</T></b>
           {kept > YESTERDAY_KEPT && (
-            <span className="d-today-chip">👏 {riel(kept - YESTERDAY_KEPT)} more than yesterday</span>
+            <span className="d-today-chip">👏 <T>{riel(kept - YESTERDAY_KEPT)}</T> <T>more than yesterday</T></span>
           )}
           <span className="d-today-save">
             <Icon name="bolt" size={16} />
             {fuelSaved > 0 ? (
               <span>
-                You saved <b>{riel(fuelSaved)}</b> on fuel
+                <T>You saved</T> <b><T>{riel(fuelSaved)}</T></b> <T>on fuel</T>
               </span>
             ) : (
-              <span>Each trip saves about {riel(EV_EXTRA_PER_TRIP)} on fuel</span>
+              <span><T>Each trip saves about</T> <T>{riel(EV_EXTRA_PER_TRIP)}</T> <T>on fuel</T></span>
             )}
           </span>
         </div>
       </section>
 
       <section className="d-sec">
-        <div className="d-sec-h static">Invite friends</div>
+        <div className="d-sec-h static"><T>Invite friends</T></div>
         <button className="d-banner" onClick={() => nav.push('invite')}>
-          <img src="/banners/invite_friends.png" alt="Invite a friend to drive an EV and get 40,000 riel" draggable={false} />
+          <BannerImg src="/banners/invite_friends.png" alt="Invite a friend to drive an EV and get 40,000 riel" />
         </button>
       </section>
 
       <section className="d-sec">
-        <div className="d-sec-h static">News</div>
+        <div className="d-sec-h static"><T>News</T></div>
         <button className="d-card d-news ev" onClick={() => nav.reset('incentives')}>
           <span className="d-news-ico">
             <Icon name="diamond" />
           </span>
           <span>
-            <b>EV bonus this week: ៛20,000</b>
-            <span className="d-muted">Finish 30 trips by Sunday. EV drivers only.</span>
+            <b><T>EV bonus this week: ៛20,000</T></b>
+            <span className="d-muted"><T>Finish 30 trips by Sunday. EV drivers only.</T></span>
           </span>
         </button>
       </section>
@@ -295,8 +296,8 @@ export function EVSheet({
           <Icon name="wrench" size={20} stroke={2.2} />
         </span>
         <span className="d-row-txt">
-          <span className="d-row-title">Broken down? Get help</span>
-          <span className="d-row-sub">24/7 hotline · tow · warranty ៛0</span>
+          <span className="d-row-title"><T>Broken down? Get help</T></span>
+          <span className="d-row-sub"><T>24/7 hotline · tow · warranty ៛0</T></span>
         </span>
         <span className="d-chev">
           <Icon name="chevron" size={18} />

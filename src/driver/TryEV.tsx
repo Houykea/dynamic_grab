@@ -1,3 +1,4 @@
+import { T } from '../i18n'
 import { useEffect, useState } from 'react'
 import type { Nav, OfferId } from './types'
 import type { Vehicle } from './vehicle'
@@ -68,16 +69,16 @@ function OwnQuestion({ onNo, onYes }: { onNo: () => void; onYes: () => void }) {
     <>
       <div className="d-lead" role="status">
         <span>✓</span>
-        You're on the list. Grab will contact you about EV offers.
+        <T>You're on the list. Grab will contact you about EV offers.</T>
       </div>
-      <h2 className="d-tryh">Do you already have an EV?</h2>
+      <h2 className="d-tryh"><T>Do you already have an EV?</T></h2>
       <button className="d-choice" onClick={onNo}>
         <span className="d-choice-ico grey">
           <Icon name="car" size={22} />
         </span>
         <span className="d-row-txt">
-          <span className="d-row-title">No, not yet</span>
-          <span className="d-row-sub">See ways to get one</span>
+          <span className="d-row-title"><T>No, not yet</T></span>
+          <span className="d-row-sub"><T>See ways to get one</T></span>
         </span>
         <span className="d-chev">
           <Icon name="chevron" size={18} />
@@ -88,8 +89,8 @@ function OwnQuestion({ onNo, onYes }: { onNo: () => void; onYes: () => void }) {
           <Icon name="bolt" size={22} />
         </span>
         <span className="d-row-txt">
-          <span className="d-row-title">Yes, I have one</span>
-          <span className="d-row-sub">Add it to your profile</span>
+          <span className="d-row-title"><T>Yes, I have one</T></span>
+          <span className="d-row-sub"><T>Add it to your profile</T></span>
         </span>
         <span className="d-chev">
           <Icon name="chevron" size={18} />
@@ -113,36 +114,36 @@ function Options({ nav }: { nav: Nav }) {
         <div className="d-qual-h">
           <span className="d-qual-badge">✓</span>
           <span>
-            <b>You're pre-qualified</b>
-            <small>Checked from your Grab profile</small>
+            <b><T>You're pre-qualified</T></b>
+            <small><T>Checked from your Grab profile</T></small>
           </span>
         </div>
         <ul>
           <li>
-            <span className="ok">✓</span> 2+ years driving with Grab
+            <span className="ok">✓</span> <T>2+ years driving with Grab</T>
           </li>
           <li>
-            <span className="ok">✓</span> Rating 5.0 · 100% completion
+            <span className="ok">✓</span> <T>Rating 5.0 · 100% completion</T>
           </li>
           <li>
-            <span className="warn">!</span> Tuk-tuk loan: 18 months left
+            <span className="warn">!</span> <T>Tuk-tuk loan: 18 months left</T>
           </li>
         </ul>
       </section>
 
-      <h3 className="d-h3">Pick how you start</h3>
+      <h3 className="d-h3"><T>Pick how you start</T></h3>
       <div className="d-ways">
         {WAYS.map((w) => (
           <button key={w.id} className="d-way" onClick={() => nav.offer(w.id)}>
             <span className="d-row-txt">
               <span className="d-row-title">
-                {w.title} {w.tag && <span className="d-pill">{w.tag}</span>}
+                <T>{w.title}</T> {w.tag && <span className="d-pill"><T>{w.tag}</T></span>}
               </span>
-              <span className="d-row-sub">{w.sub}</span>
+              <span className="d-row-sub"><T>{w.sub}</T></span>
             </span>
             <span className="d-way-price">
-              {w.price}
-              <small>{w.unit}</small>
+              <T>{w.price}</T>
+              <small><T>{w.unit}</T></small>
             </span>
             <span className="d-chev">
               <Icon name="chevron" size={18} />
@@ -150,7 +151,7 @@ function Options({ nav }: { nav: Nav }) {
           </button>
         ))}
       </div>
-      <p className="d-muted d-fine">Final approval by Grab and the bank partner.</p>
+      <p className="d-muted d-fine"><T>Final approval by Grab and the bank partner.</T></p>
     </>
   )
 }
@@ -166,23 +167,23 @@ function Register({ vehicle, onSubmit }: { vehicle: Vehicle; onSubmit: (v: Vehic
   return (
     <>
       <section className="d-curveh">
-        <span className="d-muted">Current vehicle on your profile</span>
+        <span className="d-muted"><T>Current vehicle on your profile</T></span>
         <div className="d-curveh-row">
           <span className="d-choice-ico grey">
             <Icon name="car" size={20} />
           </span>
           <span className="d-row-txt">
-            <span className="d-row-title">{vehicle.kind}</span>
+            <span className="d-row-title"><T>{vehicle.kind}</T></span>
             <span className="d-row-sub">
-              {vehicle.model} · {vehicle.plate}
+              <T>{vehicle.model}</T> · <T>{vehicle.plate}</T>
             </span>
           </span>
-          <span className="d-pill grey">Will be replaced</span>
+          <span className="d-pill grey"><T>Will be replaced</T></span>
         </div>
       </section>
 
       <div className="d-field">
-        <span className="d-muted">Your EV</span>
+        <span className="d-muted"><T>Your EV</T></span>
         <div className="d-seg">
           {(['EV tuk-tuk', 'EV motorbike'] as const).map((k) => (
             <button
@@ -193,34 +194,34 @@ function Register({ vehicle, onSubmit }: { vehicle: Vehicle; onSubmit: (v: Vehic
                 setModel('')
               }}
             >
-              {k}
+              <T>{k}</T>
             </button>
           ))}
         </div>
       </div>
 
       <label className="d-field">
-        <span className="d-muted">Brand and model</span>
+        <span className="d-muted"><T>Brand and model</T></span>
         <select className="d-input" value={model} onChange={(e) => setModel(e.target.value)}>
-          <option value="">Choose…</option>
+          <option value=""><T>Choose…</T></option>
           {EV_MODELS[kind].map((m) => (
-            <option key={m}>{m}</option>
+            <option key={m}><T>{m}</T></option>
           ))}
         </select>
       </label>
 
       <label className="d-field">
-        <span className="d-muted">Plate number</span>
+        <span className="d-muted"><T>Plate number</T></span>
         <input className="d-input" placeholder="e.g. 2AB-1234" value={plate} onChange={(e) => setPlate(e.target.value.toUpperCase())} />
       </label>
 
       <button className={'d-upload' + (doc ? ' done' : '')} onClick={() => setDoc(!doc)}>
         <Icon name={doc ? 'shield' : 'plus'} size={20} />
-        {doc ? 'Registration card added ✓' : 'Add photo of vehicle registration card'}
+        <T>{doc ? 'Registration card added ✓' : 'Add photo of vehicle registration card'}</T>
       </button>
 
       <button className="d-btn" disabled={!ok} onClick={() => onSubmit({ kind, model, plate: plate.trim(), status: 'review' })}>
-        Submit my EV
+        <T>Submit my EV</T>
       </button>
     </>
   )
@@ -232,32 +233,32 @@ function Done({ nav, vehicle, onApprove }: { nav: Nav; vehicle: Vehicle; onAppro
     <>
       <div className="d-done">
         <span className="d-qual-badge big">✓</span>
-        <h2 className="d-tryh">Thanks! We're checking your EV</h2>
+        <h2 className="d-tryh"><T>Thanks! We're checking your EV</T></h2>
         <p className="d-muted">
-          {vehicle.kind} · {vehicle.model} · {vehicle.plate}
+          <T>{vehicle.kind}</T> · <T>{vehicle.model}</T> · <T>{vehicle.plate}</T>
         </p>
-        <span className="d-pill">In review · 1–2 days</span>
+        <span className="d-pill"><T>In review · 1–2 days</T></span>
       </div>
       <section className="d-card">
-        <span className="d-muted">After approval you get</span>
+        <span className="d-muted"><T>After approval you get</T></span>
         <ul className="d-points">
           <li>
-            <span>✓</span>10–20% off at partner charging stations
+            <span>✓</span><T>10–20% off at partner charging stations</T>
           </li>
           <li>
-            <span>✓</span>EV badge shown to passengers
+            <span>✓</span><T>EV badge shown to passengers</T>
           </li>
           <li>
-            <span>✓</span>EV-only incentives
+            <span>✓</span><T>EV-only incentives</T>
           </li>
         </ul>
       </section>
       <button className="d-btn" onClick={() => nav.reset('home')}>
-        Back to Home
+        <T>Back to Home</T>
       </button>
       {onApprove && (
         <button className="d-demo" onClick={onApprove}>
-          Demo · approve my EV now
+          <T>Demo · approve my EV now</T>
         </button>
       )}
     </>
