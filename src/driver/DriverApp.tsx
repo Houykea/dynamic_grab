@@ -71,6 +71,8 @@ export default function DriverApp() {
   const saveLead = useCallback(() => setLeadAt((t) => t ?? new Date().toISOString()), [])
 
   const evTrips = trips.filter((t) => t.tags.includes('EV')).length
+  // The EV plan the driver last asked for; the demo EV driver is renting
+  const plan = [...interest].reverse().find((id) => id !== 'charge') ?? 'rent'
 
   // ---- petrol → EV switch ----
   const approveEV = () => {
@@ -158,13 +160,13 @@ export default function DriverApp() {
       )
       break
     case 'earnings':
-      screen = <Earnings nav={nav} kept={kept} count={trips.length} charge={ev ? charge : undefined} />
+      screen = <Earnings nav={nav} kept={kept} count={trips.length} ev={ev} />
       break
     case 'history':
       screen = <History nav={nav} trips={trips} ev={ev} />
       break
     case 'incentives':
-      screen = <Incentives nav={nav} ev={ev} evTrips={evTrips} />
+      screen = <Incentives nav={nav} ev={ev} evTrips={evTrips} trips={trips.length} />
       break
     case 'wallet':
       screen = <Wallet nav={nav} w={wallets} charge={ev ? charge : undefined} />
@@ -191,7 +193,7 @@ export default function DriverApp() {
       screen = <Bookings nav={nav} />
       break
     case 'account':
-      screen = <Account nav={nav} vehicle={vehicle} mode={mode} onMode={switchMode} charge={charge} onUnlink={() => setCharge((c) => ({ ...c, linked: false }))} />
+      screen = <Account nav={nav} vehicle={vehicle} mode={mode} onMode={switchMode} charge={charge} onUnlink={() => setCharge((c) => ({ ...c, linked: false }))} plan={plan} />
       break
     case 'paycheck':
       screen = <Paycheck nav={nav} ride={lastRide} onDone={() => nav.reset('home')} ev={ev} />

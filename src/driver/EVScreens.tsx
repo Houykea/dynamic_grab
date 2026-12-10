@@ -4,7 +4,6 @@ import type { Nav } from './types'
 import { riel } from './types'
 import type { Vehicle } from './vehicle'
 import { HOTLINE, STATIONS } from './stations'
-import { GRAB_PRICE, rate } from './chargeData'
 import { Icon, TopBar } from './shell'
 
 /* ---------- Welcome: shown once when the EV is approved, so the new app doesn't confuse ---------- */
@@ -35,25 +34,20 @@ export function EVWelcome({ nav, vehicle }: { nav: Nav; vehicle: Vehicle }) {
             <span className="d-st-ico charge">
               <Icon name="bolt" size={18} />
             </span>
-            <span>
-              <T>Grab price</T> <b><T>{rate(GRAB_PRICE)}</T></b><T>/kWh</T>
-            </span>
+            <T>Charge with promotion</T>
           </li>
           <li>
             <span className="d-st-ico service">
               <Icon name="shield" size={18} />
             </span>
-            <T>Warranty and 24/7 help</T>
+            <T>Warranty and 24/7 repair help</T>
           </li>
         </ul>
         <p className="d-muted d-center"><T>"Switch to EV" offers are gone. You did it.</T></p>
       </div>
       <footer className="d-pay-foot d-two-col">
-        <button className="d-btn" onClick={() => nav.reset('charging')}>
-          <T>Link UnifyCharge</T>
-        </button>
-        <button className="d-btn ghost" onClick={() => nav.reset('account')}>
-          <T>Go to profile</T>
+        <button className="d-btn" onClick={() => nav.reset('home')}>
+          <T>Start now</T>
         </button>
       </footer>
     </div>

@@ -7,11 +7,13 @@ import { Banner } from './offers'
 import { offerById } from './offerData'
 import EVCompare, { EVTripHint } from './EVCompare'
 import type { DoneTrip } from './rides'
+import { DailyReward } from './EVHome'
+import { DAILY_GOAL, DAILY_REWARD } from './ev'
 import type { ChargeState } from './chargeData'
-import { GRAB_PRICE, rate, totalSaved } from './chargeData'
+import { GRAB_PRICE, rate } from './chargeData'
 
 /* ---------- Earnings ---------- */
-export function Earnings({ nav, kept, count, charge }: { nav: Nav; kept: number; count: number; charge?: ChargeState }) {
+export function Earnings({ nav, kept, count, ev = false }: { nav: Nav; kept: number; count: number; ev?: boolean }) {
   return (
     <>
       <TopBar
@@ -37,7 +39,7 @@ export function Earnings({ nav, kept, count, charge }: { nav: Nav; kept: number;
           </div>
           <div className="d-card d-stat">
             <span className="d-muted"><T>Incentive earnings</T></span>
-            <b className="d-big">៛0</b>
+            <b className="d-big">{riel(ev && count >= DAILY_GOAL ? DAILY_REWARD : 0)}</b>
             <button className="d-link" onClick={() => nav.push('incentives')}>
               <T>View details</T>
             </button>
@@ -46,17 +48,7 @@ export function Earnings({ nav, kept, count, charge }: { nav: Nav; kept: number;
         <div className="d-group">
           <ListRow title="Completed jobs" sub={`${count} jobs`} onClick={() => nav.push('history')} />
         </div>
-        {charge ? (
-          <div className="d-group">
-            <ListRow
-              icon="bolt"
-              tone="ev"
-              title="Charging"
-              sub={charge.linked ? `Saved ${riel(totalSaved(charge))} · ${rate(GRAB_PRICE)}/kWh` : `Link UnifyCharge · ${rate(GRAB_PRICE)}/kWh`}
-              onClick={() => nav.push('charging')}
-            />
-          </div>
-        ) : (
+        {!ev && (
           <>
             <p className="d-hint"><T>EV drivers spend less per trip on energy.</T></p>
             <Banner offer={offerById('charge')} onOpen={nav.offer} />
@@ -142,7 +134,7 @@ function Trip({ time, place, amt, tags, hint }: { time: string; place: string; a
 }
 
 /* ---------- Incentives ---------- */
-export function Incentives({ nav, ev = false, evTrips = 0 }: { nav: Nav; ev?: boolean; evTrips?: number }) {
+export function Incentives({ nav, ev = false, evTrips = 0, trips = 0 }: { nav: Nav; ev?: boolean; evTrips?: number; trips?: number }) {
   const [tab, setTab] = useState('Today')
   return (
     <>
@@ -151,7 +143,10 @@ export function Incentives({ nav, ev = false, evTrips = 0 }: { nav: Nav; ev?: bo
         <Segmented items={['Today', 'Upcoming', 'Ended']} value={tab} onChange={setTab} />
         {ev && tab !== 'Ended' ? (
           tab === 'Today' ? (
-            <EVBonus done={18 + evTrips} />
+            <>
+              <DailyReward trips={trips} />
+              <EVBonus done={18 + evTrips} />
+            </>
           ) : (
             <Bonus dates="Sat 13 – Sun 14" hours="4:00 PM – 7:59 PM" text="Weekend peak: EV drivers get ៛1,000 extra per trip." amt={1000} label="Per trip" pill="EV only" />
           )

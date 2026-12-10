@@ -313,7 +313,7 @@ export default function Home({
           </div>
 
           {ev && charge ? (
-            <EVSheet nav={nav} kept={kept} trips={evTrips} charge={charge} driverPos={driverPos} onPick={pickStation} />
+            <EVSheet nav={nav} kept={kept} trips={evTrips} todayTrips={trips} charge={charge} driverPos={driverPos} onPick={pickStation} />
           ) : (
             <>
           {/* Attraction carousel: first thing below the driver's tools, above the fold */}

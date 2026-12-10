@@ -89,6 +89,15 @@
 .d-evw-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
 .d-evw-list li{display:flex;align-items:center;gap:12px;font-size:16px;padding:10px 12px;border:1px solid var(--bd);border-radius:14px}
 .d-pay-foot.d-two-col{display:grid;gap:8px}
+/* lists must keep their height when a page scrolls */
+.d-body>.d-group{flex-shrink:0}
+/* account: current plan */
+.d-plan{gap:4px;font-size:13px}
+.d-plan b{font-size:20px}
+/* daily reward */
+.d-daily{width:100%;text-align:left;gap:8px;font-size:14px;cursor:pointer;margin-bottom:10px}
+.d-daily-h{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.d-daily progress{width:100%;height:8px;accent-color:var(--g)}
 .d-uptime{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:22px 16px;border-radius:20px;background:var(--gl);color:var(--g)}
 .d-uptime b{font-size:24px;font-weight:800;color:var(--ink)}
 .d-uptime span{font-size:15px;color:var(--ink)}
