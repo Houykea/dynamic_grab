@@ -1,3 +1,4 @@
+import { BannerImg, T } from '../i18n'
 import { useEffect, useRef, useState } from 'react'
 import type { PointerEvent } from 'react'
 import type { Nav, OfferId } from './types'
@@ -9,7 +10,7 @@ import type { Offer } from './offerData'
 export function Banner({ offer, onOpen }: { offer: Offer; onOpen: (id: OfferId) => void }) {
   return (
     <button className="d-banner" onClick={() => onOpen(offer.id)}>
-      <img src={offer.img} alt={offer.alt} draggable={false} />
+      <BannerImg src={offer.img} alt={offer.alt} />
     </button>
   )
 }
@@ -122,23 +123,23 @@ export function OfferScreen({
     <>
       <TopBar title={o.title} onBack={nav.pop} />
       <div className="d-body">
-        <img className="d-offer-img" src={o.img} alt={o.alt} />
+        <BannerImg className="d-offer-img" src={o.img} alt={o.alt} />
         <ul className="d-points">
           {o.points.map((p) => (
             <li key={p}>
               <span>✓</span>
-              {p}
+              <T>{p}</T>
             </li>
           ))}
         </ul>
         {interested ? (
           <div className="d-card d-ok">
-            <b>✓ Interest registered</b>
-            <span className="d-muted">{o.done}</span>
+            <b><T>✓ Interest registered</T></b>
+            <span className="d-muted"><T>{o.done}</T></span>
           </div>
         ) : (
           <button className="d-btn" onClick={() => onInterest(id)}>
-            {o.cta}
+            <T>{o.cta}</T>
           </button>
         )}
       </div>

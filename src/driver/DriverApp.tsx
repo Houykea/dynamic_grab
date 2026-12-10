@@ -20,6 +20,7 @@ import { ChargingScreen, UCApp, UCLink } from './Charging'
 import { EVWelcome, GetHelp, Invite, Warranty } from './EVScreens'
 import type { Layers } from './stations'
 import { STATIONS } from './stations'
+import { useT } from '../i18n'
 import './driver.css'
 import './ev.css'
 
@@ -39,6 +40,7 @@ const HASH = location.hash.slice(1)
 const START_EV = HASH === 'ev' || HASH.startsWith('ev-')
 
 export default function DriverApp() {
+  const { t } = useT()
   const [stack, setStack] = useState<Route[]>(() => {
     const h = (START_EV ? HASH.slice(3) : HASH) as Route
     return ALL.includes(h) && h !== 'home' ? ['home', h] : ['home']
@@ -116,17 +118,17 @@ export default function DriverApp() {
 
   // Home-level tabs (as in the driver app's main screen)
   const mainTabs: Tab[] = [
-    { key: 'home', label: 'Home', icon: 'home', onClick: () => nav.reset('home') },
-    { key: 'earnings', label: 'Earnings', icon: 'chart', onClick: () => nav.reset('earnings') },
-    { key: 'bookings', label: 'Bookings', icon: 'calendar', onClick: () => nav.reset('bookings') },
-    { key: 'inbox', label: 'Inbox', icon: 'chat', onClick: () => nav.reset('inbox'), badge: ev && !charge.linked },
-    { key: 'account', label: 'Account', icon: 'user', onClick: () => nav.reset('account') },
+    { key: 'home', label: t('Home'), icon: 'home', onClick: () => nav.reset('home') },
+    { key: 'earnings', label: t('Earnings'), icon: 'chart', onClick: () => nav.reset('earnings') },
+    { key: 'bookings', label: t('Bookings'), icon: 'calendar', onClick: () => nav.reset('bookings') },
+    { key: 'inbox', label: t('Inbox'), icon: 'chat', onClick: () => nav.reset('inbox'), badge: ev && !charge.linked },
+    { key: 'account', label: t('Account'), icon: 'user', onClick: () => nav.reset('account') },
   ]
   // Earnings area has its own 3-tab bar: Earnings · Incentives · Wallet
   const moneyTabs: Tab[] = [
-    { key: 'earnings', label: 'Earnings', icon: 'chart', onClick: () => nav.reset('earnings') },
-    { key: 'incentives', label: 'Incentives', icon: 'diamond', onClick: () => nav.reset('incentives') },
-    { key: 'wallet', label: 'Wallet', icon: 'wallet', onClick: () => nav.reset('wallet') },
+    { key: 'earnings', label: t('Earnings'), icon: 'chart', onClick: () => nav.reset('earnings') },
+    { key: 'incentives', label: t('Incentives'), icon: 'diamond', onClick: () => nav.reset('incentives') },
+    { key: 'wallet', label: t('Wallet'), icon: 'wallet', onClick: () => nav.reset('wallet') },
   ]
 
   const transfer = (m: 'cashout' | 'topup' | 'charge') => (amt: number) => {

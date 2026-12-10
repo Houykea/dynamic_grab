@@ -1,3 +1,4 @@
+import { T } from '../i18n'
 import type { Nav } from './types'
 import { riel } from './types'
 import type { Ride } from './rides'
@@ -23,49 +24,49 @@ export default function Paycheck({ nav, ride, onDone, ev = false }: { nav: Nav; 
               <path d="M15 27l7 7 15-16" fill="none" stroke="#0B7A45" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </span>
-          <span className="d-pay-label">Trip completed · You earned</span>
-          <b className="d-pay-amt">{riel(ev ? evKept : lpg)}</b>
+          <span className="d-pay-label"><T>Trip completed · You earned</T></span>
+          <b className="d-pay-amt"><T>{riel(ev ? evKept : lpg)}</T></b>
         </header>
 
         {ev ? (
           <section className="d-evtripcard">
             <div className="d-evtrip-h">
               <span>
-                <Icon name="bolt" size={16} /> Saved vs LPG
+                <Icon name="bolt" size={16} /> <T>Saved vs LPG</T>
               </span>
-              <b>+{riel(evKept - lpg)}</b>
+              <b>+<T>{riel(evKept - lpg)}</T></b>
             </div>
             <span className="d-muted">
-              Energy for this trip: {riel(ride.charge)} instead of {riel(ride.lpg)}
+              <T>Energy for this trip:</T> <T>{riel(ride.charge)}</T> <T>instead of</T> <T>{riel(ride.lpg)}</T>
             </span>
           </section>
         ) : (
         <section className="d-evtripcard" aria-label={`With an EV you would keep ${riel(evKept - lpg)} more`}>
           <div className="d-evtrip-h">
             <span>
-              <Icon name="bolt" size={16} /> With an EV
+              <Icon name="bolt" size={16} /> <T>With an EV</T>
             </span>
-            <b>+{riel(evKept - lpg)}</b>
+            <b>+<T>{riel(evKept - lpg)}</T></b>
           </div>
           <div className="d-bar lpg">
-            <span className="d-bar-l">LPG</span>
+            <span className="d-bar-l"><T>LPG</T></span>
             <span className="d-bar-track">
               <span className="d-bar-fill" style={{ width: `${(lpg / evKept) * 100}%` }} />
             </span>
-            <span className="d-bar-v">{riel(lpg)}</span>
+            <span className="d-bar-v"><T>{riel(lpg)}</T></span>
           </div>
           <div className="d-bar ev">
-            <span className="d-bar-l">EV</span>
+            <span className="d-bar-l"><T>EV</T></span>
             <span className="d-bar-track">
               <span className="d-bar-fill" style={{ width: '100%' }} />
             </span>
-            <span className="d-bar-v">{riel(evKept)}</span>
+            <span className="d-bar-v"><T>{riel(evKept)}</T></span>
           </div>
           <span className="d-muted">
-            EV from ${EV_DAILY_USD.toFixed(2)}/day · $0 down
+            <T>EV from $</T><T>{EV_DAILY_USD.toFixed(2)}</T><T>/day · $0 down</T>
           </span>
           <button className="d-trybtn" onClick={() => nav.push('tryev')}>
-            <Icon name="bolt" size={18} /> Try out EV
+            <Icon name="bolt" size={18} /> <T>Try out EV</T>
           </button>
         </section>
         )}
@@ -73,7 +74,7 @@ export default function Paycheck({ nav, ride, onDone, ev = false }: { nav: Nav; 
 
       <footer className="d-pay-foot">
         <button className="d-btn dark" onClick={onDone}>
-          Back to map
+          <T>Back to map</T>
         </button>
       </footer>
     </div>

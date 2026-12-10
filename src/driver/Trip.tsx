@@ -1,3 +1,4 @@
+import { T } from '../i18n'
 import { useEffect, useState } from 'react'
 import type { Ride } from './rides'
 import { riel } from './types'
@@ -24,7 +25,7 @@ export function JobOffer({ ride, onAccept, onDecline }: { ride: Ride; onAccept: 
     <div className="d-job" role="dialog" aria-label="New ride request">
       <div className="d-job-h">
         <span className="d-job-kind">
-          <Icon name="car" size={16} /> New ride request
+          <Icon name="car" size={16} /> <T>New ride request</T>
         </span>
         <span className="d-timer" aria-label={`${left} seconds left`}>
           <svg viewBox="0 0 44 44" width="44" height="44">
@@ -48,36 +49,36 @@ export function JobOffer({ ride, onAccept, onDecline }: { ride: Ride; onAccept: 
       </div>
 
       <div className="d-job-fare">
-        <b>{riel(ride.fare)}</b>
-        <span className="d-pill">{ride.pay}</span>
+        <b><T>{riel(ride.fare)}</T></b>
+        <span className="d-pill"><T>{ride.pay}</T></span>
       </div>
       <span className="d-muted">
-        {ride.km} km · about {ride.mins} min · {ride.passenger} ★ {ride.rating.toFixed(1)}
+        {ride.km} <T>km · about</T> {ride.mins} <T>min ·</T> <T>{ride.passenger}</T> ★ <T>{ride.rating.toFixed(1)}</T>
       </span>
 
       <ol className="d-stops">
         <li className="pickup">
           <span className="d-stop-dot" />
           <span>
-            <b>{ride.pickup.name}</b>
-            <small>Pickup · 2 min away</small>
+            <b><T>{ride.pickup.name}</T></b>
+            <small><T>Pickup · 2 min away</T></small>
           </span>
         </li>
         <li className="dropoff">
           <span className="d-stop-dot" />
           <span>
-            <b>{ride.dropoff.name}</b>
-            <small>Drop-off</small>
+            <b><T>{ride.dropoff.name}</T></b>
+            <small><T>Drop-off</T></small>
           </span>
         </li>
       </ol>
 
       <div className="d-job-actions">
         <button className="d-btn ghost" onClick={onDecline}>
-          Decline
+          <T>Decline</T>
         </button>
         <button className="d-btn" onClick={onAccept}>
-          Accept
+          <T>Accept</T>
         </button>
       </div>
     </div>
@@ -114,16 +115,16 @@ export function TripPanel({
         {steps.map((s, k) => (
           <li key={s} className={k < stepIdx ? 'done' : k === stepIdx ? 'on' : ''}>
             <span>{k < stepIdx ? '✓' : k + 1}</span>
-            {s}
+            <T>{s}</T>
           </li>
         ))}
       </ol>
 
       <div className="d-trip-h">
-        <span className="d-avatar sm">{ride.passenger[0]}</span>
+        <span className="d-avatar sm"><T>{ride.passenger[0]}</T></span>
         <span className="d-row-txt">
-          <span className="d-row-title">{copy[0]}</span>
-          <span className="d-row-sub">{copy[1]}</span>
+          <span className="d-row-title"><T>{copy[0]}</T></span>
+          <span className="d-row-sub"><T>{copy[1]}</T></span>
         </span>
         <button className="d-iconbtn round" aria-label={`Chat with ${ride.passenger}`}>
           <Icon name="chat" size={18} />
@@ -136,17 +137,17 @@ export function TripPanel({
 
       {phase === 'atPickup' && (
         <button className="d-btn" onClick={onStart}>
-          {ride.passenger} is on board · Start trip
+          <T>{ride.passenger}</T> <T>is on board · Start trip</T>
         </button>
       )}
       {phase === 'atDrop' && (
         <button className="d-btn" onClick={onComplete}>
-          Complete trip · {riel(ride.fare)}
+          <T>Complete trip ·</T> <T>{riel(ride.fare)}</T>
         </button>
       )}
       {moving && (
         <button className="d-btn" disabled>
-          {phase === 'toPickup' ? 'Driving to pickup…' : 'Driving to drop-off…'}
+          <T>{phase === 'toPickup' ? 'Driving to pickup…' : 'Driving to drop-off…'}</T>
         </button>
       )}
     </div>
