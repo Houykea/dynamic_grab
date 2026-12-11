@@ -201,3 +201,79 @@ a.d-row{text-decoration:none;color:inherit}
 .d-today-save{display:flex;align-items:center;gap:6px;margin-top:6px;padding-top:12px;border-top:1px solid var(--bd);width:100%;justify-content:center;font-size:14px;color:var(--ink)}
 .d-today-save svg{color:var(--g);flex:none}
 .d-today-save b{color:var(--g)}
+
+/* ===================== Grab partner prices: labels, pins, legend ===================== */
+.d-lbls{display:flex;flex-wrap:wrap;gap:6px}
+.d-lbl{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px;white-space:nowrap;letter-spacing:.01em}
+.d-lbl.green{background:var(--gl);color:var(--g)}
+.d-lbl.blue{background:#EAF1FE;color:#155EEF}
+.d-lbl.grey{background:#EDF0EE;color:#5d6c63}
+.d-lbl.red{background:#FDECEA;color:#B3261E}
+.d-lbl.mini{font-size:10.5px;padding:2px 7px;margin-left:6px;vertical-align:middle}
+.d-near-r{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.d-near-r .d-lbl{font-size:10.5px;padding:2px 7px}
+.d-st-note{margin:0;font-size:13px;padding:8px 12px;border-radius:12px}
+.d-st-note.blue{background:#EAF1FE;color:#174ea6}
+
+/* pins: normal = white with grey price; partner = green with "G" mark; roaming = blue R corner */
+.d-st.charge span{background:#fff;color:#4b5b51;border-color:#C9D2CC}
+.d-st.charge.partner span{background:var(--g);color:#fff;border-color:#fff}
+.d-st span .g{font-style:normal;width:16px;height:16px;border-radius:50%;background:#fff;color:var(--g);display:grid;place-items:center;font-size:10px;font-weight:900}
+.d-st span em{position:absolute;top:-8px;right:-8px;width:18px;height:18px;border-radius:50%;background:#155EEF;color:#fff;border:2px solid #fff;font:800 9px/14px Inter,sans-serif;font-style:normal;text-align:center}
+.d-st.nofit span{opacity:.5}
+.d-st.demo{position:relative;display:inline-block;width:64px;height:30px}
+.d-st.demo span{transform:none;position:static;display:inline-flex}
+
+/* chips: Grab partners filter + info */
+.d-layer.partners.on{background:var(--g);border-color:var(--g);color:#fff!important}
+.d-layer.info{width:44px;padding:0;justify-content:center}
+
+/* legend */
+.d-legend{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.d-legend li{display:grid;grid-template-columns:120px 1fr;gap:12px;align-items:center;font-size:14px;line-height:1.35}
+.d-legend-k{display:flex}
+.d-legendline{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 14px;border:1px solid var(--bd);border-radius:14px;background:var(--card);font-size:14px;text-align:left}
+.d-legendline span{flex:1}
+.d-legendline b{color:var(--g);font-size:13px}
+.d-legendline svg{color:var(--g);flex:none}
+
+/* account demo controls */
+.d-demobox{display:flex;flex-direction:column;gap:8px;align-items:center;padding:12px;border:1.5px dashed #C9D2CC;border-radius:16px}
+.d-demobox .d-seg button{min-height:44px}
+.d-chhero b{font-size:44px}
+
+
+/* one chip row across the top; Help sits under it on the right */
+.d-home.ev .d-layers{right:12px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:6px}
+.d-home.ev .d-layers::-webkit-scrollbar{display:none}
+.d-home.ev .d-layer{flex:none;min-height:44px;padding:0 12px;font-size:13px;gap:5px}
+.d-home.ev .d-layer.info{width:44px;padding:0}
+.d-home.ev .d-maphelp{top:64px}
+.d-home.ev .leaflet-top.leaflet-right{top:112px}
+
+/* ---- 2W/3W charging points: battery swap cabinets and wall sockets (Points.tsx) ---- */
+.d-st.swap span{background:#fff;color:#0E7C86;border-color:#9ED6DB}
+.d-st.swap.partner span{background:#0E7C86;color:#fff;border-color:#fff}
+.d-st.socket span{background:#fff;color:#6941C6;border-color:#CDBDF2}
+.d-st.socket.partner span{background:#6941C6;color:#fff;border-color:#fff}
+.d-st.swap.partner span .g{color:#0E7C86}
+.d-st.socket.partner span .g{color:#6941C6}
+.d-st.unverified span{background:#FFF8E6;color:#8a6a00;border:2px dashed #E0A800}
+.d-st-ico.swap{background:#E3F4F5;color:#0E7C86}
+.d-st-ico.socket{background:#EFE9FC;color:#6941C6}
+.d-lbl.teal{background:#E3F4F5;color:#0B6870}
+.d-lbl.purple{background:#EFE9FC;color:#5B34B8}
+.d-lbl.amber{background:#FFF4D6;color:#8a6a00}
+.d-st-note.green{background:var(--gl);color:var(--g)}
+.d-st-note.amber{background:#FFF4D6;color:#6b5200}
+.d-receipt{background:#fff;border:1px solid var(--bd);border-radius:16px;padding:4px 16px}
+.d-receipt p{margin:0;display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #EEF1EF;font-size:14px}
+.d-receipt p:last-child{border-bottom:0}
+.d-receipt p.green{color:var(--g)}
+.d-receipt p.total{font-size:16px}
+.d-stpanel .d-pill.center{align-self:center;margin:0;font-size:13px;padding:4px 12px}
+.d-howcharge{display:flex;flex-direction:column;gap:8px}
+.d-howcharge>b{font-size:17px}
+.d-howcharge ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.d-howcharge li{display:flex;align-items:center;gap:12px}
+.d-report{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;margin-top:8px;border:1.5px dashed var(--bd);border-radius:14px;background:#fff;color:var(--ink,#1c2420);font-size:14px;font-weight:600;width:100%}

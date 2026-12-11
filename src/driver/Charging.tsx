@@ -1,41 +1,46 @@
-import { T } from '../i18n'
+import { T, useT } from '../i18n'
 import { useEffect, useRef, useState } from 'react'
 import type { Nav } from './types'
 import { riel } from './types'
 import { Icon, TopBar } from './shell'
 import type { ChargeSession, ChargeState } from './chargeData'
-import {
-  DEMO_CHARGER,
-  DEMO_KWH,
-  GRAB_DRIVER_ID,
-  GRAB_PRICE,
-  UC_ACCOUNT_ID,
-  UC_PHONE,
-  UC_PHONE_MASKED,
-  UC_PRICE,
-  costOf,
-  rate,
-  savedOf,
-} from './chargeData'
+import { GRAB_DRIVER_ID, UC_ACCOUNT_ID, UC_PHONE, UC_PHONE_MASKED, bestDiscount, kwhToday, partnerCount, rate } from './chargeData'
 import { nowTime } from './rides'
-import { EV_BATTERY } from './EVHome'
+import { EV_BATTERY, LabelPill } from './EVHome'
+import { Legend } from './Legend'
+import type { ChargeStation, VehicleType } from './partner/network'
+import { DAILY_CAP, DEMO_KWH, VEHICLE_LABEL, operatorOf } from './partner/network'
+import type { Driver, LockedPrice } from './partner/pricing'
+import { bill, decidePrice } from './partner/pricing'
+import { plugFit } from './partner/labels'
+import { activeRule } from './partner/rules'
+import { useRules } from './partner/ucnet'
 
 /* =====================================================================
    GRAB SIDE · Wallet → Charging
    ===================================================================== */
 export function ChargingScreen({ nav, c }: { nav: Nav; c: ChargeState }) {
+  const rules = useRules()
+  const [legend, setLegend] = useState(false)
+  const best = bestDiscount(rules)
+  const n = partnerCount(rules)
+  const legendLine = (
+    <button className="d-legendline" onClick={() => setLegend(true)}>
+      <Icon name="help" size={16} />
+      <span><T>Grab price only at Grab partner stations</T></span>
+      <b><T>Labels</T></b>
+    </button>
+  )
 
-  if (!c.linked)
-    return (
-      <>
-        <TopBar title="Charging" onBack={nav.pop} />
+  return (
+    <div className="d-col rel">
+      <TopBar title="Charging" onBack={nav.pop} />
+      {!c.linked ? (
         <div className="d-body">
           <section className="d-chhero">
-            <span className="d-muted"><T>Grab driver price at UnifyCharge</T></span>
-            <b><T>{rate(GRAB_PRICE)}</T></b>
-            <span>
-              <s><T>{rate(UC_PRICE)}</T></s> <T>per kWh · 15% off</T>
-            </span>
+            <span className="d-muted"><T>At Grab partner stations</T></span>
+            <b><T>Up to</T> {best}%</b>
+            <span><T>off charging · each station sets its own price</T></span>
           </section>
 
           <ol className="d-steps">
@@ -43,7 +48,7 @@ export function ChargingScreen({ nav, c }: { nav: Nav; c: ChargeState }) {
               <i>1</i><T>Link your UnifyCharge account</T> <small><T>once</T></small>
             </li>
             <li>
-              <i>2</i><T>Charge at any UnifyCharge station</T>
+              <i>2</i><T>Charge at a Grab partner station</T>
             </li>
             <li>
               <i>3</i><T>Grab price is applied</T> <small><T>automatically</T></small>
@@ -53,71 +58,79 @@ export function ChargingScreen({ nav, c }: { nav: Nav; c: ChargeState }) {
           <button className="d-btn" onClick={() => nav.push('uclink')}>
             <Icon name="link" size={18} /> <T>Link UnifyCharge</T>
           </button>
+          {legendLine}
           <p className="d-muted d-center">
             <Icon name="lock" size={14} /> <T>You log in on UnifyCharge. Grab never sees your password.</T>
           </p>
-          <p className="d-muted d-center d-fine"><T>No account? You can create one on the next step.</T></p>
         </div>
-      </>
-    )
+      ) : (
+        <div className="d-body">
+          <div className="d-linked">
+            <span className="d-linked-ico">
+              <Icon name="link" size={18} />
+            </span>
+            <span className="d-row-txt">
+              <span className="d-row-title"><T>UnifyCharge linked ✓</T></span>
+              <span className="d-row-sub">
+                <T>Grab price at</T> {n} <T>partner stations</T>
+              </span>
+            </span>
+          </div>
 
-  return (
-    <>
-      <TopBar title="Charging" onBack={nav.pop} />
-      <div className="d-body">
-        <div className="d-linked">
-          <span className="d-linked-ico">
-            <Icon name="link" size={18} />
-          </span>
-          <span className="d-row-txt">
-            <span className="d-row-title"><T>UnifyCharge linked ✓</T></span>
-            <span className="d-row-sub"><T>You pay</T> <T>{rate(GRAB_PRICE)}</T><T>/kWh</T></span>
-          </span>
-        </div>
+          <section className="d-card d-ucbal">
+            <span className="d-muted"><T>UnifyCharge balance</T></span>
+            <b className="d-big"><T>{riel(c.balance)}</T></b>
+            <button className="d-btn full" onClick={() => nav.push('ucadd')}>
+              <Icon name="plus" size={18} /> <T>Top up from earnings</T>
+            </button>
+          </section>
 
-        <section className="d-card d-ucbal">
-          <span className="d-muted"><T>UnifyCharge balance</T></span>
-          <b className="d-big"><T>{riel(c.balance)}</T></b>
-          <button className="d-btn full" onClick={() => nav.push('ucadd')}>
-            <Icon name="plus" size={18} /> <T>Top up from earnings</T>
-          </button>
-        </section>
+          {legendLine}
 
-        {c.sessions.length > 0 && (
-          <>
-            <h3 className="d-h3"><T>Recent charges</T></h3>
-            <div className="d-group">
-              {c.sessions.map((s, i) => (
-                <div key={i} className="d-row static">
-                  <span className="d-row-ico ev">
-                    <Icon name="bolt" size={18} />
-                  </span>
-                  <span className="d-row-txt">
-                    <span className="d-row-title"><T>{s.place}</T></span>
-                    <span className="d-row-sub">
-                      <T>{s.time}</T> · <T>{s.kwh.toFixed(1)}</T> <T>kWh</T>
+          {c.sessions.length > 0 && (
+            <>
+              <h3 className="d-h3"><T>Recent charges</T></h3>
+              <div className="d-group">
+                {c.sessions.map((s) => (
+                  <div key={s.id} className="d-row static">
+                    <span className="d-row-ico ev">
+                      <Icon name="bolt" size={18} />
                     </span>
-                  </span>
-                  <span className="d-trip-amt">
-                    <b><T>{riel(s.paid)}</T></b>
-                    {s.saved > 0 && <span className="d-evtrip"><T>Saved</T> <T>{riel(s.saved)}</T></span>}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </>
-        )}
+                    <span className="d-row-txt">
+                      <span className="d-row-title">
+                        <T>{s.place}</T>
+                        {s.network === 'roaming' && <span className="d-lbl blue mini"><T>ROAMING</T></span>}
+                      </span>
+                      <span className="d-row-sub">
+                        <T>{s.time}</T> · <T>{s.kwh.toFixed(1)}</T> <T>kWh</T>
+                      </span>
+                    </span>
+                    <span className="d-trip-amt">
+                      <b><T>{riel(s.paid)}</T></b>
+                      {s.saved > 0 ? (
+                        <span className="d-evtrip"><T>Saved</T> <T>{riel(s.saved)}</T></span>
+                      ) : (
+                        <span className="d-lbl grey mini"><T>Normal price</T></span>
+                      )}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
 
-        <div className="d-two">
-          <button className="d-btn ghost" onClick={() => nav.reset('home')}>
-            <Icon name="pin" size={18} /> <T>Find a station</T>
-          </button>
-          <button className="d-btn ghost" onClick={() => nav.push('ucapp')}>
-            <T>Open UnifyCharge</T>
-          </button>
+          <div className="d-two">
+            <button className="d-btn ghost" onClick={() => nav.reset('home')}>
+              <Icon name="pin" size={18} /> <T>Find a station</T>
+            </button>
+            <button className="d-btn ghost" onClick={() => nav.push('ucapp')}>
+              <T>Open UnifyCharge</T>
+            </button>
+          </div>
         </div>
-      </div>
-    </>
+      )}
+      {legend && <Legend onClose={() => setLegend(false)} />}
+    </div>
   )
 }
 
@@ -129,7 +142,7 @@ export function UnlinkSheet({ onUnlink, onClose }: { onUnlink: () => void; onClo
         <span className="d-grab" />
         <h3 className="d-tryh"><T>Unlink UnifyCharge?</T></h3>
         <p className="d-muted">
-          <T>You'll pay</T> <T>{rate(UC_PRICE)}</T><T>/kWh again. Your UnifyCharge balance stays in UnifyCharge.</T>
+          <T>You'll pay the normal price at every station. Your UnifyCharge balance stays in UnifyCharge.</T>
         </p>
         <button
           className="d-btn danger"
@@ -150,11 +163,12 @@ export function UnlinkSheet({ onUnlink, onClose }: { onUnlink: () => void; onClo
 
 /* =====================================================================
    UNIFYCHARGE SIDE · account linking page (opened from Grab, like "Sign in with Google")
-   login (phone) → SMS code → consent → back to Grab
+   login (phone) → SMS code → consent → back to Grab. On Allow, UnifyCharge tags the
+   account GRAB_EV with the driver's vehicle type.
    ===================================================================== */
 type LinkStep = 'login' | 'otp' | 'consent' | 'return'
 
-export function UCLink({ nav, onLinked }: { nav: Nav; onLinked: () => void }) {
+export function UCLink({ nav, vehicleType, onLinked }: { nav: Nav; vehicleType: VehicleType; onLinked: () => void }) {
   const [step, setStep] = useState<LinkStep>('login')
   const [phone, setPhone] = useState(UC_PHONE.replace('+855 ', ''))
   const [code, setCode] = useState('')
@@ -239,10 +253,13 @@ export function UCLink({ nav, onLinked }: { nav: Nav; onLinked: () => void }) {
             <div className="uc-perm">
               <b><T>Grab can</T></b>
               <p>
-                <span className="ok">✓</span><T>Mark you as a Grab EV driver (</T><T>{GRAB_DRIVER_ID}</T>)
+                <span className="ok">✓</span>
+                <span>
+                  <T>Mark you as a Grab EV driver</T> ({GRAB_DRIVER_ID} · <T>{VEHICLE_LABEL[vehicleType]}</T>)
+                </span>
               </p>
               <p>
-                <span className="ok">✓</span><T>Give you the Grab price:</T> <T>{rate(GRAB_PRICE)}</T><T>/kWh</T>
+                <span className="ok">✓</span><T>Give you the Grab price at Grab partner stations</T>
               </p>
               <p>
                 <span className="ok">✓</span><T>Add money from your earnings, only when you tap</T>
@@ -277,66 +294,125 @@ export function UCLink({ nav, onLinked }: { nav: Nav; onLinked: () => void }) {
 
 /* =====================================================================
    UNIFYCHARGE SIDE · the UnifyCharge app at the charger
-   home → scan → charging → receipt
+   home → scan → ready (price locked) → charging → receipt
+   direct  station: receipt at once, money to the station operator
+   roaming station: "Finalising with operator" until the partner network's CDR arrives
    ===================================================================== */
-type UCStep = 'home' | 'scan' | 'ready' | 'charging' | 'receipt'
+type UCStep = 'home' | 'scan' | 'ready' | 'charging' | 'finalising' | 'receipt'
+
+const newSessionId = () => 'S-' + Date.now().toString(36).toUpperCase().slice(-6)
 
 export function UCApp({
   nav,
   c,
-  place,
-  onPaid,
+  station,
+  driver,
+  onFinish,
   onTopUpOther,
 }: {
   nav: Nav
   c: ChargeState
-  place: string
-  onPaid: (s: ChargeSession) => void
+  station: ChargeStation
+  driver: Driver
+  onFinish: (s: ChargeSession) => void
   onTopUpOther: (amt: number) => void
 }) {
+  const { t } = useT()
+  const rules = useRules()
   const [step, setStep] = useState<UCStep>('home')
   const [kwh, setKwh] = useState(0)
+  const [lock, setLock] = useState<LockedPrice | null>(null)
   const [done, setDone] = useState<ChargeSession | null>(null)
-  const need = costOf(DEMO_KWH, c.linked)
-  const low = c.balance < need
   const kwhRef = useRef(0)
+
+  const vt = driver.vehicleType
+  const target = DEMO_KWH[vt]
+  const op = operatorOf(station)
+  const roaming = station.network === 'roaming'
+  const fits = plugFit(station, vt)
+  const plug = station.connectors.find((x) => x.fits.includes(vt)) ?? station.connectors[0]
+  const today = kwhToday(c)
+  const cap = DAILY_CAP[vt]
+
+  // Before the scan: what this driver would pay here right now. At "Start charging" it is locked.
+  const quote = lock ?? decidePrice(driver, station, rules, 0) // preview only; the time is set when locked
+  const need = bill(quote, target, today, cap).paid
+  const low = c.balance < need
+  const partner = activeRule(rules, station.id)
 
   // Scanner "finds" the QR code after a moment
   useEffect(() => {
     if (step !== 'scan') return
-    const t = setTimeout(() => setStep('ready'), 1400)
-    return () => clearTimeout(t)
+    const id = setTimeout(() => setStep('ready'), 1400)
+    return () => clearTimeout(id)
   }, [step])
 
-  // Charging: kWh climbs to DEMO_KWH (sped up for the demo)
+  // Charging: kWh climbs to the target (sped up for the demo)
   useEffect(() => {
     if (step !== 'charging') return
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const id = setInterval(() => {
-      kwhRef.current = Math.min(DEMO_KWH, kwhRef.current + (reduce ? DEMO_KWH : 0.25))
+      kwhRef.current = Math.min(target, kwhRef.current + (reduce ? target : target / 40))
       setKwh(kwhRef.current)
     }, 150)
     return () => clearInterval(id)
-  }, [step])
+  }, [step, target])
+
+  // Roaming: the receipt is final once UnifyCharge has the partner network's CDR (record arrives in Grab state)
+  const arrived = done && c.sessions.some((x) => x.id === done.id)
+  useEffect(() => {
+    if (step === 'finalising' && arrived) {
+      const id = setTimeout(() => setStep('receipt'), 0)
+      return () => clearTimeout(id)
+    }
+  }, [step, arrived])
+
+  const start = () => {
+    setLock(decidePrice(driver, station, rules, Date.now())) // price + rule version fixed for this session
+    setStep('charging')
+  }
 
   const finish = () => {
-    const k = Math.max(0.1, kwhRef.current)
-    const s: ChargeSession = { place, time: 'Today ' + nowTime(), kwh: k, paid: costOf(k, c.linked), saved: c.linked ? savedOf(k) : 0 }
+    const k = Math.round(Math.max(0.1, kwhRef.current) * 10) / 10
+    const b = bill(lock!, k, today, cap)
+    const s: ChargeSession = {
+      id: newSessionId(),
+      stationId: station.id,
+      place: station.name,
+      network: station.network,
+      operatorName: op.name,
+      time: 'Today ' + nowTime(),
+      kwh: b.kwh,
+      kwhOverCap: b.kwhOverCap,
+      normalAmount: b.normalAmount,
+      paid: b.paid,
+      saved: b.saved,
+      ruleVersion: lock!.ruleVersion,
+    }
     setDone(s)
-    onPaid(s)
-    setStep('receipt')
+    onFinish(s)
+    setStep(roaming ? 'finalising' : 'receipt')
   }
   // auto-stop when full
   useEffect(() => {
-    if (step === 'charging' && kwh >= DEMO_KWH) {
-      const t = setTimeout(finish, 400)
-      return () => clearTimeout(t)
+    if (step === 'charging' && kwh >= target) {
+      const id = setTimeout(finish, 400)
+      return () => clearTimeout(id)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [kwh, step])
 
-  const price = c.linked ? GRAB_PRICE : UC_PRICE
-  const battery = Math.round(EV_BATTERY + (kwh / DEMO_KWH) * 30)
+  const battery = Math.min(100, Math.round(EV_BATTERY + (kwh / target) * 30))
+  const live = lock ? bill(lock, kwh, today, cap) : null
+
+  const priceBox = (
+    <span className="uc-price">
+      {quote.grab && <s><T>{rate(quote.normalPrice)}</T></s>}
+      <b><T>{rate(quote.price)}</T></b>
+      <small><T>/kWh</T></small>
+    </span>
+  )
+  const roamBadge = roaming && <span className="d-lbl blue"><T>ROAMING</T></span>
 
   return (
     <div className="uc">
@@ -370,24 +446,33 @@ export function UCApp({
             <section className="uc-card row">
               <span className="d-row-txt">
                 <span className="d-muted"><T>You're at</T></span>
-                <span className="d-row-title"><T>{place}</T></span>
+                <span className="d-row-title"><T>{station.name}</T></span>
+                <span className="d-lbls">
+                  {roamBadge}
+                  {partner ? (
+                    <LabelPill l={{ kind: 'partner', text: 'Grab partner', tone: 'green' }} />
+                  ) : (
+                    <LabelPill l={{ kind: 'normal', text: 'Normal price', tone: 'grey' }} />
+                  )}
+                </span>
               </span>
-              <span className="uc-price">
-                {c.linked && <s><T>{rate(UC_PRICE)}</T></s>}
-                <b><T>{rate(price)}</T></b>
-                <small><T>/kWh</T></small>
-              </span>
+              {priceBox}
             </section>
 
-            {!c.linked && (
+            {partner && !c.linked && (
               <button className="uc-hint" onClick={() => nav.push('charging')}>
-                <T>Drive for Grab? Link in Grab Driver and pay</T> <b><T>{rate(GRAB_PRICE)}</T></b> →
+                <T>Drive for Grab? Link in Grab Driver and pay</T> <b><T>{rate(partner.price)}</T></b> <T>here</T> →
               </button>
             )}
-            {low && <p className="uc-warn"><T>Add at least</T> <T>{riel(need)}</T> <T>to charge</T> {DEMO_KWH} <T>kWh.</T></p>}
+            {!fits && <p className="uc-warn"><T>No plug here fits your EV.</T></p>}
+            {fits && low && (
+              <p className="uc-warn">
+                {t('Add at least {amt} to charge {kwh} kWh.', { amt: riel(need), kwh: target })}
+              </p>
+            )}
 
             <div className="uc-scanwrap">
-              <button className="uc-scan" disabled={low} onClick={() => setStep('scan')} aria-label="Scan charger QR code">
+              <button className="uc-scan" disabled={low || !fits} onClick={() => setStep('scan')} aria-label="Scan charger QR code">
                 <Icon name="scan" size={34} stroke={2} />
               </button>
               <span><T>Scan charger</T></span>
@@ -406,25 +491,24 @@ export function UCApp({
           <>
             <section className="uc-card">
               <span className="d-muted"><T>Charger found</T></span>
-              <b className="uc-big sm"><T>{DEMO_CHARGER.id}</T></b>
-              <span><T>{DEMO_CHARGER.plug}</T> <T>· ✓ Fits your EV</T></span>
+              <b className="uc-big sm">{station.id.toUpperCase()}-03</b>
+              <span><T>{plug.label}</T> <T>· ✓ Fits your EV</T></span>
+              {roamBadge}
             </section>
             <section className="uc-card row">
               <span className="d-muted"><T>Price</T></span>
-              <span className="uc-price">
-                {c.linked && <s><T>{rate(UC_PRICE)}</T></s>}
-                <b><T>{rate(price)}</T></b>
-                <small><T>/kWh</T></small>
-              </span>
+              {priceBox}
             </section>
-            {c.linked && <p className="uc-note"><T>Grab driver price applied to</T> <T>{UC_ACCOUNT_ID}</T></p>}
-            <button className="d-btn ucb" onClick={() => setStep('charging')}>
+            <p className="uc-note">
+              <T>{quote.grab ? 'Grab partner price. Locked when you start.' : 'Normal price. This station is not a Grab partner.'}</T>
+            </p>
+            <button className="d-btn ucb" onClick={start}>
               <T>Start charging</T>
             </button>
           </>
         )}
 
-        {step === 'charging' && (
+        {step === 'charging' && live && (
           <>
             <div className="uc-ring" aria-live="polite">
               <svg viewBox="0 0 120 120" width="190" height="190" aria-hidden>
@@ -449,15 +533,24 @@ export function UCApp({
             </div>
             <section className="uc-card row">
               <span className="d-muted"><T>So far</T></span>
-              <b className="uc-big sm"><T>{riel(costOf(kwh, c.linked))}</T></b>
+              <b className="uc-big sm"><T>{riel(live.paid)}</T></b>
             </section>
             <p className="uc-note">
-              <T>{rate(price)}</T><T>/kWh</T><T>{c.linked ? ' · Grab driver' : ''}</T>
+              <T>{rate(lock!.price)}</T><T>/kWh</T>
+              <T>{lock!.grab ? ' · Grab partner price' : ''}</T>
             </p>
             <button className="d-btn ghost" onClick={finish}>
               <T>Stop charging</T>
             </button>
           </>
+        )}
+
+        {step === 'finalising' && (
+          <div className="uc-return" role="status">
+            <span className="uc-spin" aria-hidden />
+            <b><T>Finalising with operator</T></b>
+            <span className="d-muted d-center">{t('Waiting for the final bill from {op}', { op: op.name })}</span>
+          </div>
         )}
 
         {step === 'receipt' && done && (
@@ -467,6 +560,7 @@ export function UCApp({
               <span className="d-muted"><T>Paid</T></span>
               <b className="uc-big"><T>{riel(done.paid)}</T></b>
               {done.saved > 0 && <span className="d-pill"><T>Saved</T> <T>{riel(done.saved)}</T></span>}
+              {roamBadge}
             </div>
             <section className="uc-receipt">
               <p>
@@ -475,12 +569,18 @@ export function UCApp({
               </p>
               <p>
                 <span><T>Normal price</T></span>
-                <b><T>{riel(Math.round(done.kwh * UC_PRICE))}</T></b>
+                <b><T>{riel(done.normalAmount)}</T></b>
               </p>
               {done.saved > 0 && (
                 <p className="green">
-                  <span><T>Grab driver 15%</T></span>
+                  <span><T>Grab partner price</T></span>
                   <b>-<T>{riel(done.saved)}</T></b>
+                </p>
+              )}
+              {done.kwhOverCap > 0 && (
+                <p>
+                  <span>{t('Above daily cap: {kwh} kWh at normal price', { kwh: done.kwhOverCap.toFixed(1) })}</span>
+                  <b />
                 </p>
               )}
               <p className="total">
@@ -488,13 +588,20 @@ export function UCApp({
                 <b><T>{riel(done.paid)}</T></b>
               </p>
               <p>
+                <span><T>{roaming ? 'Paid via UnifyCharge to' : 'Paid to'}</T></span>
+                <b><T>{op.name}</T></b>
+              </p>
+              <p>
                 <span><T>Balance left</T></span>
                 <b><T>{riel(c.balance)}</T></b>
               </p>
             </section>
-            {!c.linked && (
+            <p className="d-muted d-fine">
+              {done.ruleVersion ? t('Grab price rule v{v}', { v: done.ruleVersion }) : t('No Grab price at this station')} · <T>Sample data</T>
+            </p>
+            {!c.linked && partner && (
               <button className="uc-hint" onClick={() => nav.push('charging')}>
-                <T>Link Grab Driver to save</T> <T>{riel(savedOf(done.kwh))}</T> <T>next time →</T>
+                <T>Link Grab Driver to pay</T> <T>{rate(partner.price)}</T> <T>here next time →</T>
               </button>
             )}
             <button className="d-btn" onClick={() => nav.reset(c.linked ? 'charging' : 'home')}>

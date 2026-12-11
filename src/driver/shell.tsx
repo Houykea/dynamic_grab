@@ -100,6 +100,12 @@ const P: Record<string, ReactNode> = {
     </>
   ),
   link: <path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1" />,
+  plug: (
+    <>
+      <rect x="4" y="4" width="16" height="16" rx="4" />
+      <path d="M9.5 9v3M14.5 9v3M12 15.5h.01" />
+    </>
+  ),
 }
 
 export function Icon({ name, size = 22, stroke = 1.9 }: { name: string; size?: number; stroke?: number }) {

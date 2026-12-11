@@ -1,3 +1,4 @@
+import { Asset as ExpoAsset } from 'expo-asset'
 import { Image, Pressable, View } from 'react-native'
 import { Text } from '@/components/ui/text'
 
@@ -23,6 +24,11 @@ const ASSETS = {
 }
 
 export type AssetName = keyof typeof ASSETS
+
+/** Image URL for an asset, for non-React-Native renderers such as Leaflet on web. */
+export function assetUri(name: AssetName): string {
+  return ExpoAsset.fromModule(ASSETS[name]).uri
+}
 
 export function Asset({ name, size = 48, onLoad }: { name: AssetName; size?: number; onLoad?: () => void }) {
   return <Image source={ASSETS[name]} style={{ width: size, height: size }} resizeMode="contain" onLoad={onLoad} fadeDuration={0} />

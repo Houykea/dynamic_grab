@@ -24,6 +24,9 @@ export type Route =
   | 'help'
   | 'warranty'
   | 'invite'
+  // operator side (demo): UnifyCharge CPO Portal and a roaming network's back office
+  | 'cpo'
+  | 'roamops'
 
 export type OfferId = 'trade' | 'rent' | 'loan' | 'charge' | 'own'
 /** A partner promotion rolled out from the partner portal (see src/promoFeed.ts). */

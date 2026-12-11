@@ -10,7 +10,8 @@ import type { DoneTrip } from './rides'
 import { DailyReward } from './EVHome'
 import { DAILY_GOAL, DAILY_REWARD } from './ev'
 import type { ChargeState } from './chargeData'
-import { GRAB_PRICE, rate } from './chargeData'
+import { bestDiscount } from './chargeData'
+import { useRules } from './partner/ucnet'
 
 /* ---------- Earnings ---------- */
 export function Earnings({ nav, kept, count, ev = false }: { nav: Nav; kept: number; count: number; ev?: boolean }) {
@@ -229,6 +230,7 @@ function Bonus({
 
 /* ---------- Wallet ---------- */
 export function Wallet({ nav, w, charge }: { nav: Nav; w: Wallets; charge?: ChargeState }) {
+  const best = bestDiscount(useRules())
   return (
     <>
       <TopBar title="Wallet" right={<HelpAi />} />
@@ -246,10 +248,10 @@ export function Wallet({ nav, w, charge }: { nav: Nav; w: Wallets; charge?: Char
                 tone="ev"
                 title={
                   <>
-                    <T>UnifyCharge</T> {!charge.linked && <span className="d-pill">-15%</span>}
+                    <T>UnifyCharge</T> {!charge.linked && <span className="d-pill">-{best}%</span>}
                   </>
                 }
-                sub={charge.linked ? `${riel(charge.balance)} · Grab price ${rate(GRAB_PRICE)}/kWh` : `Link to pay ${rate(GRAB_PRICE)}/kWh`}
+                sub={charge.linked ? <>{riel(charge.balance)} · <T>Grab price at partner stations</T></> : <T>Link for Grab partner prices</T>}
                 onClick={() => nav.push('charging')}
               />
             </div>

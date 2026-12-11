@@ -15,12 +15,17 @@ import Paycheck from './Paycheck'
 import { DRIVER_START, RIDES, keptEV, keptLPG, nowTime } from './rides'
 import type { DoneTrip, Ride } from './rides'
 import type { LatLngTuple } from 'leaflet'
-import type { ChargeSession, ChargeState } from './chargeData'
+import type { ChargeState } from './chargeData'
 import { initialCharge } from './chargeData'
 import { ChargingScreen, UCApp, UCLink } from './Charging'
 import { EVWelcome, GetHelp, Invite, Warranty } from './EVScreens'
 import type { Layers } from './stations'
-import { STATIONS } from './stations'
+import type { ChargeRecord } from './partner/link'
+import { applyRecord } from './partner/link'
+import type { VehicleType } from './partner/network'
+import { CHARGE_STATIONS, VEHICLE_LABEL, stationById, vehicleTypeOf } from './partner/network'
+import type { Driver } from './partner/pricing'
+import OperatorPortal from './OperatorPortal'
 import { useT } from '../i18n'
 import './driver.css'
 import './ev.css'
@@ -30,27 +35,32 @@ const MONEY_TABS: Route[] = ['earnings', 'incentives', 'wallet']
 const ALL: Route[] = [
   'home', 'earnings', 'history', 'incentives', 'wallet', 'credit', 'cash',
   'cashout', 'topup', 'txns', 'inbox', 'bookings', 'account', 'offer', 'tryev', 'paycheck',
-  'evwelcome', 'charging', 'uclink', 'ucapp', 'ucadd', 'help', 'warranty', 'invite',
+  'evwelcome', 'charging', 'uclink', 'ucapp', 'ucadd', 'help', 'warranty', 'invite', 'cpo', 'roamops',
 ]
+
+// A roaming network sends its final bill (OCPI CDR) a moment after the session ends
+const CDR_DELAY_MS = 2000
+// Sample models per vehicle type, for the demo vehicle switch on Account
+const DEMO_MODEL: Record<VehicleType, string> = { '2W': 'Honda EM1 e:', '3W': 'Bajaj RE E-TEC', '4W': 'BYD Dolphin' }
 
 // Demo EV used when the prototype opens straight into the EV driver app
 const DEMO_EV: Vehicle = { kind: 'EV tuk-tuk', model: 'Bajaj RE E-TEC', plate: '2AB-1234', status: 'active' }
 
-// Deep links for demos: /#wallet, /#tryev (petrol) · /#ev, /#ev-charging, /#ev-ucapp (EV driver)
+// Deep links for demos: /#wallet, /#tryev (petrol) · /#ev, /#ev-charging, /#ev-ucapp (EV driver) · /#cpo, /#roamops (operators)
 const HASH = location.hash.slice(1)
-const START_EV = HASH === 'ev' || HASH.startsWith('ev-')
+const START_EV = HASH === 'ev' || HASH.startsWith('ev-') || HASH === 'cpo' || HASH === 'roamops'
 
 export default function DriverApp() {
   const { t } = useT()
   const [stack, setStack] = useState<Route[]>(() => {
-    const h = (START_EV ? HASH.slice(3) : HASH) as Route
+    const h = (HASH.startsWith('ev-') ? HASH.slice(3) : HASH) as Route
     return ALL.includes(h) && h !== 'home' ? ['home', h] : ['home']
   })
   const [mode, setMode] = useState<Mode>(START_EV ? 'ev' : 'petrol')
   const ev = mode === 'ev'
   const [charge, setCharge] = useState<ChargeState>(initialCharge)
-  const [layers, setLayers] = useState<Layers>({ charge: true, service: true })
-  const [chargePlace, setChargePlace] = useState('Aeon Mall 1')
+  const [layers, setLayers] = useState<Layers>({ charge: true, service: true, partners: false })
+  const [chargeAt, setChargeAt] = useState('c2') // station the driver is at (UnifyCharge app)
   const [wallets, setWallets] = useState<Wallets>({ credit: 37100, cash: 65904 })
   const [offerId, setOfferId] = useState<OfferKey>('trade')
   const [interest, setInterest] = useState<OfferKey[]>([])
@@ -92,12 +102,24 @@ export default function DriverApp() {
     setCharge((c) => ({ ...c, linked: true }))
     setStack((s) => (s.length > 1 ? s.slice(0, -1) : s)) // close the UnifyCharge page, back to where linking started
   }, [])
-  const onPaid = (s: ChargeSession) => setCharge((c) => ({ ...c, balance: c.balance - s.paid, sessions: [s, ...c.sessions] }))
+  // Grab tells UnifyCharge who is an active EV driver; vehicle type only changes plug fit and the daily cap
+  const vehicleType = vehicleTypeOf(vehicle)
+  const driver: Driver = { linked: charge.linked, active: ev && vehicle.status === 'active', vehicleType }
+
+  // Session ends: direct (OCPP) stations bill at once; roaming (OCPI) waits for the partner network's CDR.
+  // The record is applied once even if it arrives twice (webhook retry).
+  const onFinish = (r: ChargeRecord) => {
+    const apply = () => setCharge((c) => applyRecord(c, r))
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (r.network === 'roaming') setTimeout(apply, reduce ? 300 : CDR_DELAY_MS)
+    else apply()
+  }
   const onDriverPos = (p: LatLngTuple) => {
     setDriverPos(p)
-    const st = STATIONS.find((x) => x.pos === p)
-    if (st?.kind === 'charge') setChargePlace(st.name)
+    const st = CHARGE_STATIONS.find((x) => x.pos === p)
+    if (st) setChargeAt(st.id)
   }
+  const setVehicleType = (vt: VehicleType) => setVehicle((v) => ({ ...v, kind: VEHICLE_LABEL[vt], model: DEMO_MODEL[vt] }))
 
   const completeRide = (r: Ride) => {
     const amt = ev ? keptEV(r) : keptLPG(r)
@@ -155,6 +177,7 @@ export default function DriverApp() {
           mode={mode}
           charge={charge}
           layers={layers}
+          driver={driver}
           onLayers={setLayers}
           onDriverPos={onDriverPos}
           evTrips={evTrips}
@@ -195,7 +218,7 @@ export default function DriverApp() {
       screen = <Bookings nav={nav} />
       break
     case 'account':
-      screen = <Account nav={nav} vehicle={vehicle} mode={mode} onMode={switchMode} charge={charge} onUnlink={() => setCharge((c) => ({ ...c, linked: false }))} plan={plan} />
+      screen = <Account nav={nav} vehicle={vehicle} mode={mode} onMode={switchMode} onVehicleType={setVehicleType} charge={charge} onUnlink={() => setCharge((c) => ({ ...c, linked: false }))} plan={plan} />
       break
     case 'paycheck':
       screen = <Paycheck nav={nav} ride={lastRide} onDone={() => nav.reset('home')} ev={ev} />
@@ -224,15 +247,16 @@ export default function DriverApp() {
       screen = <ChargingScreen nav={nav} c={charge} />
       break
     case 'uclink':
-      screen = <UCLink nav={nav} onLinked={onLinked} />
+      screen = <UCLink nav={nav} vehicleType={vehicleType} onLinked={onLinked} />
       break
     case 'ucapp':
       screen = (
         <UCApp
           nav={nav}
           c={charge}
-          place={chargePlace}
-          onPaid={onPaid}
+          station={stationById(chargeAt)!}
+          driver={driver}
+          onFinish={onFinish}
           onTopUpOther={(amt) => setCharge((c) => ({ ...c, balance: c.balance + amt }))}
         />
       )
@@ -250,6 +274,10 @@ export default function DriverApp() {
       screen = <Invite nav={nav} />
       break
   }
+
+  // Operator portals are websites, shown full width instead of the phone
+  if (route === 'cpo' || route === 'roamops')
+    return <OperatorPortal tab={route} onTab={(t) => setStack((s) => [...s.slice(0, -1), t])} onBack={() => (stack.length > 1 ? nav.pop() : nav.reset('home'))} />
 
   // Which bottom bar to show
   const inMoney = MONEY_TABS.includes(route)

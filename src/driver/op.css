@@ -1,0 +1,55 @@
+/* Operator portals (demo, desktop layout outside the phone) */
+.op{min-height:100vh;background:#F3F5F8;font-family:Inter,system-ui,sans-serif;color:#162033;display:flex;flex-direction:column}
+.op *{box-sizing:border-box}
+.op button{font:inherit;cursor:pointer}
+.op-top{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:12px 28px;background:#fff;border-bottom:1px solid #E1E6F0}
+.op-back{min-height:44px;padding:0 14px;border:1px solid #D5DCE8;border-radius:10px;background:#fff;font-weight:600}
+.op-tabs{display:flex;gap:6px;flex:1}
+.op-tabs button{min-height:52px;padding:6px 16px;border:0;border-radius:12px;background:none;text-align:left;font-weight:700;color:#4a5568}
+.op-tabs button small{display:block;font-weight:500;font-size:12px;color:#8592a6}
+.op-tabs button[aria-selected=true]{background:#EAF1FE;color:#155EEF}
+.op-view{font-size:12px;font-weight:700;color:#8a6a00;background:#FFF4D6;padding:6px 12px;border-radius:99px}
+.op-main{flex:1;width:100%;max-width:1120px;margin:0 auto;padding:28px}
+.op-head{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;margin-bottom:20px}
+.op-head h1{margin:0;font-size:26px}
+.op-head p{margin:6px 0 0;max-width:640px;color:#4a5568;line-height:1.5}
+.op-field{display:flex;flex-direction:column;gap:4px;font-size:13px;color:#4a5568}
+.op-field select{min-height:44px;border:1px solid #D5DCE8;border-radius:10px;padding:0 12px;font:600 15px Inter,sans-serif;background:#fff}
+.op-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px}
+.op-card{background:#fff;border:1px solid #E1E6F0;border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.op-card.off{background:#FAFBFC}
+.op-card header{display:flex;justify-content:space-between;gap:12px}
+.op-card h3{margin:0;font-size:17px}
+.op-mut{font-size:13px;color:#8592a6}
+.op-switch{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;white-space:nowrap;color:#0B7A45}
+.op-card.off .op-switch{color:#8592a6}
+.op-switch input{width:20px;height:20px;accent-color:#0B7A45}
+.op-prices{display:flex;gap:20px;align-items:flex-end}
+.op-prices>span{display:flex;flex-direction:column}
+.op-prices small{font-size:12px;color:#8592a6}
+.op-prices b{font-size:22px}
+.op-input{display:flex;align-items:center;gap:6px;min-height:48px;padding:0 12px;border:1.5px solid #D5DCE8;border-radius:10px;font-weight:700;background:#fff}
+.op-input:focus-within{border-color:#155EEF}
+.op-input input{width:90px;border:0;outline:none;font:700 20px Inter,sans-serif}
+.op-input input[aria-invalid=true]{color:#B3261E}
+.op-input em{font-style:normal;font-size:13px;color:#0B7A45;background:#E8F3EC;padding:3px 8px;border-radius:99px}
+.op-err{margin:-6px 0 0;color:#B3261E;font-size:13px}
+.op-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.op-btn{min-height:48px;padding:0 18px;border:0;border-radius:10px;background:#155EEF;color:#fff;font-weight:700}
+.op-btn:disabled{background:#C7D0DE;cursor:not-allowed}
+.op-h2{margin:32px 0 4px;font-size:18px}
+.op-sub{margin:0 0 12px;color:#4a5568;font-size:14px}
+.op-table{background:#fff;border:1px solid #E1E6F0;border-radius:16px;overflow:hidden}
+.op-row{display:grid;grid-template-columns:110px 1fr 140px 1.4fr;gap:12px;align-items:center;padding:14px 18px;border-bottom:1px solid #EEF1F6;font-size:14px}
+.op-row:last-child{border-bottom:0}
+.op-badge{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.04em;padding:4px 9px;border-radius:6px}
+.op-badge.blue{background:#EAF1FE;color:#155EEF}
+.op-badge.big{font-size:13px;padding:8px 12px;white-space:nowrap}
+.op-log{display:flex;flex-direction:column;gap:8px}
+.op-log details{background:#fff;border:1px solid #E1E6F0;border-radius:12px;padding:12px 16px}
+.op-log summary{cursor:pointer;font:600 13px ui-monospace,Consolas,monospace}
+.op-log pre{margin:10px 0 0;background:#0F1A2E;color:#D6E2FF;padding:14px;border-radius:10px;font-size:12px;overflow:auto}
+.op-method{display:inline-block;padding:2px 8px;border-radius:6px;color:#fff;background:#155EEF}
+.op-method.delete{background:#B3261E}
+.op-foot{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 28px;font-size:12px;color:#8592a6;border-top:1px solid #E1E6F0;background:#fff}
+.op-reset{min-height:36px;padding:0 12px;border:1px dashed #9fb3d9;border-radius:8px;background:none;color:#4a5568}

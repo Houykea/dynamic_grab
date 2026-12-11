@@ -158,7 +158,7 @@ function Options({ nav }: { nav: Nav }) {
 
 /* ---------- 3b. Already own an EV: update the vehicle on the profile ---------- */
 function Register({ vehicle, onSubmit }: { vehicle: Vehicle; onSubmit: (v: Vehicle) => void }) {
-  const [kind, setKind] = useState<'EV tuk-tuk' | 'EV motorbike'>('EV tuk-tuk')
+  const [kind, setKind] = useState<'EV tuk-tuk' | 'EV motorbike' | 'EV car'>('EV tuk-tuk')
   const [model, setModel] = useState('')
   const [plate, setPlate] = useState('')
   const [doc, setDoc] = useState(false)
@@ -185,7 +185,7 @@ function Register({ vehicle, onSubmit }: { vehicle: Vehicle; onSubmit: (v: Vehic
       <div className="d-field">
         <span className="d-muted"><T>Your EV</T></span>
         <div className="d-seg">
-          {(['EV tuk-tuk', 'EV motorbike'] as const).map((k) => (
+          {(['EV tuk-tuk', 'EV motorbike', 'EV car'] as const).map((k) => (
             <button
               key={k}
               className={kind === k ? 'on' : ''}

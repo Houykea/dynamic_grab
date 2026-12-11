@@ -34,7 +34,7 @@ export const STATIONS: Station[] = [
 
 export const HOTLINE = '1800 20 4728' // sample 24/7 EV hotline
 
-export type Layers = { charge: boolean; service: boolean }
+export type Layers = { charge: boolean; service: boolean; partners: boolean } // partners = show Grab partner stations only
 
 /** Straight-line distance in km (good enough for "nearest"). */
 export function km(a: LatLngTuple, b: LatLngTuple) {

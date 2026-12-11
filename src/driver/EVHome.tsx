@@ -2,32 +2,54 @@ import { BannerImg, T, useT } from '../i18n'
 import type { LatLngTuple } from 'leaflet'
 import type { Nav } from './types'
 import { riel } from './types'
-import type { Layers, Station } from './stations'
-import { nearest } from './stations'
+import type { Layers } from './stations'
 import type { ChargeState } from './chargeData'
-import { GRAB_PRICE, UC_PRICE, rate, totalSaved } from './chargeData'
+import { bestDiscount, rate, totalSaved } from './chargeData'
 import { DAILY_GOAL, DAILY_REWARD, EV_EXTRA_PER_TRIP, YESTERDAY_KEPT } from './ev'
 import { Icon } from './shell'
+import type { ChargeStation } from './partner/network'
+import { operatorOf } from './partner/network'
+import type { Driver } from './partner/pricing'
+import type { Label } from './partner/labels'
+import { panelLabels, pinLabels } from './partner/labels'
+import type { AnyStation } from './stationView'
+import type { Station } from './stations'
+import { activeRule } from './partner/rules'
+import { useRules } from './partner/ucnet'
+import { usePoints } from './partner/pointsStore'
+import { fitsDriver, isCharge, isPoint, nearestCharge, profileOfDriver } from './stationView'
 
 export type StationPhase = 'view' | 'going' | 'here'
 export const EV_BATTERY = 64 // % (mock)
 
-/* ---------- Map layer toggles (top of the map) ---------- */
-export function LayerChips({ layers, onChange }: { layers: Layers; onChange: (l: Layers) => void }) {
+
+/** One label as a small pill; price labels get the station's own price filled in. */
+export function LabelPill({ l }: { l: Label }) {
+  const { t } = useT()
+  return <span className={'d-lbl ' + l.tone + (l.kind === 'price' ? ' price' : '')}>{t(l.text, { price: l.price !== undefined ? rate(l.price) : '' })}</span>
+}
+
+/* ---------- Map layer toggles (top of the map) + label legend ---------- */
+export function LayerChips({ layers, onChange, onLegend }: { layers: Layers; onChange: (l: Layers) => void; onLegend: () => void }) {
+  const { t } = useT()
   const chip = (key: keyof Layers, icon: string, label: string) => (
     <button
       className={'d-layer ' + key + (layers[key] ? ' on' : '')}
       aria-pressed={layers[key]}
-      onClick={() => onChange({ ...layers, [key]: !layers[key] })}
+      onClick={() => onChange({ ...layers, [key]: !layers[key], ...(key === 'partners' && !layers.partners ? { charge: true } : {}) })}
     >
       <Icon name={icon} size={16} stroke={2.2} />
       <T>{label}</T>
     </button>
   )
   return (
-    <div className="d-layers" role="group" aria-label="Show on map">
+    <div className="d-layers" role="group" aria-label={t('Show on map')}>
       {chip('charge', 'bolt', 'Charging')}
+      {chip('partners', 'diamond', 'Grab partners')}
       {chip('service', 'wrench', 'Service')}
+      <button className="d-layer info" aria-label={t('What do the labels mean?')} onClick={onLegend}>
+        <Icon name="help" size={18} stroke={2.2} />
+      </button>
       {!layers.charge && !layers.service && <span className="d-layer-off"><T>Map layers off</T></span>}
     </div>
   )
@@ -48,20 +70,21 @@ export function StationPanel({
   station,
   dist,
   phase,
-  linked,
+  driver,
   nav,
   onGo,
   onClose,
 }: {
-  station: Station
+  station: ChargeStation | Station
   dist: number
   phase: StationPhase
-  linked: boolean
+  driver: Driver
   nav: Nav
   onGo: () => void
   onClose: () => void
 }) {
-  const charge = station.kind === 'charge'
+  const rules = useRules()
+  const charge = isCharge(station)
   const mins = Math.max(2, Math.round(dist * 3.5))
 
   if (phase === 'going')
@@ -104,92 +127,111 @@ export function StationPanel({
       </div>
     )
 
+  const head = (
+    <div className="d-st-h">
+      <span className={'d-st-ico ' + station.kind}>
+        <Icon name={charge ? 'bolt' : 'wrench'} size={20} stroke={2.2} />
+      </span>
+      <span className="d-row-txt">
+        <span className="d-st-name"><T>{station.name}</T></span>
+        <span className="d-muted">
+          <T>{charge ? operatorOf(station).name : 'Warranty partner'}</T> · <T>{dist.toFixed(1)}</T> <T>km ·</T> <T>{station.hours}</T>
+        </span>
+      </span>
+      <button className="d-iconbtn" aria-label="Close" onClick={onClose}>
+        <Icon name="close" size={20} />
+      </button>
+    </div>
+  )
+
+  if (!charge)
+    return (
+      <div className="d-trip-panel d-stpanel" role="dialog" aria-label={station.name}>
+        {head}
+        <ul className="d-points sm">
+          <li>
+            <span>✓</span><T>Warranty repairs ៛0</T>
+          </li>
+          <li>
+            <span>✓</span><T>Battery and motor check</T>
+          </li>
+        </ul>
+        <div className="d-job-actions">
+          <a className="d-btn ghost" href={`tel:${station.phone!.replace(/\s/g, '')}`}>
+            <Icon name="phone" size={18} /> <T>Call</T>
+          </a>
+          <button className="d-btn" onClick={onGo}>
+            <T>Go</T>
+          </button>
+        </div>
+      </div>
+    )
+
+  const rule = activeRule(rules, station.id)
+  // Fit uses how the EV charges: a swap-only or socket-only EV can't use a public plug even if one would fit its type
+  const fits = fitsDriver(station, driver)
+  const plugEV = profileOfDriver(driver).methods.includes('plug')
+  const labels = panelLabels(station, rules, driver)
+    .filter((l) => l.kind !== 'price' && l.kind !== 'link' && l.kind !== 'fits' && l.kind !== 'nofit')
+    .concat(fits ? { kind: 'fits', text: 'Fits your EV', tone: 'green' } : { kind: 'nofit', text: plugEV ? 'No plug for your EV' : "Your EV doesn't use public chargers", tone: 'red' })
   return (
     <div className="d-trip-panel d-stpanel" role="dialog" aria-label={station.name}>
-      <div className="d-st-h">
-        <span className={'d-st-ico ' + station.kind}>
-          <Icon name={charge ? 'bolt' : 'wrench'} size={20} stroke={2.2} />
+      {head}
+      <div className="d-lbls">
+        {labels.map((l) => (
+          <LabelPill key={l.kind} l={l} />
+        ))}
+      </div>
+      <div className="d-st-stats">
+        <span>
+          <b className={station.free ? 'green' : 'red'}>
+            {station.free}/{station.total}
+          </b>
+          <small><T>free now</T></small>
         </span>
-        <span className="d-row-txt">
-          <span className="d-st-name"><T>{station.name}</T></span>
-          <span className="d-muted">
-            <T>{charge ? 'UnifyCharge' : 'Warranty partner'}</T> · <T>{dist.toFixed(1)}</T> <T>km ·</T> <T>{station.hours}</T>
+        <span>
+          {rule && driver.linked ? (
+            <>
+              <b className="green"><T>{rate(rule.price)}</T></b>
+              <small>
+                <s><T>{rate(station.normalPrice)}</T></s> <T>/kWh · Grab price</T>
+              </small>
+            </>
+          ) : (
+            <>
+              <b><T>{rate(station.normalPrice)}</T></b>
+              <small><T>{rule ? '/kWh · normal price' : '/kWh · not a Grab partner'}</T></small>
+            </>
+          )}
+        </span>
+      </div>
+      <div className="d-plugs">
+        {station.connectors.map((c) => (
+          <span key={c.label} className={plugEV && c.fits.includes(driver.vehicleType) ? 'fit' : ''}>
+            <T>{c.label}</T>
           </span>
-        </span>
-        <button className="d-iconbtn" aria-label="Close" onClick={onClose}>
-          <Icon name="close" size={20} />
+        ))}
+      </div>
+      {station.network === 'roaming' && (
+        <p className="d-st-note blue"><T>Roaming: another network's charger. Start and pay in UnifyCharge as usual.</T></p>
+      )}
+      {rule && !driver.linked && (
+        <button className="d-st-link" onClick={() => nav.push('charging')}>
+          <Icon name="link" size={18} />
+          <span>
+            <T>Link UnifyCharge to pay</T> <b><T>{rate(rule.price)}</T></b> <T>here</T>
+          </span>
+          <Icon name="chevron" size={16} />
+        </button>
+      )}
+      <div className="d-job-actions">
+        <button className="d-btn ghost" onClick={() => nav.push('help')}>
+          <T>Help</T>
+        </button>
+        <button className="d-btn" onClick={onGo} disabled={!fits}>
+          <T>{fits ? 'Go' : plugEV ? 'No plug for your EV' : "Can't charge here"}</T>
         </button>
       </div>
-
-      {charge ? (
-        <>
-          <div className="d-st-stats">
-            <span>
-              <b className={station.free ? 'green' : 'red'}>
-                {station.free}/{station.total}
-              </b>
-              <small><T>free now</T></small>
-            </span>
-            <span>
-              {linked ? (
-                <>
-                  <b className="green"><T>{rate(GRAB_PRICE)}</T></b>
-                  <small>
-                    <s><T>{rate(UC_PRICE)}</T></s> <T>/kWh · Grab price</T>
-                  </small>
-                </>
-              ) : (
-                <>
-                  <b><T>{rate(UC_PRICE)}</T></b>
-                  <small><T>/kWh</T></small>
-                </>
-              )}
-            </span>
-          </div>
-          <div className="d-plugs">
-            {station.plugs!.map((p) => (
-              <span key={p}><T>{p}</T></span>
-            ))}
-            <span className={station.fits ? 'fit' : 'nofit'}><T>{station.fits ? '✓ Fits your EV' : 'Car plugs only'}</T></span>
-          </div>
-          {!linked && (
-            <button className="d-st-link" onClick={() => nav.push('charging')}>
-              <Icon name="link" size={18} />
-              <span>
-                <T>Link UnifyCharge to pay</T> <b><T>{rate(GRAB_PRICE)}</T></b>
-              </span>
-              <Icon name="chevron" size={16} />
-            </button>
-          )}
-          <div className="d-job-actions">
-            <button className="d-btn ghost" onClick={() => nav.push('help')}>
-              <T>Help</T>
-            </button>
-            <button className="d-btn" onClick={onGo} disabled={!station.fits}>
-              <T>Go</T>
-            </button>
-          </div>
-        </>
-      ) : (
-        <>
-          <ul className="d-points sm">
-            <li>
-              <span>✓</span><T>Warranty repairs ៛0</T>
-            </li>
-            <li>
-              <span>✓</span><T>Battery and motor check</T>
-            </li>
-          </ul>
-          <div className="d-job-actions">
-            <a className="d-btn ghost" href={`tel:${station.phone!.replace(/\s/g, '')}`}>
-              <Icon name="phone" size={18} /> <T>Call</T>
-            </a>
-            <button className="d-btn" onClick={onGo}>
-              <T>Go</T>
-            </button>
-          </div>
-        </>
-      )}
     </div>
   )
 }
@@ -221,28 +263,36 @@ export function EVSheet({
   trips,
   todayTrips,
   charge,
+  driver,
   driverPos,
   onPick,
+  onReport,
 }: {
   nav: Nav
   kept: number
   trips: number // EV trips, for fuel savings
   todayTrips: number // all customers served today
   charge: ChargeState
+  driver: Driver
   driverPos: LatLngTuple
-  onPick: (s: Station) => void
+  onPick: (s: AnyStation) => void
+  onReport: () => void
 }) {
-  const near = nearest(driverPos, 'charge', 3)
+  const rules = useRules()
+  const points = usePoints()
+  const near = nearestCharge(driverPos, driver, 4, points)
+  const best = bestDiscount(rules)
   const fuelSaved = trips * EV_EXTRA_PER_TRIP + totalSaved(charge) // EV trips vs LPG + charging discount
+  const plugEV = profileOfDriver(driver).methods.includes('plug')
 
   return (
     <>
-      {/* One-line prompt until linked; prices already show in the list below */}
-      {!charge.linked && (
+      {/* One-line prompt until linked (only for EVs that use public plug chargers) */}
+      {!charge.linked && plugEV && (
         <button className="d-st-link" onClick={() => nav.push('charging')}>
           <Icon name="link" size={18} />
           <span>
-            <T>Link UnifyCharge to pay</T> <b><T>{rate(GRAB_PRICE)}</T></b><T>/kWh</T>
+            <T>Link UnifyCharge: up to</T> <b>{best}%</b> <T>off at Grab partners</T>
           </span>
           <Icon name="chevron" size={16} />
         </button>
@@ -251,24 +301,69 @@ export function EVSheet({
       <section className="d-sec">
         <div className="d-sec-h static"><T>Nearest charging</T></div>
         <div className="d-group">
-          {near.map((s) => (
-            <button key={s.id} className="d-row" onClick={() => onPick(s)}>
-              <span className={'d-st-ico charge' + (s.fits ? '' : ' off')}>
-                <Icon name="bolt" size={18} stroke={2.2} />
-              </span>
-              <span className="d-row-txt">
-                <span className="d-row-title"><T>{s.name}</T></span>
-                <span className="d-row-sub">
-                  <T>{s.km.toFixed(1)}</T> <T>km ·</T> <T>{s.fits ? `${s.free}/${s.total} free` : 'Car plugs only'}</T>
+          {near.map(({ s, km: d, fits }) => {
+            if (isPoint(s)) {
+              const swap = s.method === 'swap'
+              const unverified = s.status === 'unverified'
+              const grab = s.grabPrice !== null && !unverified
+              return (
+                <button key={s.id} className="d-row" onClick={() => onPick(s)}>
+                  <span className={'d-st-ico ' + (fits ? s.method : 'off')}>
+                    <Icon name={swap ? 'battery' : 'plug'} size={18} stroke={2.2} />
+                  </span>
+                  <span className="d-row-txt">
+                    <span className="d-row-title"><T>{s.name}</T></span>
+                    <span className="d-row-sub">
+                      <T>{d.toFixed(1)}</T> <T>km ·</T>{' '}
+                      {!fits || unverified ? (
+                        <T>{!fits ? "Can't charge here" : 'Not checked by Grab'}</T>
+                      ) : (
+                        <>
+                          {s.ready}/{s.total} <T>{swap ? 'packs ready' : 'sockets free'}</T>
+                        </>
+                      )}
+                    </span>
+                  </span>
+                  <span className="d-near-r">
+                    <b className={'d-near-price' + (grab && driver.active ? ' green' : '')}><T>{unverified ? '?' : rate(grab ? s.grabPrice! : s.normalPrice)}</T></b>
+                    <LabelPill l={grab ? { kind: 'partner', text: swap ? 'Grab swap' : 'Grab socket', tone: 'green' } : { kind: 'normal', text: unverified ? 'Unverified' : 'Normal price', tone: 'grey' }} />
+                  </span>
+                  <span className="d-chev">
+                    <Icon name="chevron" size={18} />
+                  </span>
+                </button>
+              )
+            }
+            const [state, price] = pinLabels(s, rules, driver)
+            const partner = state.kind === 'partner'
+            return (
+              <button key={s.id} className="d-row" onClick={() => onPick(s)}>
+                <span className={'d-st-ico charge' + (fits ? '' : ' off')}>
+                  <Icon name="bolt" size={18} stroke={2.2} />
                 </span>
-              </span>
-              <b className={'d-near-price' + (charge.linked ? ' green' : '')}><T>{rate(charge.linked ? GRAB_PRICE : UC_PRICE)}</T></b>
-              <span className="d-chev">
-                <Icon name="chevron" size={18} />
-              </span>
-            </button>
-          ))}
+                <span className="d-row-txt">
+                  <span className="d-row-title">
+                    <T>{s.name}</T>
+                    {s.network === 'roaming' && <span className="d-lbl blue mini"><T>ROAMING</T></span>}
+                  </span>
+                  <span className="d-row-sub">
+                    <T>{d.toFixed(1)}</T> <T>km ·</T> <T>{fits ? `${s.free}/${s.total} free` : plugEV ? 'No plug for your EV' : "Can't charge here"}</T>
+                  </span>
+                </span>
+                <span className="d-near-r">
+                  <b className={'d-near-price' + (partner && driver.linked ? ' green' : '')}><T>{rate(price.price!)}</T></b>
+                  <LabelPill l={partner ? state : { kind: 'normal', text: 'Normal price', tone: 'grey' }} />
+                </span>
+                <span className="d-chev">
+                  <Icon name="chevron" size={18} />
+                </span>
+              </button>
+            )
+          })}
         </div>
+        <button className="d-report" onClick={onReport}>
+          <Icon name="plus" size={18} /> <T>Report a charging spot</T>
+        </button>
       </section>
 
       <section className="d-sec">

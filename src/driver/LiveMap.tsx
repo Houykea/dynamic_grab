@@ -2,7 +2,6 @@ import { useEffect, useRef } from 'react'
 import L from 'leaflet'
 import type { LatLngTuple } from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import type { Station } from './stations'
 
 const ZOOM = 15
 
@@ -26,20 +25,42 @@ const pinIcon = (kind: 'pickup' | 'dropoff') =>
 
 const BOLT = '<svg viewBox="0 0 24 24" width="14" height="14"><path d="M13 3L5 14h6l-1 7 8-11h-6z" fill="currentColor"/></svg>'
 const WRENCH = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5.5a4 4 0 0 0 5 5l-9 9a2.1 2.1 0 0 1-3-3l9-9a4 4 0 0 0-2-2z"/></svg>'
+// Battery with swap arrows (battery-swap cabinet) and a wall socket (220V)
+const SWAP = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="4" width="10" height="17" rx="2"/><path d="M10 2h4M12 9v5M10 12l2 2 2-2"/></svg>'
+const SOCKET = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9.5 9v3M14.5 9v3M12 15.5h.01"/></svg>'
+const ICON = { charge: BOLT, swap: SWAP, socket: SOCKET }
 
-// UnifyCharge-style pin: "x/y" free on charging pins, wrench on service pins
-const stationIcon = (s: Station, selected: boolean) =>
+/**
+ * One station pin. Charging pins carry at most two labels: partner state (the "G" mark) and a
+ * price; roaming stations get a small blue "R" corner badge. Swap and socket pins (2W/3W) use
+ * their own icon and colour; "?" with a dashed border = reported by a driver, not checked yet.
+ * Built by the screen, so prices and partner state stay out of the map code.
+ */
+export type MapPin = {
+  id: string
+  pos: LatLngTuple
+  kind: 'charge' | 'service' | 'swap' | 'socket'
+  title: string
+  text?: string // e.g. "៛675" or "-10%"
+  partner?: boolean
+  roaming?: boolean
+  unverified?: boolean
+  dim?: boolean // can't charge the driver's EV here
+}
+const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
+
+const stationIcon = (p: MapPin, selected: boolean) =>
   L.divIcon({
-    className: 'd-st ' + s.kind + (selected ? ' sel' : '') + (s.kind === 'charge' && !s.free ? ' full' : '') + (s.fits === false ? ' nofit' : ''),
+    className: 'd-st ' + p.kind + (p.partner ? ' partner' : '') + (selected ? ' sel' : '') + (p.dim ? ' nofit' : '') + (p.unverified ? ' unverified' : ''),
     html:
-      s.kind === 'charge'
-        ? '<span>' + BOLT + '<b>' + s.free + '/' + s.total + '</b></span>'
-        : '<span>' + WRENCH + '</span>',
+      p.kind === 'service'
+        ? '<span>' + WRENCH + '</span>'
+        : '<span>' + (p.partner ? '<i class="g">G</i>' : '') + (p.kind !== 'charge' || !p.partner ? ICON[p.kind] : '') + '<b>' + esc(p.text ?? '') + '</b>' + (p.roaming ? '<em>R</em>' : '') + '</span>',
     iconSize: [0, 0],
     iconAnchor: [0, 0],
   })
 
-const NO_STATIONS: Station[] = []
+const NO_STATIONS: MapPin[] = []
 
 export type Drive = { id: number; path: LatLngTuple[]; ms: number }
 
@@ -77,9 +98,9 @@ export default function LiveMap({
   dropoff: LatLngTuple | null
   drive: Drive | null
   onArrive: (id: number) => void
-  stations?: Station[]
+  stations?: MapPin[]
   selectedStation?: string | null
-  onStationTap?: (s: Station) => void
+  onStationTap?: (id: string) => void
 }) {
   const el = useRef<HTMLDivElement>(null)
   const map = useRef<L.Map | null>(null)
@@ -197,11 +218,11 @@ export default function LiveMap({
       L.marker(s.pos, {
         icon: stationIcon(s, s.id === selectedStation),
         keyboard: true,
-        title: s.kind === 'charge' ? s.name + ', ' + s.free + ' of ' + s.total + ' chargers free' : s.name + ', service centre',
+        title: s.title,
         zIndexOffset: s.id === selectedStation ? 900 : 0,
       })
         .addTo(m)
-        .on('click', () => stationTapRef.current?.(s)),
+        .on('click', () => stationTapRef.current?.(s.id)),
     )
     return () => mks.forEach((k) => k.remove())
   }, [stations, selectedStation])

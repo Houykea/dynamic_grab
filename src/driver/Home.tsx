@@ -17,12 +17,23 @@ import { Carousel } from './offers'
 import { OFFERS } from './offerData'
 import { useLivePromoOffers } from '../promoFeed'
 import type { Mode } from './types'
-import type { Layers, Station } from './stations'
+import type { Layers } from './stations'
 import { STATIONS, km } from './stations'
+import { CHARGE_STATIONS } from './partner/network'
+import type { Driver } from './partner/pricing'
+import { filterStations } from './partner/labels'
+import { useRules } from './partner/ucnet'
+import type { MapPin } from './LiveMap'
+import { Legend } from './Legend'
 import type { ChargeState } from './chargeData'
 import { EVSheet, LayerChips, MapHelp, StationPanel } from './EVHome'
+import { chargePin, isPoint, pointPin } from './stationView'
 import type { StationPhase } from './EVHome'
+import type { AnyStation } from './stationView'
 import { GetHelp } from './EVScreens'
+import { usePoints } from './partner/pointsStore'
+import type { ChargeSession } from './chargeData'
+import { PointPanel, ReportSpot } from './Points'
 
 // Bottom-sheet snap points (distance from top of the Home area)
 const SHEET_HALF = 282 // default: map strip + sheet
@@ -45,9 +56,12 @@ export default function Home({
   mode = 'petrol',
   charge,
   layers,
+  driver = { linked: false, active: false, vehicleType: '3W' },
   onLayers,
   onDriverPos,
   evTrips = 0,
+  cash = 0,
+  onPayPoint,
 }: {
   nav: Nav
   kept: number
@@ -58,9 +72,12 @@ export default function Home({
   mode?: Mode
   charge?: ChargeState
   layers?: Layers
+  driver?: Driver
   onLayers?: (l: Layers) => void
   onDriverPos?: (p: LatLngTuple) => void
   evTrips?: number
+  cash?: number // Cash Wallet, pays swap and socket points
+  onPayPoint?: (r: ChargeSession) => void
 }) {
   const ev = mode === 'ev'
   const [online, setOnline] = useState(true)
@@ -105,11 +122,13 @@ export default function Home({
     setDrive({ id: 2, path: tripPath!, ms: MS_TO_DROP })
   }
   // ---- EV: tap a station pin → panel → Go (drive there) → "You're here" ----
-  const [station, setStation] = useState<Station | null>(null)
+  const [station, setStation] = useState<AnyStation | null>(null)
+  const [legend, setLegend] = useState(false)
+  const rules = useRules()
   const [stPhase, setStPhase] = useState<StationPhase>('view')
   const [stRoute, setStRoute] = useState<LatLngTuple[] | null>(null)
   const stToken = useRef(0)
-  const pickStation = (s: Station) => {
+  const pickStation = (s: AnyStation) => {
     if (onTrip) return
     const t = ++stToken.current
     setStation(s)
@@ -129,10 +148,26 @@ export default function Home({
     setStation(null)
     setStRoute(null)
   }
-  const shownStations = useMemo(
-    () => (ev && layers ? STATIONS.filter((s) => layers[s.kind] || s.id === station?.id) : undefined),
-    [ev, layers, station],
-  )
+  // Pins: public chargers + swap/socket points (all, or Grab partners only) + service centres; the open station always stays
+  const points = usePoints()
+  const [report, setReport] = useState(false)
+  const { linked, vehicleType, profile, active } = driver
+  const shownStations = useMemo<MapPin[] | undefined>(() => {
+    if (!ev || !layers) return undefined
+    const d = { linked, active: linked, vehicleType, profile }
+    const charge = CHARGE_STATIONS.filter((s) => s.id === station?.id || (layers.charge && filterStations([s], rules, layers.partners).length > 0))
+    const pts = points.filter((p) => p.id === station?.id || (layers.charge && (!layers.partners || (p.grabPrice !== null && p.status === 'verified'))))
+    const service = STATIONS.filter((s) => s.kind === 'service' && (layers.service || s.id === station?.id))
+    return [
+      ...charge.map((s) => chargePin(s, rules, d)),
+      ...pts.map((p) => pointPin(p, { linked, active, vehicleType, profile })),
+      ...service.map((s) => ({ id: s.id, pos: s.pos, kind: 'service' as const, title: s.name + ', service centre' })),
+    ]
+  }, [ev, layers, station, rules, linked, vehicleType, profile, active, points])
+  const tapPin = (id: string) => {
+    const s = CHARGE_STATIONS.find((x) => x.id === id) ?? points.find((x) => x.id === id) ?? STATIONS.find((x) => x.id === id)
+    if (s) pickStation(s)
+  }
 
   const arrived = (id: number) => {
     if (id === 3) {
@@ -219,9 +254,9 @@ export default function Home({
           onArrive={arrived}
           stations={onTrip ? undefined : shownStations}
           selectedStation={station?.id ?? null}
-          onStationTap={pickStation}
+          onStationTap={tapPin}
         />
-        {ev && layers && onLayers && !onTrip && !station && <LayerChips layers={layers} onChange={onLayers} />}
+        {ev && layers && onLayers && !onTrip && !station && <LayerChips layers={layers} onChange={onLayers} onLegend={() => setLegend(true)} />}
         {ev && <MapHelp onClick={() => (onTrip ? setHelpOver(true) : nav.push('help'))} />}
         <div className={'d-mapctl' + (top < 120 || onTrip || station ? ' hide' : '')} style={{ top: top - 92 }}>
           <button
@@ -256,17 +291,34 @@ export default function Home({
         />
       )}
 
-      {station && !onTrip && (
+      {station && !onTrip && isPoint(station) && (
+        <PointPanel
+          point={points.find((p) => p.id === station.id) ?? station}
+          dist={km(driverPos, station.pos)}
+          phase={stPhase}
+          driver={driver}
+          cash={cash}
+          sessions={charge?.sessions ?? []}
+          nav={nav}
+          onGo={goStation}
+          onClose={closeStation}
+          onPay={(r) => onPayPoint?.(r)}
+        />
+      )}
+      {station && !onTrip && !isPoint(station) && (
         <StationPanel
           station={station}
           dist={km(driverPos, station.pos)}
           phase={stPhase}
-          linked={!!charge?.linked}
+          driver={driver}
           nav={nav}
           onGo={goStation}
           onClose={closeStation}
         />
       )}
+
+      {legend && <Legend onClose={() => setLegend(false)} />}
+      {report && <ReportSpot pos={driverPos} onClose={() => setReport(false)} />}
 
       {helpOver && onTrip && (
         <div className="d-overlay" role="dialog" aria-label="Get help">
@@ -315,7 +367,7 @@ export default function Home({
           </div>
 
           {ev && charge ? (
-            <EVSheet nav={nav} kept={kept} trips={evTrips} todayTrips={trips} charge={charge} driverPos={driverPos} onPick={pickStation} />
+            <EVSheet nav={nav} kept={kept} trips={evTrips} todayTrips={trips} charge={charge} driver={driver} driverPos={driverPos} onPick={pickStation} onReport={() => setReport(true)} />
           ) : (
             <>
           {/* Attraction carousel: first thing below the driver's tools, above the fold */}

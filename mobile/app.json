@@ -47,7 +47,8 @@
           "cameraPermission": "Take a photo of your vehicle registration card.",
           "photosPermission": "Choose a photo of your vehicle registration card."
         }
-      ]
+      ],
+      "expo-asset"
     ],
     "experiments": {
       "typedRoutes": true,

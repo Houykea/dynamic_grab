@@ -6,7 +6,10 @@ import { DateStrip, HelpAi, Icon, ListRow, Segmented, TopBar } from './shell'
 import type { Mode, OfferId } from './types'
 import { riel } from './types'
 import type { ChargeState } from './chargeData'
-import { GRAB_PRICE, UC_PHONE_MASKED, UC_PRICE, rate } from './chargeData'
+import { UC_PHONE_MASKED, bestDiscount } from './chargeData'
+import { useRules } from './partner/ucnet'
+import type { VehicleType } from './partner/network'
+import { vehicleTypeOf } from './partner/network'
 import { UnlinkSheet } from './Charging'
 
 /* ---------- Inbox ---------- */
@@ -21,7 +24,8 @@ export function Inbox({
 }) {
   const [tab, setTab] = useState('All')
   const ev = !!charge
-  const last = charge?.sessions[0]
+  const saves = (charge?.sessions ?? []).filter((s) => s.saved > 0).slice(0, 3)
+  const best = bestDiscount(useRules())
   const msgs = [
     ['Credit Topup Successful', 'You have successfully topped up your Credit Wallet.', '05 May'],
     ['Credit Topup Successful', 'You have successfully topped up your Credit Wallet.', '05 May'],
@@ -53,28 +57,28 @@ export function Inbox({
         <div className="d-msgs">
           {ev && tab !== 'Promos' && (
             <>
-              {last && last.saved > 0 && (
-                <button className="d-msg" onClick={() => nav.push('charging')}>
+              {saves.map((last, i) => (
+                <button key={last.id} className="d-msg" onClick={() => nav.push('charging')}>
                   <span className="d-msg-ico ev">
                     <Icon name="bolt" size={16} />
                   </span>
                   <span className="d-row-txt">
                     <span className="d-row-title"><T>You saved</T> <T>{riel(last.saved)}</T> <T>on charging</T></span>
                     <span className="d-row-sub">
-                      <T>{last.place}</T> · <T>{last.kwh.toFixed(1)}</T> <T>kWh at the Grab price</T>
+                      <T>{last.place}</T> · <T>{last.kwh.toFixed(1)}</T> <T>kWh at the Grab partner price</T>
                     </span>
                   </span>
-                  <span className="d-msg-date"><T>Now</T></span>
+                  <span className="d-msg-date"><T>{i === 0 ? 'Now' : 'Today'}</T></span>
                 </button>
-              )}
+              ))}
               <button className={'d-msg' + (charge!.linked ? '' : ' unread')} onClick={() => nav.push('charging')}>
                 <span className="d-msg-ico ev">
                   <Icon name="link" size={16} />
                 </span>
                 <span className="d-row-txt">
-                  <span className="d-row-title"><T>{charge!.linked ? 'UnifyCharge linked ✓' : 'Link UnifyCharge: pay 15% less'}</T></span>
+                  <span className="d-row-title"><T>{charge!.linked ? 'UnifyCharge linked ✓' : 'Link UnifyCharge for Grab partner prices'}</T></span>
                   <span className="d-row-sub">
-                    <T>{charge!.linked ? `Grab price ${rate(GRAB_PRICE)}/kWh is on.` : `Grab price ${rate(GRAB_PRICE)}/kWh instead of ${rate(UC_PRICE)}.`}</T>
+                    {charge!.linked ? <T>Grab price is on at every Grab partner station.</T> : <><T>Up to</T> {best}% <T>off at Grab partner stations.</T></>}
                   </span>
                 </span>
                 <span className="d-msg-date"><T>Today</T></span>
@@ -264,6 +268,7 @@ export function Account({
   vehicle,
   mode = 'petrol',
   onMode,
+  onVehicleType,
   charge,
   onUnlink,
   plan = 'rent',
@@ -272,6 +277,7 @@ export function Account({
   vehicle: Vehicle
   mode?: Mode
   onMode?: (m: Mode) => void
+  onVehicleType?: (vt: VehicleType) => void
   charge?: ChargeState
   onUnlink?: () => void
   plan?: Plan
@@ -412,6 +418,21 @@ export function Account({
               </div>
             </div>
           </>
+        )}
+        {ev && onVehicleType && (
+          <div className="d-demobox">
+            <span className="d-muted"><T>Demo · vehicle type</T></span>
+            <div className="d-seg">
+              {(['2W', '3W', '4W'] as const).map((k) => (
+                <button key={k} className={vehicleTypeOf(vehicle) === k ? 'on' : ''} onClick={() => onVehicleType(k)}>
+                  <T>{{ '2W': 'Motorbike', '3W': 'Tuk-tuk', '4W': 'Car' }[k]}</T>
+                </button>
+              ))}
+            </div>
+            <button className="d-demo" onClick={() => nav.push('cpo')}>
+              <T>Demo · operator portals (set Grab prices)</T>
+            </button>
+          </div>
         )}
         {onMode && (
           <button className="d-demo" onClick={() => onMode(ev ? 'petrol' : 'ev')}>
