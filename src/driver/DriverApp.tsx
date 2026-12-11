@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
-import type { Mode, Nav, OfferId, Route, Wallets } from './types'
+import type { Mode, Nav, OfferId, OfferKey, Route, Wallets } from './types'
+import { countPromo, isPromo } from '../promoFeed'
 import { BottomNav, StatusBar } from './shell'
 import type { Tab } from './shell'
 import Home from './Home'
@@ -51,8 +52,8 @@ export default function DriverApp() {
   const [layers, setLayers] = useState<Layers>({ charge: true, service: true })
   const [chargePlace, setChargePlace] = useState('Aeon Mall 1')
   const [wallets, setWallets] = useState<Wallets>({ credit: 37100, cash: 65904 })
-  const [offerId, setOfferId] = useState<OfferId>('trade')
-  const [interest, setInterest] = useState<OfferId[]>([])
+  const [offerId, setOfferId] = useState<OfferKey>('trade')
+  const [interest, setInterest] = useState<OfferKey[]>([])
 
   // Today's trips (first two from the video), mock rides and where the driver is now
   const [trips, setTrips] = useState<DoneTrip[]>([
@@ -72,7 +73,7 @@ export default function DriverApp() {
 
   const evTrips = trips.filter((t) => t.tags.includes('EV')).length
   // The EV plan the driver last asked for; the demo EV driver is renting
-  const plan = [...interest].reverse().find((id) => id !== 'charge') ?? 'rent'
+  const plan = [...interest].reverse().find((id): id is Exclude<OfferId, 'charge'> => id !== 'charge' && !isPromo(id)) ?? 'rent'
 
   // ---- petrol → EV switch ----
   const approveEV = () => {
@@ -113,6 +114,7 @@ export default function DriverApp() {
     pop: () => setStack((s) => (s.length > 1 ? s.slice(0, -1) : s)),
     reset: (r) => setStack(r === 'home' ? ['home'] : ['home', r]),
     offer: (id) => {
+      if (isPromo(id)) countPromo(id, 'taps') // partner sees the tap in the portal
       setOfferId(id)
       setStack((s) => [...s, 'offer'])
     },
@@ -208,7 +210,10 @@ export default function DriverApp() {
           nav={nav}
           id={offerId}
           interested={interest.includes(offerId)}
-          onInterest={(id) => setInterest((l) => [...l, id])}
+          onInterest={(id) => {
+            if (isPromo(id)) countPromo(id, 'leads') // lead for the partner
+            setInterest((l) => [...l, id])
+          }}
         />
       )
       break

@@ -15,6 +15,7 @@ import { Icon } from './shell'
 import LiveMap from './LiveMap'
 import { Carousel } from './offers'
 import { OFFERS } from './offerData'
+import { useLivePromoOffers } from '../promoFeed'
 import type { Mode } from './types'
 import type { Layers, Station } from './stations'
 import { STATIONS, km } from './stations'
@@ -76,6 +77,7 @@ export default function Home({
   const [tripPath, setTripPath] = useState<LatLngTuple[] | null>(null)
   const [drive, setDrive] = useState<Drive | null>(null)
   const onTrip = phase !== 'idle' // carousel must not auto-rotate during a job
+  const promos = useLivePromoOffers() // partner promotions Grab rolled out from the partner portal
   const [helpOver, setHelpOver] = useState(false) // Get help on top of an active trip
 
   useEffect(() => {
@@ -319,7 +321,7 @@ export default function Home({
           {/* Attraction carousel: first thing below the driver's tools, above the fold */}
           <section className="d-sec">
             <div className="d-sec-h static"><T>Switch to EV</T></div>
-            <Carousel offers={OFFERS} onOpen={nav.offer} auto={!onTrip} />
+            <Carousel offers={[...OFFERS, ...promos]} onOpen={nav.offer} auto={!onTrip} />
           </section>
 
           <Section title="Today's highlights" open={openHi} onToggle={() => setOpenHi(!openHi)}>

@@ -184,6 +184,7 @@ export const KM: Record<string, string> = {
   'Credit top-up': 'បញ្ចូលឥណទាន',
   'Credit Topup Successful': 'បញ្ចូលឥណទានបានជោគជ័យ',
   'You have successfully topped up your Credit Wallet.': 'អ្នកបានបញ្ចូលទឹកប្រាក់ក្នុងកាបូបឥណទានដោយជោគជ័យ។',
+  "I'm interested": 'ខ្ញុំចាប់អារម្មណ៍',
   'Bank account': 'គណនីធនាគារ',
   'Transaction history': 'ប្រវត្តិប្រតិបត្តិការ',
   'Amount (៛)': 'ចំនួនទឹកប្រាក់ (៛)',
