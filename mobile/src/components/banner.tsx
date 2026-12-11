@@ -28,16 +28,12 @@ const BANNERS: Record<Lang, Record<string, number>> = {
 export function BannerImg({ src, alt }: { src: string; alt: string }) {
   const { lang, t } = useT()
   const source = BANNERS[lang][src.split('/').pop()!.replace('.png', '')]
-  // The web preview has no resolveAssetSource, so assume a banner shape there
-  const size = Image.resolveAssetSource?.(source)
-  const ratio = size?.width && size.height ? size.width / size.height : 2.3
+  // All banners are 1536 x 666. The box keeps that shape and the picture fills it.
+  // (On web an image gets its file height, 666 px, which stretched the banner box. The picture is placed over the box so it cannot.)
   return (
-    <Image
-      source={source}
-      accessibilityLabel={t(alt)}
-      className="w-full rounded-2xl"
-      style={{ width: '100%', height: undefined, aspectRatio: ratio }}
-    />
+    <View className="w-full overflow-hidden rounded-2xl" style={{ aspectRatio: 1536 / 666 }}>
+      <Image source={source} accessibilityLabel={t(alt)} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} />
+    </View>
   )
 }
 
