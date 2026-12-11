@@ -1,13 +1,13 @@
 import { BannerImg, T } from '../i18n'
 import { useEffect, useRef, useState } from 'react'
 import type { PointerEvent } from 'react'
-import type { Nav, OfferId } from './types'
+import type { Nav, OfferKey } from './types'
 import { TopBar } from './shell'
 import { offerById } from './offerData'
 import type { Offer } from './offerData'
 
 /** One tappable banner. */
-export function Banner({ offer, onOpen }: { offer: Offer; onOpen: (id: OfferId) => void }) {
+export function Banner({ offer, onOpen }: { offer: Offer; onOpen: (id: OfferKey) => void }) {
   return (
     <button className="d-banner" onClick={() => onOpen(offer.id)}>
       <BannerImg src={offer.img} alt={offer.alt} />
@@ -16,14 +16,15 @@ export function Banner({ offer, onOpen }: { offer: Offer; onOpen: (id: OfferId) 
 }
 
 /** Swipeable carousel: one slide per swipe, always lands exactly on a slide. */
-export function Carousel({ offers, onOpen, auto }: { offers: Offer[]; onOpen: (id: OfferId) => void; auto: boolean }) {
+export function Carousel({ offers, onOpen, auto }: { offers: Offer[]; onOpen: (id: OfferKey) => void; auto: boolean }) {
   const view = useRef<HTMLDivElement>(null)
-  const [i, setI] = useState(0)
+  const [rawI, setI] = useState(0)
   const [dx, setDx] = useState(0) // live finger offset in px while swiping
   const [paused, setPaused] = useState(false)
   const g = useRef<{ x: number; y: number; axis: 'x' | 'y' | null } | null>(null)
   const swiped = useRef(false)
   const n = offers.length
+  const i = Math.min(rawI, Math.max(0, n - 1)) // partner promotions can be stopped while the carousel is open
 
   useEffect(() => {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -114,9 +115,9 @@ export function OfferScreen({
   onInterest,
 }: {
   nav: Nav
-  id: OfferId
+  id: OfferKey
   interested: boolean
-  onInterest: (id: OfferId) => void
+  onInterest: (id: OfferKey) => void
 }) {
   const o = offerById(id)
   return (

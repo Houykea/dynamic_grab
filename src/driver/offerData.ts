@@ -1,7 +1,8 @@
-import type { OfferId } from './types'
+import type { OfferKey } from './types'
+import { livePromoOffers } from '../promoFeed'
 
 export type Offer = {
-  id: OfferId
+  id: OfferKey
   img: string
   alt: string
   title: string
@@ -61,4 +62,5 @@ export const OFFERS: Offer[] = [
   },
 ]
 
-export const offerById = (id: OfferId) => [...OFFERS, OWN_OFFER].find((o) => o.id === id)!
+// Partner promotions come from the portal; if one was stopped while open, fall back to the first offer
+export const offerById = (id: OfferKey) => [...OFFERS, OWN_OFFER, ...livePromoOffers()].find((o) => o.id === id) ?? OFFERS[0]

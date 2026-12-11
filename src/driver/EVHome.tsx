@@ -1,4 +1,4 @@
-import { BannerImg, T } from '../i18n'
+import { BannerImg, T, useT } from '../i18n'
 import type { LatLngTuple } from 'leaflet'
 import type { Nav } from './types'
 import { riel } from './types'
@@ -6,7 +6,7 @@ import type { Layers, Station } from './stations'
 import { nearest } from './stations'
 import type { ChargeState } from './chargeData'
 import { GRAB_PRICE, UC_PRICE, rate, totalSaved } from './chargeData'
-import { EV_EXTRA_PER_TRIP, YESTERDAY_KEPT } from './ev'
+import { DAILY_GOAL, DAILY_REWARD, EV_EXTRA_PER_TRIP, YESTERDAY_KEPT } from './ev'
 import { Icon } from './shell'
 
 export type StationPhase = 'view' | 'going' | 'here'
@@ -194,18 +194,40 @@ export function StationPanel({
   )
 }
 
+/* ---------- Daily reward: one completed trip = one customer ---------- */
+export function DailyReward({ trips, onClick }: { trips: number; onClick?: () => void }) {
+  const { t } = useT()
+  const done = Math.min(trips, DAILY_GOAL)
+  const hit = done === DAILY_GOAL
+  const vars = { goal: DAILY_GOAL, amt: riel(DAILY_REWARD), left: DAILY_GOAL - done }
+  return (
+    <button className="d-card d-daily" onClick={onClick}>
+      <span className="d-daily-h">
+        <b>{t(hit ? 'You got {amt} today!' : 'Daily reward: {amt}', vars)}</b>
+        <span className="d-pill">
+          {done}/{DAILY_GOAL}
+        </span>
+      </span>
+      <progress value={done} max={DAILY_GOAL} aria-label={t('Customers served today')} />
+      <span className="d-muted">{t(hit ? 'You served {goal} customers today.' : 'Serve {left} more customers today to get it.', vars)}</span>
+    </button>
+  )
+}
+
 /* ---------- EV driver sheet content (replaces "Switch to EV" content) ---------- */
 export function EVSheet({
   nav,
   kept,
   trips,
+  todayTrips,
   charge,
   driverPos,
   onPick,
 }: {
   nav: Nav
   kept: number
-  trips: number
+  trips: number // EV trips, for fuel savings
+  todayTrips: number // all customers served today
   charge: ChargeState
   driverPos: LatLngTuple
   onPick: (s: Station) => void
@@ -279,6 +301,7 @@ export function EVSheet({
 
       <section className="d-sec">
         <div className="d-sec-h static"><T>News</T></div>
+        <DailyReward trips={todayTrips} onClick={() => nav.reset('incentives')} />
         <button className="d-card d-news ev" onClick={() => nav.reset('incentives')}>
           <span className="d-news-ico">
             <Icon name="diamond" />

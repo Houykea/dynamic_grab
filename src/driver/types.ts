@@ -26,12 +26,15 @@ export type Route =
   | 'invite'
 
 export type OfferId = 'trade' | 'rent' | 'loan' | 'charge' | 'own'
+/** A partner promotion rolled out from the partner portal (see src/promoFeed.ts). */
+export type PromoId = `promo:${string}`
+export type OfferKey = OfferId | PromoId
 
 export type Nav = {
   push: (r: Route) => void
   pop: () => void
   reset: (r: Route) => void
-  offer: (id: OfferId) => void
+  offer: (id: OfferKey) => void
 }
 
 export type Wallets = { credit: number; cash: number }

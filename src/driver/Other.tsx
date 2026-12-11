@@ -3,7 +3,7 @@ import { useState } from 'react'
 import type { Nav } from './types'
 import type { Vehicle } from './vehicle'
 import { DateStrip, HelpAi, Icon, ListRow, Segmented, TopBar } from './shell'
-import type { Mode } from './types'
+import type { Mode, OfferId } from './types'
 import { riel } from './types'
 import type { ChargeState } from './chargeData'
 import { GRAB_PRICE, UC_PHONE_MASKED, UC_PRICE, rate } from './chargeData'
@@ -251,6 +251,14 @@ export function Bookings({ nav }: { nav: Nav }) {
 }
 
 /* ---------- Account ---------- */
+export type Plan = Exclude<OfferId, 'charge'>
+const PLANS: Record<Plan, [name: string, detail: string]> = {
+  rent: ['Renting', 'From $5 a day, no deposit'],
+  trade: ['Trade-in', '$5.26 a day from your earnings'],
+  own: ['Trade-in', '$5.26 a day from your earnings'],
+  loan: ['EV Smart Loan', '5–10% interest a year'],
+}
+
 export function Account({
   nav,
   vehicle,
@@ -258,6 +266,7 @@ export function Account({
   onMode,
   charge,
   onUnlink,
+  plan = 'rent',
 }: {
   nav: Nav
   vehicle: Vehicle
@@ -265,6 +274,7 @@ export function Account({
   onMode?: (m: Mode) => void
   charge?: ChargeState
   onUnlink?: () => void
+  plan?: Plan
 }) {
   const [unlink, setUnlink] = useState(false)
   const ev = mode === 'ev'
@@ -300,46 +310,60 @@ export function Account({
             <Icon name="chevron" size={18} />
           </span>
         </button>
-        <div className="d-card d-perf">
-          <span className="d-perf-h">
-            <T>{vehicle.kind}</T> · <T>{vehicle.plate}</T>
-            {vehicle.status === 'review' && <span className="d-pill"><T>In review</T></span>}
-            {ev && <span className="d-pill"><T>⚡ EV</T></span>}
-          </span>
-          <div>
-            <span>
-              <b>✓ 100%</b>
-              <small><T>Acceptance</T></small>
-            </span>
-            <span>
-              <b>○ 100%</b>
-              <small><T>Completion</T></small>
-            </span>
-            <span>
-              <b>✕ 0.0%</b>
-              <small><T>Cancellation</T></small>
+        {ev ? (
+          <div className="d-card d-plan">
+            <span className="d-muted"><T>Your plan now</T></span>
+            <b><T>{PLANS[plan][0]}</T></b>
+            <span><T>{PLANS[plan][1]}</T></span>
+            <span className="d-muted">
+              <T>{vehicle.kind}</T> · <T>{vehicle.plate}</T>
             </span>
           </div>
-        </div>
-
-        <h3 className="d-h3"><T>My tools</T></h3>
-        <div className="d-tools">
-          {tools.map(([i, l, f]) => (
-            <button key={l} onClick={f}>
-              <span className="d-tool-ico">
-                <Icon name={i} size={20} />
-                {l === 'Messages' && <i className="d-dot" />}
-              </span>
-              <T>{l}</T>
-            </button>
-          ))}
-          <button onClick={() => setSheet(true)}>
-            <span className="d-tool-ico">
-              <Icon name="dots" size={20} />
+        ) : (
+          <div className="d-card d-perf">
+            <span className="d-perf-h">
+              <T>{vehicle.kind}</T> · <T>{vehicle.plate}</T>
+              {vehicle.status === 'review' && <span className="d-pill"><T>In review</T></span>}
             </span>
-            <T>See all</T>
-          </button>
-        </div>
+            <div>
+              <span>
+                <b>✓ 100%</b>
+                <small><T>Acceptance</T></small>
+              </span>
+              <span>
+                <b>○ 100%</b>
+                <small><T>Completion</T></small>
+              </span>
+              <span>
+                <b>✕ 0.0%</b>
+                <small><T>Cancellation</T></small>
+              </span>
+            </div>
+          </div>
+        )}
+
+        {!ev && (
+        <>
+          <h3 className="d-h3"><T>My tools</T></h3>
+          <div className="d-tools">
+            {tools.map(([i, l, f]) => (
+              <button key={l} onClick={f}>
+                <span className="d-tool-ico">
+                  <Icon name={i} size={20} />
+                  {l === 'Messages' && <i className="d-dot" />}
+                </span>
+                <T>{l}</T>
+              </button>
+            ))}
+            <button onClick={() => setSheet(true)}>
+              <span className="d-tool-ico">
+                <Icon name="dots" size={20} />
+              </span>
+              <T>See all</T>
+            </button>
+          </div>
+        </>
+        )}
 
         <h3 className="d-h3"><T>Learn with us</T></h3>
         <div className="d-card d-learn">
@@ -374,7 +398,7 @@ export function Account({
                 </span>
                 <span className="d-row-txt">
                   <span className="d-row-title"><T>UnifyCharge</T></span>
-                  <span className="d-row-sub"><T>{charge.linked ? 'Linked · ' + UC_PHONE_MASKED : 'Not linked'}</T></span>
+                  <span className="d-row-sub"><T>{charge.linked ? 'Linked · ' + UC_PHONE_MASKED : 'Link now to charge with a discount'}</T></span>
                 </span>
                 {charge.linked ? (
                   <button className="d-mini" onClick={() => setUnlink(true)}>
