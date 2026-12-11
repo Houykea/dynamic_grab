@@ -18,6 +18,21 @@ type Ctx = {
 
 const PortalCtx = createContext<Ctx | null>(null)
 
+const API = '/api/db'
+
+/** Both sides changed the data: keep this page's changes, plus the newest copy of each driver and every charging session. */
+function merge(mine: DB, theirs: DB): DB {
+  const next = structuredClone(mine)
+  for (const d of theirs.drivers) {
+    const i = next.drivers.findIndex((x) => x.id === d.id)
+    if (i < 0) next.drivers.unshift(d)
+    else if (d.updatedAt > next.drivers[i].updatedAt) next.drivers[i] = d
+  }
+  const have = new Set(next.sessions.map((s) => s.id))
+  next.sessions.push(...theirs.sessions.filter((s) => !have.has(s.id)))
+  return next
+}
+
 function load(): DB {
   try {
     const raw = localStorage.getItem(DB_KEY)
@@ -40,6 +55,57 @@ export function PortalProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     localStorage.setItem(DB_KEY, JSON.stringify(db))
   }, [db])
+
+  // Shared with the phone app through this website's server (vite.config.ts)
+  const rev = useRef(0)
+  const synced = useRef<DB | null>(null) // the copy the server has
+  const busy = useRef(false)
+  const [started, setStarted] = useState(false)
+  const [kick, setKick] = useState(0) // push again once the last push is back
+  useEffect(() => {
+    const adopt = (server: { rev: number; db: DB }) => {
+      rev.current = server.rev
+      synced.current = server.db
+      setDb(server.db)
+    }
+    const pull = async () => {
+      if (busy.current) return
+      try {
+        const server = await (await fetch(API)).json()
+        if (server.db?.version === DB_VERSION && server.rev !== rev.current) adopt(server)
+      } catch {
+        /* server not reachable: keep working on this copy */
+      }
+      setStarted(true)
+    }
+    pull()
+    const timer = setInterval(pull, 2000)
+    return () => clearInterval(timer)
+  }, [])
+  useEffect(() => {
+    if (!started || busy.current || db === synced.current) return
+    busy.current = true
+    fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ baseRev: rev.current, db }) })
+      .then(async (r) => {
+        const answer = await r.json()
+        if (r.status === 409) {
+          // The phone app changed something meanwhile: keep both
+          rev.current = answer.rev
+          synced.current = answer.db
+          setDb(merge(db, answer.db))
+        } else if (r.ok) {
+          rev.current = answer.rev
+          synced.current = db
+        }
+      })
+      .then(
+        () => {
+          busy.current = false
+          setKick((k) => k + 1)
+        },
+        () => (busy.current = false), // server not reachable: try again with the next change
+      )
+  }, [db, started, kick])
 
   // The driver app (another tab) counts promotion leads in the same storage: pick them up live
   useEffect(() => {

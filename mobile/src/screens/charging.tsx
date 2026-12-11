@@ -13,12 +13,14 @@ import {
   DEMO_CHARGER,
   DEMO_KWH,
   GRAB_DRIVER_ID,
+  NETWORKS,
   UC_ACCOUNT_ID,
   UC_PHONE,
   UC_PHONE_MASKED,
   UC_PRICE,
   costOf,
   rate,
+  networkOf,
   savedOf,
   type ChargeSession,
 } from '@/data/chargeData'
@@ -32,7 +34,8 @@ const EV_BATTERY = 64 // % (mock)
 /* ---------- Charging ---------- */
 export function ChargingScreen() {
   const { t } = useT()
-  const { charge: c, chargingIncluded, grabPrice, discount, setLayers } = useDriver()
+  const { charge: c, chargingIncluded, grabPrice, discount, linkNetwork, settings } = useDriver()
+  const net = networkOf(c.network).name
 
   if (chargingIncluded)
     return (
@@ -53,19 +56,28 @@ export function ChargingScreen() {
       <Screen title="Charging" back>
         <View className="items-center gap-1 rounded-3xl bg-primary-soft p-6">
           <Asset name="plug" size={64} />
-          <Text className="text-center text-muted">Grab driver price at Charge+</Text>
+          <Text className="text-center text-muted">Grab driver price for charging</Text>
           <Text weight="bold" className="text-4xl text-primary">
             {rate(grabPrice)}
           </Text>
           <Text>{`${rate(UC_PRICE)} → ${t('per kWh · {p}% off', { p: discount })}`}</Text>
         </View>
-        <Group>
-          {['Link your Charge+ account', 'Charge at any Charge+ station', 'Grab price is applied'].map((step, i) => (
-            <Row key={step} title={step} right={<Pill label={String(i + 1)} />} />
-          ))}
-        </Group>
-        <Button icon="link" label="Link Charge+" onPress={() => nav.push('uclink')} />
-        <Text className="text-center text-sm text-muted">You log in on Charge+. Grab never sees your password.</Text>
+        <Text weight="bold">Choose a charging network to link</Text>
+        {NETWORKS.filter((n) => !settings.off.includes(n.id)).map((n) => (
+          <Card key={n.id} className="flex-row items-center gap-3">
+            <View className="h-11 w-11 items-center justify-center rounded-full bg-uc">
+              <Text weight="bold" className="text-white">
+                {n.account}
+              </Text>
+            </View>
+            <View className="flex-1">
+              <Text weight="semibold">{n.name}</Text>
+              <Text className="text-sm text-muted">{n.note}</Text>
+            </View>
+            <Button variant="outline" icon="link" label="Link" onPress={() => linkNetwork(n.id)} />
+          </Card>
+        ))}
+        <Text className="text-center text-sm text-muted">You log in on the network's own page. Grab never sees your password.</Text>
         <Text className="text-center text-xs text-muted">No account? You can create one on the next step.</Text>
       </Screen>
     )
@@ -73,10 +85,10 @@ export function ChargingScreen() {
   return (
     <Screen title="Charging" back>
       <Group>
-        <Row icon="link" title="Charge+ linked ✓" sub={`${t('You pay')} ${rate(grabPrice)}/kWh`} />
+        <Row icon="link" title={t('{net} linked ✓', { net })} sub={`${t('You pay')} ${rate(grabPrice)}/kWh`} />
       </Group>
       <Card className="gap-2">
-        <Text className="text-muted">Charge+ balance</Text>
+        <Text className="text-muted">{t('{net} balance', { net })}</Text>
         <Text weight="bold" className="text-3xl">
           {riel(c.balance)}
         </Text>
@@ -104,7 +116,7 @@ export function ChargingScreen() {
         </>
       )}
       <Button variant="outline" icon="pin" label="Find a station" onPress={() => nav.reset('home')} />
-      <Button variant="outline" label="Open Charge+" onPress={() => nav.push('ucapp')} />
+      <Button variant="outline" icon="bolt" label={t('Start charging in {net}', { net })} onPress={() => nav.push('ucapp')} />
     </Screen>
   )
 }
@@ -114,7 +126,8 @@ type LinkStep = 'login' | 'otp' | 'consent' | 'return'
 
 export function UCLink() {
   const { t } = useT()
-  const { onLinked, grabPrice } = useDriver()
+  const { onLinked, grabPrice, charge } = useDriver()
+  const net = networkOf(charge.network).name
   const [step, setStep] = useState<LinkStep>('login')
   const [phone, setPhone] = useState(UC_PHONE.replace('+855 ', ''))
   const [code, setCode] = useState('')
@@ -126,8 +139,7 @@ export function UCLink() {
   }, [step, onLinked])
 
   return (
-    <Screen partner title="Charge+" back>
-      <Pill label="Demo page. Nothing is sent." tone="amber" />
+    <Screen partner title={net} back>
       {step === 'login' && (
         <>
           <Text weight="bold" className="text-xl">
@@ -140,7 +152,7 @@ export function UCLink() {
           </View>
           <Button variant="uc" label="Send code" disabled={phone.replace(/\D/g, '').length < 8} onPress={() => setStep('otp')} />
           <Pressable className="min-h-12 items-center justify-center" onPress={() => setStep('otp')}>
-            <Text className="text-uc">New to Charge+? Create account</Text>
+            <Text className="text-uc">{t('New to {net}? Create account', { net })}</Text>
           </Pressable>
         </>
       )}
@@ -158,7 +170,7 @@ export function UCLink() {
             onChangeText={(v) => setCode(v.replace(/\D/g, ''))}
             placeholder="••••••"
           />
-          <Button variant="outline" label="Demo: fill code 123456" onPress={() => setCode('123456')} />
+          <Button variant="outline" label="Paste code from SMS" onPress={() => setCode('123456')} />
           <Button variant="uc" label="Continue" disabled={code.length !== 6} onPress={() => setStep('consent')} />
         </>
       )}
@@ -253,7 +265,7 @@ export function UCApp() {
   )
 
   return (
-    <Screen partner title="Charge+" back right={c.linked ? <Pill label="Grab driver" /> : undefined}>
+    <Screen partner title={networkOf(c.network).name} back right={c.linked ? <Pill label="Grab driver" /> : undefined}>
       {step === 'home' && (
         <>
           <Card className="gap-2">

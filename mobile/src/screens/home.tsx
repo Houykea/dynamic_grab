@@ -10,7 +10,7 @@ import { BatteryFund } from '@/components/battery-fund'
 import { DailyReward } from '@/components/daily-reward'
 import { Icon, type IconName } from '@/components/icon'
 import { LiveMap } from '@/components/map'
-import { BottomNav, LangToggle } from '@/components/screen'
+import { BottomNav } from '@/components/screen'
 import { Pill } from '@/components/ui/bits'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -28,7 +28,7 @@ import { riel } from '@/data/types'
 import { useT } from '@/lib/i18n'
 import { nav, openArticle, useDriver } from '@/lib/store'
 import { cn } from '@/lib/utils'
-import { GetHelp, useDemoCall } from './ev'
+import { GetHelp, useHotlineCall } from './ev'
 import { JobOffer, TripPanel, type Phase } from './trip'
 
 // A plain style, not the shadow-md class: that class adding itself when a driver switches to EV
@@ -103,7 +103,7 @@ function Section({ title, children, collapsible }: { title: string; children: Re
 function StationPanel({ station, dist, phase, onGo, onClose }: { station: Station; dist: number; phase: StationPhase; onGo: () => void; onClose: () => void }) {
   const { t } = useT()
   const { charge, chargingIncluded, grabPrice } = useDriver()
-  const call = useDemoCall()
+  const call = useHotlineCall()
   const isCharge = station.kind === 'charge'
 
   if (phase === 'going')
@@ -376,7 +376,6 @@ function HomeView() {
         <View pointerEvents="box-none" className="absolute left-3 right-3 gap-2" style={{ top: top + 8 }}>
           <View pointerEvents="box-none" className="flex-row items-center justify-between gap-2">
             <Chip icon="power" label={online ? "You're online" : "You're offline"} on={online} onPress={() => setOnline(!online)} />
-            <LangToggle />
           </View>
           {!canBook && !onTrip && <Button variant="danger" label={t('Top up {amt} to get bookings', { amt: riel(MIN_WALLET - wallets.credit) })} onPress={() => nav.push('credit')} />}
           {ev ? (

@@ -2,6 +2,10 @@ import type { OfferId } from './types'
 
 export type Offer = {
   id: OfferId
+  /** One line under the title on the offer page */
+  intro?: string
+  /** How it works, in three steps */
+  steps?: string[]
   img: string
   alt: string
   title: string
@@ -10,44 +14,28 @@ export type Offer = {
   done: string
 }
 
-// Order follows the petrol driver's objections: vehicle cost → risk → financing → running cost.
-// Second path on the "Try out EV" page (not in the Home carousel)
-export const OWN_OFFER: Offer = {
-  id: 'own',
-  img: '/banners/own_as_you_drive.png',
-  alt: 'Trade-in with Grab: own as you drive, from 2 dollars a day, yours in 4 years',
-  title: 'Own as you drive',
-  points: ['Trade in your LPG tuk-tuk, $0 down', 'From $2 a day from your earnings', 'The EV is yours after 4 years'],
-  cta: 'Start owning',
-  done: "Thanks! We'll call you within 2 days to value your tuk-tuk.",
-}
-
+// Order follows the petrol driver's objections: vehicle cost → financing → running cost.
 export const OFFERS: Offer[] = [
-  {
-    id: 'trade',
-    img: '/banners/trade_in.png',
-    alt: 'Trade-in with Grab: swap your LPG tuk-tuk for an EV, $0 down',
-    title: 'Trade in your LPG tuk-tuk',
-    points: ['Your old tuk-tuk covers the deposit', '$0 down on a new EV', 'Free vehicle check at a Grab hub'],
-    cta: 'Value my tuk-tuk',
-    done: "Thanks! We'll call you within 2 days to book a free check.",
-  },
   {
     id: 'rent',
     img: '/banners/pay_as_you_go.png',
-    alt: 'Pay-as-you-go: rent an EV from $5 a day',
-    title: 'Rent an EV, pay as you go',
-    points: ['From $5 a day, no deposit', 'No loan, stop anytime', 'Charging and service included'],
-    cta: 'Start renting',
+    alt: 'Rent an EV from a Grab rental partner',
+    title: 'Rent an EV',
+    intro: 'Rent from an EV company Grab works with. No loan, no big payment to start.',
+    points: ['Start driving electric without buying', 'Your Grab trips help you qualify', 'Charge at the Grab price at Charge+', 'Daily EV rewards from Grab'],
+    steps: ['Make your Grab income report in the app', 'Send it to a rental partner you choose', 'Pick up your EV and start driving'],
+    cta: 'See rental partners',
     done: "You're on the list. We'll message you when an EV is ready to pick up.",
   },
   {
     id: 'loan',
     img: '/banners/smart_loan.png',
-    alt: 'EV Smart Loan with Grab bank partners, 5 to 10 percent a year',
-    title: 'EV Smart Loan',
-    points: ['5–10% interest a year', 'Pay daily from your earnings', 'With Grab bank partners'],
-    cta: 'Check my rate',
+    alt: 'Own your EV with a loan from a Grab lending partner',
+    title: 'EV loan',
+    intro: 'Buy your own EV with a loan from a bank or microfinance Grab works with.',
+    points: ['The EV is yours', 'Your Grab trips count as proof of income', 'Charge at the Grab price at Charge+', 'Grab benefits stay after it is paid off'],
+    steps: ['Make your Grab income report in the app', 'Send it to a lender you choose', 'The lender decides, then you pick up your EV'],
+    cta: 'See lenders',
     done: 'Request sent. A bank partner will share your rate in the Inbox.',
   },
   {
@@ -61,4 +49,4 @@ export const OFFERS: Offer[] = [
   },
 ]
 
-export const offerById = (id: OfferId) => [...OFFERS, OWN_OFFER].find((o) => o.id === id)!
+export const offerById = (id: OfferId) => OFFERS.find((o) => o.id === id)!

@@ -24,7 +24,6 @@ export function BatteryFund() {
       </Text>
       <Text>{t('Grab adds {amt} for every trip you finish.', { amt: riel(FUND_PER_TRIP) })}</Text>
       <Text className="text-sm text-muted">Use it for your next battery or major service at a Grab hub.</Text>
-      <Text className="text-xs text-muted">Sample amounts</Text>
     </Card>
   )
 }

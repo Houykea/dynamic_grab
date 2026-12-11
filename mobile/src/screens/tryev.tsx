@@ -11,9 +11,10 @@ import { Card } from '@/components/ui/card'
 import { Group, Row } from '@/components/ui/row'
 import { Text } from '@/components/ui/text'
 import { Asset } from '@/components/asset'
-import { EV_DAILY_USD } from '@/data/ev'
 import { offerById } from '@/data/offerData'
-import { PLANS } from '@/data/plans'
+import { PARTNERS, livePartners } from '@/data/partners'
+import { PLANS, type Way } from '@/data/plans'
+import { Badge } from './apply'
 import { keptEV, keptLPG } from '@/data/rides'
 import { riel, type OfferId } from '@/data/types'
 import { EV_MODELS, type Vehicle } from '@/data/vehicle'
@@ -24,17 +25,18 @@ import { cn } from '@/lib/utils'
 /* ---------- Offer detail: captures interest ---------- */
 export function OfferScreen() {
   const { id } = useLocalSearchParams<{ id: OfferId }>()
-  const { interest, addInterest, journey, ev, setLayers, discount } = useDriver()
+  const { interest, addInterest, ev, setLayers, discount } = useDriver()
   const { t } = useT()
-  const o = offerById(id ?? 'trade')
-  // Trade-in and "own as you drive" are the same application; charging has none
-  const way = o.id === 'charge' ? null : o.id === 'trade' ? 'own' : o.id
+  const o = offerById(id ?? 'rent')
+  // Rent and loan open their list of partners; charging has none
+  const way = o.id === 'charge' ? null : o.id
+  if (way) return <PartnerOffer way={way} />
   return (
     <Screen title={o.title} back>
       <BannerImg src={o.img} alt={o.alt} />
       <Bullets items={o.id === 'charge' ? [t('{p}% off at partner stations', { p: discount }), ...o.points.slice(1)] : o.points} />
       {way ? (
-        <Button label={journey?.way === way ? 'View my plan' : o.cta} onPress={() => nav.apply(way)} />
+        <Button label={o.cta} onPress={() => nav.apply(way)} />
       ) : o.id === 'charge' && ev ? (
         <Button
           icon="pin"
@@ -52,6 +54,60 @@ export function OfferScreen() {
       ) : (
         <Button label={o.cta} onPress={() => addInterest(o.id)} />
       )}
+    </Screen>
+  )
+}
+
+/** Rent or loan: what the driver gets and which partners offer it. Grab connects; the partner sets the terms. */
+function PartnerOffer({ way }: { way: Way }) {
+  const o = offerById(way)
+  const { settings } = useDriver()
+  return (
+    <Screen title={o.title} back footer={<Button label={o.cta} onPress={() => nav.apply(way)} />}>
+      <View className="items-center gap-3 rounded-3xl bg-primary p-6">
+        <Asset name={way === 'rent' ? 'tuktuk' : 'money'} size={84} />
+        <Text weight="bold" className="text-center text-2xl text-white">
+          {o.title}
+        </Text>
+        <Text className="text-center text-white">{o.intro!}</Text>
+      </View>
+      <Card className="gap-3">
+        <Text weight="bold" className="text-lg">
+          What you get
+        </Text>
+        <Bullets items={o.points} />
+      </Card>
+      <Card className="gap-3">
+        <Text weight="bold" className="text-lg">
+          {way === 'rent' ? 'Rental partners' : 'Lending partners'}
+        </Text>
+        {livePartners(PARTNERS[way], settings).map((p) => (
+          <Pressable key={p.id} accessibilityRole="button" onPress={() => nav.partner(p.id)} className="flex-row items-center gap-3 active:opacity-80">
+            <Badge p={p} size={40} />
+            <View className="flex-1">
+              <Text weight="semibold">{p.name}</Text>
+              <Text className="text-sm text-muted">{p.kind}</Text>
+            </View>
+            <Text className="text-muted">›</Text>
+          </Pressable>
+        ))}
+        <Text className="text-sm text-muted">Each partner sets its own price and terms. You agree them with the partner directly.</Text>
+      </Card>
+      <Card className="gap-3">
+        <Text weight="bold" className="text-lg">
+          How it works
+        </Text>
+        {o.steps!.map((s, i) => (
+          <View key={s} className="flex-row items-center gap-3">
+            <View className="h-8 w-8 items-center justify-center rounded-full bg-primary-soft">
+              <Text weight="bold" className="text-primary">
+                {String(i + 1)}
+              </Text>
+            </View>
+            <Text className="flex-1">{s}</Text>
+          </View>
+        ))}
+      </Card>
     </Screen>
   )
 }
@@ -82,7 +138,7 @@ export function Paycheck() {
           <>
             <Bar label="LPG" value={lpg} max={evKept} />
             <Bar label="EV" value={evKept} max={evKept} ev />
-            <Text className="text-muted">{`${t('EV from $')}${EV_DAILY_USD.toFixed(2)}${t('/day · $0 down')}`}</Text>
+            <Text className="text-muted">Rent an EV or get a loan from a partner</Text>
             <Button variant="soft" icon="bolt" label="Try out EV" onPress={() => nav.push('tryev')} />
           </>
         )}
@@ -93,29 +149,25 @@ export function Paycheck() {
 
 /* ---------- Try out EV ---------- */
 const WAYS: { id: OfferId; title: string; price: string; unit: string; sub: string; tag?: string }[] = [
-  { id: 'rent', title: 'Rent an EV', price: '$5', unit: '/day', sub: 'No deposit · stop anytime', tag: 'Best to start' },
-  { id: 'own', title: 'Own as you drive', price: 'from $2', unit: '/day', sub: 'Trade in your tuk-tuk · $0 down' },
-  { id: 'loan', title: 'EV Smart Loan', price: '5–10%', unit: '/yr', sub: 'Buy your own EV · Grab bank partners' },
+  { id: 'rent', title: 'Rent an EV', price: 'Rent', unit: 'no loan', sub: 'From an EV or rental company', tag: 'Best to start' },
+  { id: 'loan', title: 'EV loan', price: 'Buy', unit: 'your own', sub: 'From a bank or microfinance' },
 ]
 
 function Options() {
-  const { tuktukPaidOff } = useDriver()
   return (
     <>
       <Card className="gap-2 bg-primary-soft">
-        <Text weight="bold">{"You're pre-qualified"}</Text>
-        <Text className="text-sm text-muted">Checked from your Grab profile</Text>
+        <Text weight="bold">Your Grab record helps you qualify</Text>
+        <Text className="text-sm text-muted">Get an income report to show the partner</Text>
         <Bullets items={['2+ years driving with Grab', 'Rating 5.0 · 100% completion']} />
-        <Text className="text-reward">{tuktukPaidOff ? 'Tuk-tuk fully paid off' : 'Tuk-tuk loan: 18 months left'}</Text>
       </Card>
       <Text weight="bold">Pick how you start</Text>
       {WAYS.map((w) => (
-        <Pressable key={w.id} onPress={() => nav.offer(w.id)} className="flex-row items-center gap-3 rounded-2xl border border-line p-4 active:opacity-80">
+        <Pressable key={w.id} onPress={() => nav.apply(w.id as 'rent' | 'loan')} className="flex-row items-center gap-3 rounded-2xl border border-line p-4 active:opacity-80">
           <View className="flex-1 gap-1">
             <Text weight="semibold">{w.title}</Text>
             {w.tag && <Pill label={w.tag} />}
             <Text className="text-sm text-muted">{w.sub}</Text>
-            {w.id === 'own' && !tuktukPaidOff && <Text className="text-sm text-reward">Needs a fully paid tuk-tuk</Text>}
           </View>
           <View className="items-end">
             <Text weight="bold" className="text-lg text-primary">
@@ -125,7 +177,7 @@ function Options() {
           </View>
         </Pressable>
       ))}
-      <Text className="text-center text-xs text-muted">Final approval by Grab and the bank partner.</Text>
+      <Text className="text-center text-xs text-muted">You contact the partner directly. Grab gives you an income report to show them.</Text>
     </>
   )
 }
@@ -184,7 +236,7 @@ function Register({ vehicle, onSubmit }: { vehicle: Vehicle; onSubmit: (v: Vehic
         <Button variant="outline" className="flex-1" label="Take photo" onPress={() => pick(true)} />
         <Button variant="outline" className="flex-1" label="Choose photo" onPress={() => pick(false)} />
       </View>
-      <Text className="text-xs text-muted">The photo stays on your phone in this prototype.</Text>
+      <Text className="text-xs text-muted">Grab uses this photo only to check your vehicle.</Text>
       <Button label="Submit my EV" disabled={!ok} onPress={() => onSubmit({ kind, model, plate: plate.trim(), status: 'review' })} />
     </>
   )
@@ -192,7 +244,7 @@ function Register({ vehicle, onSubmit }: { vehicle: Vehicle; onSubmit: (v: Vehic
 
 export function TryEV() {
   const { t } = useT()
-  const { vehicle, setVehicle, tryStep: step, setTryStep: setStep, saveLead, approveEV, journey, discount } = useDriver()
+  const { vehicle, setVehicle, tryStep: step, setTryStep: setStep, saveLead, approveEV, journey, discount, tools } = useDriver()
 
   // Interest is recorded on entry, even if the driver stops here
   useEffect(() => {
@@ -249,7 +301,7 @@ export function TryEV() {
             <Bullets items={[t('{p}% off at partner charging stations', { p: discount }), 'EV badge shown to passengers', 'EV-only incentives']} />
           </Card>
           <Button label="Back to Home" onPress={() => nav.reset('home')} />
-          <Button variant="outline" label="Demo · approve my EV now" onPress={approveEV} />
+          {tools && <Button variant="outline" label="Approve my EV now" onPress={approveEV} />}
         </>
       )}
     </Screen>

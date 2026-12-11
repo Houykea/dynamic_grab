@@ -35,7 +35,8 @@ export function Segmented({ items, value, onChange }: { items: string[]; value: 
           onPress={() => onChange(i)}
           className={cn('min-h-11 flex-1 items-center justify-center rounded-xl px-2', value === i && 'bg-primary')}
         >
-          <Text weight="semibold" className={cn('text-center text-sm', value === i ? 'text-white' : 'text-muted')}>
+          {/* key: a fresh label when it switches, so the web build does not keep the old white text */}
+          <Text key={String(value === i)} weight="semibold" className={cn('text-center text-sm', value === i ? 'text-white' : 'text-muted')}>
             {i}
           </Text>
         </Pressable>

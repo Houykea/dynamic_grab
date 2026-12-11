@@ -11,8 +11,8 @@ import { Card } from '@/components/ui/card'
 import { Group, Row } from '@/components/ui/row'
 import { Text } from '@/components/ui/text'
 import { Asset, type AssetName } from '@/components/asset'
-import { rate } from '@/data/chargeData'
-import { DAILY_GOAL, DAILY_REWARD, EV_EXTRA_PER_TRIP } from '@/data/ev'
+import { networkOf, rate } from '@/data/chargeData'
+import { EV_EXTRA_PER_TRIP } from '@/data/ev'
 import { MIN_WALLET } from '@/data/plans'
 import { offerById } from '@/data/offerData'
 import { nowTime } from '@/data/rides'
@@ -38,7 +38,7 @@ function Stat({ art, label, value, to }: { art: AssetName; label: string; value:
 }
 
 export function Earnings() {
-  const { ev, kept, trips } = useDriver()
+  const { ev, kept, trips, settings } = useDriver()
   const { t } = useT()
   const [updated, setUpdated] = useState('')
   return (
@@ -56,10 +56,10 @@ export function Earnings() {
       {updated ? <Text className="text-center text-sm text-primary">{`✓ ${t('Updated')} ${updated}`}</Text> : null}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12 }} style={{ flexGrow: 0 }}>
         <Stat art="money" label="Today's earnings" value={riel(kept)} to="history" />
-        <Stat art="gift" label="Incentive earnings" value={riel(ev && trips.length >= DAILY_GOAL ? DAILY_REWARD : 0)} to="incentives" />
+        <Stat art="gift" label="Incentive earnings" value={riel(ev && trips.length >= settings.dailyGoal ? settings.dailyReward : 0)} to="incentives" />
       </ScrollView>
       <Group>
-        <Row title="Completed jobs" sub={`${trips.length} jobs`} onPress={() => nav.push('history')} />
+        <Row title="Completed jobs" sub={t('{n} jobs', { n: trips.length })} onPress={() => nav.push('history')} />
       </Group>
       {!ev && (
         <>
@@ -226,7 +226,7 @@ export function Wallet() {
           <Group>
             <Row
               icon="bolt"
-              title="Charge+"
+              title={charge.linked ? networkOf(charge.network).name : 'Charging'}
               sub={charge.linked ? `${riel(charge.balance)} · Grab price ${rate(grabPrice)}/kWh` : `Link to pay ${rate(grabPrice)}/kWh`}
               right={charge.linked ? undefined : <Pill label={`-${discount}%`} />}
               onPress={() => nav.push('charging')}
@@ -307,11 +307,11 @@ export function Transfer({ mode }: { mode: 'cashout' | 'topup' | 'charge' }) {
   const n = Number(amt.replace(/[^0-9]/g, ''))
   const to = {
     cashout: { name: 'Bank account', sub: '****6608', icon: 'bank' as const },
-    charge: { name: 'Charge+', sub: riel(charge.balance), icon: 'bolt' as const },
+    charge: { name: networkOf(charge.network).name, sub: riel(charge.balance), icon: 'bolt' as const },
     topup: { name: 'Credit Wallet', sub: riel(wallets.credit), icon: 'wallet' as const },
   }[mode]
-  const title = { cashout: 'Cash out', topup: 'Top up', charge: 'Add to Charge+' }[mode]
-  const doneMsg = { cashout: 'Cash out requested', topup: 'Top up successful', charge: 'Added to Charge+' }[mode]
+  const title = { cashout: 'Cash out', topup: 'Top up', charge: t('Add to {net}', { net: networkOf(charge.network).name }) }[mode]
+  const doneMsg = { cashout: 'Cash out requested', topup: 'Top up successful', charge: t('Added to {net}', { net: networkOf(charge.network).name }) }[mode]
   const side = (label: string, icon: IconName, name: string, sub: string) => (
     <View className="flex-1 items-center gap-1">
       <Text className="text-xs text-muted">{label}</Text>

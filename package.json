@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "hub": "vite --config ev-hub-demo/vite.config.js",
+    "hub:build": "vite build --config ev-hub-demo/vite.config.js"
   },
   "dependencies": {
     "leaflet": "^1.9.4",

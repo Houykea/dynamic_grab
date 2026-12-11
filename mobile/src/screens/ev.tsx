@@ -1,6 +1,6 @@
 import * as Location from 'expo-location'
 import { useState } from 'react'
-import { Alert, Platform, Pressable, Share, View } from 'react-native'
+import { Alert, Linking, Platform, Pressable, Share, View } from 'react-native'
 import { Icon, type IconName } from '@/components/icon'
 import { Screen } from '@/components/screen'
 import { Bullets, Pill, Progress } from '@/components/ui/bits'
@@ -15,14 +15,9 @@ import { useT } from '@/lib/i18n'
 import { nav, useDriver } from '@/lib/store'
 import { cn } from '@/lib/utils'
 
-/** The numbers in this demo are samples, so no call is placed. */
-export function useDemoCall() {
-  const { t } = useT()
-  return () => {
-    const msg = t('This is a prototype. No call is made.')
-    if (Platform.OS === 'web') window.alert(msg)
-    else Alert.alert(msg)
-  }
+/** Calls the 24/7 EV hotline. */
+export function useHotlineCall() {
+  return () => Linking.openURL(`tel:${HOTLINE.replace(/\s/g, '')}`)
 }
 
 /* ---------- Welcome: shown once when the EV is approved ---------- */
@@ -82,7 +77,7 @@ function HelpButton({ icon, title, sub, onPress, done, primary }: { icon: AssetN
 
 /** overTrip: shown on top of an active trip, so it must not navigate away. */
 export function GetHelp({ overTrip = false, onClose }: { overTrip?: boolean; onClose?: () => void }) {
-  const call = useDemoCall()
+  const call = useHotlineCall()
   const [sent, setSent] = useState(false)
   const [tow, setTow] = useState(false)
   const { t } = useT()
@@ -139,7 +134,6 @@ export function GetHelp({ overTrip = false, onClose }: { overTrip?: boolean; onC
           <Row icon="shield" title="My warranty" sub="What's covered · partner centres" onPress={() => nav.push('warranty')} />
         </Group>
       )}
-      <Text className="text-center text-xs text-muted">Sample numbers for the prototype.</Text>
     </Screen>
   )
 }
@@ -148,7 +142,7 @@ export function GetHelp({ overTrip = false, onClose }: { overTrip?: boolean; onC
 export function Warranty() {
   const { t } = useT()
   const { vehicle } = useDriver()
-  const call = useDemoCall()
+  const call = useHotlineCall()
   return (
     <Screen title="My warranty" back>
       <Group>
@@ -180,7 +174,7 @@ export function Warranty() {
         ))}
       </Group>
       <Button label="Get help now" onPress={() => nav.push('help')} />
-      <Text className="text-center text-xs text-muted">{"Warranty by Grab's EV partner. Sample terms."}</Text>
+      <Text className="text-center text-xs text-muted">{"Warranty by Grab's EV partner."}</Text>
     </Screen>
   )
 }

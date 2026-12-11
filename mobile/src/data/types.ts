@@ -35,14 +35,15 @@ export type Route =
   | 'chat'
   | 'topupother'
 
-export type OfferId = 'trade' | 'rent' | 'loan' | 'charge' | 'own'
+export type OfferId = 'rent' | 'loan' | 'charge'
 
 export type Nav = {
   push: (r: Route) => void
   pop: () => void
   reset: (r: Route) => void
   offer: (id: OfferId) => void
-  apply: (id: 'rent' | 'own' | 'loan') => void
+  apply: (id: 'rent' | 'loan') => void
+  partner: (id: string) => void
 }
 
 export type Wallets = { credit: number; cash: number }

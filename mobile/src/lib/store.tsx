@@ -1,8 +1,10 @@
 import { router, type Href } from 'expo-router'
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
-import { MIN_WALLET, PLANS, dailyRiel, settle, totalDays, type Journey, type Plan } from '@/data/plans'
-import { GRAB_DISCOUNT, grabPriceAt, initialCharge, type ChargeSession, type ChargeState } from '@/data/chargeData'
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { MIN_WALLET, PLAN_MODELS, PLANS, dailyRiel, settle, totalDays, type Journey, type Plan, type Way } from '@/data/plans'
+import { grabPriceAt, initialCharge, networkOf, type ChargeSession, type ChargeState, type NetworkId } from '@/data/chargeData'
 import { FUND_PER_TRIP, FUND_SAVED } from '@/data/ev'
+import { DEFAULT_SETTINGS, EV_TYPES, INCOME_REPORT, type EvType } from '@/data/partners'
+import { addSession, readPortal, saveDriver, sendReport, type PortalView } from './portal'
 import { readShared, writeShared, type Repair } from './sync'
 import type { LatLngTuple } from '@/data/geo'
 import { DRIVER_START, RIDES, keptEV, keptLPG, nowTime, type DoneTrip, type Ride } from '@/data/rides'
@@ -12,6 +14,13 @@ import { CURRENT_VEHICLE, type Vehicle } from '@/data/vehicle'
 
 export type TryStep = 'own' | 'options' | 'register' | 'done'
 
+// EV models on the Grab website, as the app names them: [model, kind]
+const PICKED: Record<string, [string, string]> = {
+  'm-tuk': ['ONiON EV tuk-tuk', 'EV tuk-tuk'],
+  'm-moto': ['ONiON EV moto', 'EV motorbike'],
+  'm-dolphin': ['BYD Dolphin', 'EV car'],
+  'm-atto3': ['BYD Atto 3', 'EV car'],
+}
 const DEMO_EV: Vehicle = { kind: 'EV tuk-tuk', model: 'Bajaj RE E-TEC', plate: '2AB-1234', status: 'active' }
 
 const href = (r: Route) => (r === 'home' ? '/' : `/${r}`) as Href
@@ -28,6 +37,7 @@ export const nav: Nav = {
   },
   offer: (id) => router.push({ pathname: '/offer', params: { id } }),
   apply: (id) => router.push({ pathname: '/apply', params: { id } }),
+  partner: (id) => router.push({ pathname: '/partner', params: { id } }),
 }
 
 export const openArticle = (id: string) => router.push({ pathname: '/article', params: { id } })
@@ -83,16 +93,30 @@ function useDriverState(resetDemo: () => void) {
   const fund = fundStart + fundToday
 
   // Live link to the web dashboards: the charging discount comes in, wallet and repairs go out
-  const [discount, setDiscount] = useState(Math.round(GRAB_DISCOUNT * 100))
   const [repair, setRepair] = useState<Repair | null>(null)
+  // Live link to the Grab website: this driver's request and where it is
+  const [portal, setPortal] = useState<PortalView | null>(null)
+  // The driver agreed and Grab made the income report: it can go to a partner
+  const [reportMade, setReportMade] = useState(false)
+  // Presenter tools (switch petrol/EV, approve now, reset): hidden until a long press on the version in Settings
+  const [tools, setTools] = useState(false)
+  // Which EV the driver looks at: starts with what they drive today (a tuk-tuk)
+  const [evType, setEvType] = useState<EvType>('tuktuk')
+  useEffect(() => {
+    const read = async () => {
+      const v = await readPortal()
+      if (v) setPortal(v)
+    }
+    read()
+    const timer = setInterval(read, 2500)
+    return () => clearInterval(timer)
+  }, [])
   useEffect(() => {
     const read = async () => {
       const shared = await readShared()
       if (!shared) return
-      setDiscount(shared.discount ?? Math.round(GRAB_DISCOUNT * 100))
       // only the fleet's answer to our own request
-      if (shared.repair) setRepair((r) => (r && r.id === shared.repair!.id ? shared.repair : r))
-    }
+      if (shared.repair) setRepair((r) => (r && r.id === shared.repair!.id ? shared.repair : r))    }
     read()
     const timer = setInterval(read, 2500)
     return () => clearInterval(timer)
@@ -109,10 +133,23 @@ function useDriverState(resetDemo: () => void) {
     setRepair(next)
     return true
   }
+  /** Sends the income report to Grab. Returns false when the Grab website could not be reached. */
+  const sendLead = async (way: Way, partner: string) => {
+    const t = EV_TYPES.find((x) => x.id === evType)!
+    const v = await sendReport(way, partner, INCOME_REPORT, t.model, t.label)
+    if (v) setPortal(v)
+    return !!v
+  }
+  const portalDriver = portal?.driver
+  const settings = portal?.settings ?? DEFAULT_SETTINGS
   const onLinked = useCallback(() => {
     setCharge((c) => ({ ...c, linked: true }))
-    nav.pop() // close the Charge+ page, back to where linking started
-  }, [])
+    // The charging partner the driver picked sees this driver as linked
+    const net = networkOf(charge.network)
+    if (portalDriver?.stage === 'active')
+      saveDriver({ ...portalDriver, stage: 'linked', ucAccount: net.account + '-APP', chargeId: net.id }, `Linked the ${net.name} account in the driver app`).then((v) => v && setPortal(v))
+    nav.pop() // close the partner page, back to where linking started
+  }, [portalDriver, charge.network])
 
   const goEV = () => {
     setMode('ev')
@@ -127,10 +164,10 @@ function useDriverState(resetDemo: () => void) {
     goEV()
   }
   // Step "pick up / get your EV" of the rent, trade-in and loan journeys
-  const collectEV = (model: string) => {
+  const collectEV = (model: string, kind = 'EV tuk-tuk') => {
     // switching from rent keeps what is already saved
     if (!ev) setFundStart(0)
-    setVehicle((v) => ({ kind: 'EV tuk-tuk', model, plate: v.plate, status: 'active' }))
+    setVehicle((v) => ({ kind, model, plate: v.plate, status: 'active' }))
     // Switching from rent: the rented EV goes back in the same visit and rent stops
     setJourney((j) => {
       const next = application ?? j
@@ -139,6 +176,31 @@ function useDriverState(resetDemo: () => void) {
     setApplication(null)
     goEV()
   }
+  /** The maker has handed over the EV: the driver starts driving on that plan. */
+  const pickUpEV = () => {
+    const d = portal?.driver
+    if (!d || (d.stage !== 'active' && d.stage !== 'linked')) return
+    setApplication(null)
+    // A loan is paid to the bank directly, so the EV is simply the driver's own here
+    setJourney(d.plan === 'rent' ? { way: 'rent', stage: 'driving', daysPaid: 0 } : null)
+    // The EV the maker handed over, as named on the Grab website
+    const picked = PICKED[d.modelId]
+    collectEV(picked?.[0] ?? PLAN_MODELS[0], picked?.[1])
+  }
+  // The app follows the live record: once the maker records the handover, the app is in EV mode,
+  // also when it is opened again later. Charging stays linked if the record says so.
+  const stage = portalDriver?.stage
+  const lastStage = useRef(stage)
+  useEffect(() => {
+    const was = lastStage.current
+    lastStage.current = stage
+    const onRoad = (s?: string) => s === 'active' || s === 'linked'
+    if (onRoad(stage) && !onRoad(was) && !ev) pickUpEV()
+    if (stage === 'linked' && was !== 'linked')
+      setCharge((c) => (c.linked ? c : { ...c, linked: true, network: (portalDriver?.chargeId as NetworkId | undefined) ?? c.network }))
+    // only when the stage changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage])
   // Digital fares first, then the Credit Wallet. What neither covers carries over.
   const payDaily = () => {
     if (!journey || journey.stage !== 'driving') return
@@ -178,8 +240,8 @@ function useDriverState(resetDemo: () => void) {
     setVehicle(m === 'ev' ? (vehicle.kind.startsWith('EV') ? { ...vehicle, status: 'active' } : DEMO_EV) : CURRENT_VEHICLE)
     // The demo EV driver has been driving for a while
     if (m === 'ev') setFundStart(FUND_SAVED)
-    // The demo EV driver is on trade-in (renters have charging included, so see no charging offers)
-    setJourney(m === 'ev' ? { way: 'own', stage: 'driving', daysPaid: 0, model: DEMO_EV.model, condition: 'Good' } : null)
+    // The demo EV driver bought their EV with a bank loan, directly with the bank
+    setJourney(null)
     setApplication(null)
     nav.reset(m === 'ev' ? 'evwelcome' : 'home')
   }
@@ -216,12 +278,23 @@ function useDriverState(resetDemo: () => void) {
   }
 
   return {
-    discount,
-    grabPrice: grabPriceAt(discount),
+    /** Grab's settings for the app, from the Grab website */
+    settings,
+    discount: settings.discount,
+    grabPrice: grabPriceAt(settings.discount),
     fund,
     fundToday,
     repair,
     askRepair,
+    portal,
+    reportMade,
+    tools,
+    setTools,
+    evType,
+    setEvType,
+    makeReport: () => setReportMade(true),
+    sendLead,
+    pickUpEV,
     mode,
     ev,
     switchMode,
@@ -229,7 +302,16 @@ function useDriverState(resetDemo: () => void) {
     charge,
     onLinked,
     unlink: () => setCharge((c) => ({ ...c, linked: false })),
-    onPaid: (s: ChargeSession) => setCharge((c) => ({ ...c, balance: c.balance - s.paid, sessions: [s, ...c.sessions] })),
+    /** Pick which charging network to link, then open its login page */
+    linkNetwork: (network: NetworkId) => {
+      setCharge((c) => ({ ...c, network }))
+      nav.push('uclink')
+    },
+    onPaid: (s: ChargeSession) => {
+      setCharge((c) => ({ ...c, balance: c.balance - s.paid, sessions: [s, ...c.sessions] }))
+      // The charging partner records it at the Grab price
+      if (portalDriver?.stage === 'linked') addSession(s.place, s.kwh)
+    },
     addToCharge: (amt: number) => setCharge((c) => ({ ...c, balance: c.balance + amt })),
     chargePlace,
     layers,

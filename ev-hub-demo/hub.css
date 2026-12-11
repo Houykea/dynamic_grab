@@ -1,0 +1,106 @@
+/* Same tokens as mobile/tailwind.config.js: change both together. */
+:root{--g:#008F45;--soft:#E6F7ED;--head:#00A64A;--ink:#1C1C1C;--mut:#5E6670;--surface:#F6F7F8;--bd:#E8EAED;--reward:#B7791F;--reward-soft:#FFF4D6;--danger:#C0392B}
+@font-face{font-family:Inter;font-weight:400;src:url(../ev-hub-shared/fonts/Inter_400Regular.ttf)}
+@font-face{font-family:Inter;font-weight:600;src:url(../ev-hub-shared/fonts/Inter_600SemiBold.ttf)}
+@font-face{font-family:Inter;font-weight:700 800;src:url(../ev-hub-shared/fonts/Inter_700Bold.ttf)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--surface);color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif}
+[hidden]{display:none!important}
+.page h2,.page h3{margin:0;line-height:1.3}
+.page h2{font-size:22px}
+.page h3{font-size:17px}
+.page p{margin:0}
+.asset{display:block;object-fit:contain}
+
+/* presenter's switch, deliberately unlike the products */
+.demobar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:6px 16px;background:#111;color:#bbb;font-size:13px}
+.demobar nav{display:flex;flex-wrap:wrap;gap:4px;flex:1}
+.demobar a{color:#ddd;text-decoration:none;padding:4px 12px;border-radius:99px}
+.demobar a.on{background:#fff;color:#111;font-weight:600}
+.demobar button{background:none;border:1px solid #555;border-radius:99px;color:#fff;font:inherit;padding:4px 12px;cursor:pointer}
+
+/* each web dashboard has its own colour: green for Grab, blue for the rental company */
+.fleet{--g:#1D4F91;--soft:#E8F0FB;--head:#1D4F91}
+.product{display:flex;align-items:center;gap:14px;padding:16px 28px;background:var(--head);color:#fff}
+.product strong{font-size:22px}
+.product span{font-size:17px;font-weight:600;padding-left:14px;border-left:2px solid #ffffff66}
+.product em{margin-left:auto;font-style:normal;font-size:13px;font-weight:600;padding:5px 14px;border-radius:99px;background:#fff;color:var(--g)}
+.page{max-width:1100px;margin:0 auto;padding:22px 20px 40px;display:flex;flex-direction:column;gap:16px}
+.pagehead{display:flex;align-items:center;gap:14px}
+.circle{flex:none;display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:var(--soft)}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;background:#fff;border:1px solid var(--bd);border-radius:99px;padding:4px;align-self:flex-start}
+.tabs button{background:none;border:0;border-radius:99px;padding:9px 18px;font:inherit;font-weight:600;color:var(--mut);cursor:pointer}
+.tabs button.on{background:var(--g);color:#fff}
+.card{background:#fff;border:1px solid var(--bd);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.stats .card{flex-direction:row;align-items:center;gap:14px}
+.stats b{display:block;font-size:24px}
+.split{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:860px){.split{grid-template-columns:1fr}.tabs{border-radius:20px}}
+.scroll{overflow-x:auto}
+.page table{width:100%;border-collapse:collapse}
+.payments td:last-child{white-space:normal}
+.page th,.page td{text-align:left;padding:10px;border-bottom:1px solid var(--bd);white-space:nowrap}
+.page tr:last-child td{border-bottom:0}
+.page th{font-size:13px;color:var(--mut);font-weight:600}
+.who{display:inline-flex;align-items:center;gap:10px;font-weight:600}
+.muted{color:var(--mut)}
+.note{background:var(--soft);border-radius:12px;padding:12px 14px}
+.error{color:var(--danger)}
+.alert{background:#FBE9E7;color:var(--danger);border-radius:12px;padding:12px 14px}
+.tag{display:inline-block;padding:2px 12px;border-radius:99px;font-size:13px;font-weight:600;background:var(--surface);text-transform:capitalize}
+.tag.good{background:var(--soft);color:var(--g)}
+.tag.warn{background:var(--reward-soft);color:#7A5200}
+.tag.info{background:#E7EEFD;color:#155EEF}
+.tag.bad{background:#FBE9E7;color:var(--danger)}
+
+.btn{min-height:46px;padding:0 22px;border-radius:99px;border:1px solid var(--g);background:var(--g);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+.btn.ghost{background:#fff;color:var(--g)}
+.btn.small{min-height:36px;padding:0 14px;font-size:14px}
+.btn:disabled{opacity:.4;cursor:default}
+.link{background:none;border:0;padding:0;color:var(--g);font:inherit;font-weight:600;cursor:pointer;align-self:flex-start}
+.page button:focus-visible,.page a:focus-visible,.page input:focus-visible,.page select:focus-visible{outline:3px solid #155EEF;outline-offset:2px}
+.page .actions,.page form{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+.page label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)}
+.page input,.page select{min-height:48px;padding:0 14px;border:1px solid transparent;border-radius:14px;background:var(--surface);font:inherit;font-size:16px;color:var(--ink)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.page dl{margin:0}
+.page dl div{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--bd)}
+.page dt{color:var(--mut)}
+.page dd{margin:0;font-weight:600}
+.battery{display:inline-flex;align-items:center;gap:8px}
+.battery .bar{width:80px;height:8px;border-radius:99px;background:var(--bd);overflow:hidden}
+.battery .bar span{display:block;height:100%;background:var(--head)}
+.battery .bar span.low{background:var(--reward)}
+.feed,.plain{list-style:none;margin:0;padding:0}
+.feed li{display:flex;flex-direction:column;padding:9px 0;border-bottom:1px solid var(--bd)}
+.feed li:last-child{border-bottom:0}
+.feed .muted{font-size:12px}
+
+/* the two mobile apps, each in an iPhone */
+.phones{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:56px;padding:18px 12px}
+figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:10px}
+figcaption{font-weight:700;font-size:16px}
+.phone{position:relative;width:414px;max-width:100%;height:min(868px,calc(100vh - 126px));min-height:560px;padding:12px;background:#1C1C1C;border-radius:58px;box-shadow:0 0 0 2px #6b6f76,0 16px 40px #00000030}
+.island{position:absolute;top:23px;left:50%;width:114px;height:32px;margin-left:-57px;border-radius:20px;background:#000;z-index:2}
+.screen{height:100%;display:flex;flex-direction:column;background:#fff;border-radius:46px;overflow:hidden}
+.statusbar{display:flex;justify-content:space-between;align-items:center;height:46px;padding:4px 28px 0 34px;background:var(--head);color:#fff;font-size:15px}
+.statusbar span{display:flex;gap:7px}
+.homebar{flex:none;width:134px;height:5px;margin:6px auto 8px;border-radius:9px;background:#1C1C1C}
+.phone-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 20px 18px;background:var(--head);color:#fff;font-size:20px;border-radius:0 0 24px 24px}
+.phone-head .link{color:#fff;font-size:15px;align-self:center}
+.phone-body{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:14px}
+.phone-body>*{flex-shrink:0}
+.phone-body form{flex-direction:column;align-items:stretch}
+.phone-body .btn{min-height:54px;width:100%}
+.phone-tabs{display:flex;border-top:1px solid var(--bd)}
+.phone-tabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 10px;background:none;border:0;border-top:3px solid transparent;font:inherit;font-size:12px;color:var(--ink);cursor:pointer}
+.phone-tabs button span{display:grid;padding:2px 12px;border-radius:99px;color:var(--mut)}
+.phone-tabs button.on{border-top-color:var(--g);color:var(--g);font-weight:700}
+.phone-tabs button.on span{background:var(--soft);color:var(--g)}
+.hero{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;padding:22px 16px;border-radius:24px;background:var(--head);color:#fff}
+.hero b{font-size:32px}
+.big{font-size:30px;font-weight:700}
+.choice{display:flex;align-items:center;gap:12px;text-align:left;padding:14px;border:1px solid var(--bd);border-radius:16px;background:#fff;font:inherit;color:var(--ink);cursor:pointer}
+.choice>span{display:flex;flex-direction:column;flex:1}
+.choice.green{border-color:var(--g);background:var(--soft)}

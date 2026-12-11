@@ -11,7 +11,7 @@ import { riel } from '@/data/types'
 import { useT } from '@/lib/i18n'
 import { nav, useDriver } from '@/lib/store'
 import { cn } from '@/lib/utils'
-import { useDemoCall } from './ev'
+import { useHotlineCall } from './ev'
 
 /* ---------- Help centre ---------- */
 const FAQ: [question: string, answer: string][] = [
@@ -24,7 +24,7 @@ const FAQ: [question: string, answer: string][] = [
 
 export function Support() {
   const { ev } = useDriver()
-  const call = useDemoCall()
+  const call = useHotlineCall()
   const [open, setOpen] = useState<string | null>(null)
   return (
     <Screen title="Help centre" back>
@@ -91,7 +91,7 @@ function Toggle({ label, value, onChange }: { label: string; value: boolean; onC
 
 export function Settings() {
   const { lang, setLang } = useT()
-  const { ev, auto, setAuto, online, setOnline, switchMode, resetDemo } = useDriver()
+  const { ev, auto, setAuto, online, setOnline, switchMode, resetDemo, tools, setTools } = useDriver()
   return (
     <Screen title="Settings" back>
       <Text weight="bold">Language</Text>
@@ -101,10 +101,17 @@ export function Settings() {
         <Toggle label="Online" value={online} onChange={setOnline} />
         <Toggle label="Accept jobs automatically" value={auto} onChange={setAuto} />
       </Group>
-      <Text weight="bold">Demo</Text>
-      <Button variant="outline" label={ev ? 'View as petrol driver' : 'View as EV driver'} onPress={() => switchMode(ev ? 'petrol' : 'ev')} />
-      <Button variant="outline" label="Reset demo data" onPress={resetDemo} />
-      <Text className="text-center text-xs text-muted">Prototype with sample data. Nothing is sent.</Text>
+      {tools && (
+        <>
+          <Text weight="bold">Tools</Text>
+          <Button variant="outline" label={ev ? 'View as petrol driver' : 'View as EV driver'} onPress={() => switchMode(ev ? 'petrol' : 'ev')} />
+          <Button variant="outline" label="Reset app data" onPress={resetDemo} />
+        </>
+      )}
+      {/* Long press shows or hides the presenter tools */}
+      <Pressable onLongPress={() => setTools(!tools)} delayLongPress={800}>
+        <Text className="text-center text-xs text-muted">Grab Driver · 5.312.0</Text>
+      </Pressable>
     </Screen>
   )
 }
@@ -131,7 +138,6 @@ export function ArticleScreen() {
       <Card>
         <Bullets items={a.points} />
       </Card>
-      <Text className="text-xs text-muted">Sample content for the prototype.</Text>
     </Screen>
   )
 }
@@ -175,7 +181,6 @@ export function Chats() {
           />
         ))}
       </Group>
-      <Text className="text-center text-xs text-muted">Sample chats. Messages stay on this phone.</Text>
     </Screen>
   )
 }
@@ -266,7 +271,6 @@ export function TopUpOther() {
               setDone(true)
             }}
           />
-          <Text className="text-center text-xs text-muted">Demo only. No money is taken.</Text>
         </>
       )}
     </Screen>

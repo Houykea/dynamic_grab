@@ -2,13 +2,15 @@ import { Pressable, View } from 'react-native'
 import { Pill, Progress } from '@/components/ui/bits'
 import { Text } from '@/components/ui/text'
 import { Asset } from '@/components/asset'
-import { DAILY_GOAL, DAILY_REWARD } from '@/data/ev'
 import { riel } from '@/data/types'
 import { useT } from '@/lib/i18n'
+import { useDriver } from '@/lib/store'
 
 /** One completed trip = one customer. */
 export function DailyReward({ trips, onPress }: { trips: number; onPress?: () => void }) {
   const { t } = useT()
+  // Grab sets the goal and the reward on the Grab website
+  const { dailyGoal: DAILY_GOAL, dailyReward: DAILY_REWARD } = useDriver().settings
   const done = Math.min(trips, DAILY_GOAL)
   const hit = done === DAILY_GOAL
   const vars = { goal: DAILY_GOAL, amt: riel(DAILY_REWARD), left: DAILY_GOAL - done }

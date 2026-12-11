@@ -17,15 +17,24 @@ export const UC_PHONE_MASKED = '+855 12 *** 678'
 export const DEMO_KWH = 10
 export const DEMO_CHARGER = { id: 'AEON-03', plug: 'Type 2 AC · 7 kW' }
 
+/** Charging networks Grab works with. The driver links one of them. */
+export const NETWORKS = [
+  { id: 'p-uc', name: 'Charge+', account: 'U', note: 'Stations across Phnom Penh' },
+  { id: 'p-unify', name: 'UnifyCharge', account: 'UC', note: 'Fast chargers in the city and on highways' },
+] as const
+export type NetworkId = (typeof NETWORKS)[number]['id']
+export const networkOf = (id: NetworkId) => NETWORKS.find((n) => n.id === id)!
+
 export type ChargeSession = { place: string; time: string; kwh: number; paid: number; saved: number }
 
 export type ChargeState = {
   linked: boolean
+  network: NetworkId
   balance: number // Charge+ balance (lives at Charge+, not in Grab)
   sessions: ChargeSession[]
 }
 
-export const initialCharge: ChargeState = { linked: false, balance: 4000, sessions: [] }
+export const initialCharge: ChargeState = { linked: false, network: 'p-uc', balance: 4000, sessions: [] }
 
 /** Price per kWh, e.g. "៛637.5" */
 export const rate = (n: number) => '៛' + (Number.isInteger(n) ? n.toLocaleString('en-US') : n.toFixed(1))

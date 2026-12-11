@@ -10,7 +10,7 @@ import { Card } from '@/components/ui/card'
 import { Group, Row } from '@/components/ui/row'
 import { Text } from '@/components/ui/text'
 import { Asset, Tiles, type AssetName } from '@/components/asset'
-import { UC_PHONE_MASKED, UC_PRICE, rate } from '@/data/chargeData'
+import { UC_PHONE_MASKED, UC_PRICE, networkOf, rate } from '@/data/chargeData'
 import { riel } from '@/data/types'
 import { useT } from '@/lib/i18n'
 import { PLANS, needsCall } from '@/data/plans'
@@ -40,7 +40,7 @@ function Message({ icon, title, sub, date, onPress }: { icon: IconName; title: s
 
 export function Inbox() {
   const { t } = useT()
-  const { ev, charge, leadSaved, journey, application, chargingIncluded, grabPrice, discount } = useDriver()
+  const { ev, charge, leadSaved, journey, chargingIncluded, grabPrice, discount } = useDriver()
   const [tab, setTab] = useState('All')
   const [query, setQuery] = useState('')
   const last = charge.sessions[0]
@@ -63,9 +63,6 @@ export function Inbox() {
       <TextInput className="min-h-12 rounded-2xl bg-surface px-4 text-lg text-ink" placeholder={t('Search')} value={query} onChangeText={setQuery} />
       <Segmented items={['All', 'Promos', 'Updates (9+)']} value={tab} onChange={setTab} />
       <Group>
-        {(journey?.stage === 'offered' || application?.stage === 'offered') && tab !== 'Promos' && (
-          <Message icon="bank" title="Your EV Smart Loan rate is ready" sub="Open it to pick your EV and sign." date="Now" onPress={() => nav.apply('loan')} />
-        )}
         {needsCall(journey) && tab !== 'Promos' && (
           <Message icon="shield" title="Grab will call you about your EV payment" sub="Unpaid for more than 3 days." date="Now" onPress={() => nav.apply(journey!.way)} />
         )}
@@ -75,7 +72,7 @@ export function Inbox() {
         {ev && !chargingIncluded && tab !== 'Promos' && (
           <Message
             icon="link"
-            title={charge.linked ? 'Charge+ linked ✓' : t('Link Charge+: pay {p}% less', { p: discount })}
+            title={charge.linked ? t('{net} linked ✓', { net: networkOf(charge.network).name }) : t('Link Charge+: pay {p}% less', { p: discount })}
             sub={charge.linked ? `Grab price ${rate(grabPrice)}/kWh is on.` : `Grab price ${rate(grabPrice)}/kWh instead of ${rate(UC_PRICE)}.`}
             date="Today"
             onPress={() => nav.push('charging')}
@@ -88,7 +85,7 @@ export function Inbox() {
           <Message icon="bolt" title="EV interest received" sub="Thanks! Our EV team will call you within 2 days." date="Now" onPress={() => nav.push('tryev')} />
         )}
         {!ev && tab !== 'Updates (9+)' && (
-          <Message icon="car" title="📌 Swap your LPG tuk-tuk for an EV" sub="Trade-in with Grab: $0 down. Get a free value check." date="Pinned" onPress={() => nav.offer('trade')} />
+          <Message icon="car" title="📌 Switch your LPG tuk-tuk to an EV" sub="Rent one or get a loan from a partner. See who offers it." date="Pinned" onPress={() => nav.push('tryev')} />
         )}
         {tab !== 'Promos' &&
           messages.map(([title, sub, date], i) => <Message key={i} icon={title.startsWith('Safety') ? 'shield' : 'wallet'} title={title} sub={sub} date={date} onPress={() => router.push({ pathname: '/message', params: { title, body: sub, date } })} />)}
@@ -219,7 +216,7 @@ type Shortcut = [AssetName, string, () => void]
 
 export function Account() {
   const { t } = useT()
-  const { ev, vehicle, charge, plan, journey, unlink, switchMode, chargingIncluded } = useDriver()
+  const { ev, vehicle, charge, plan, journey, unlink, switchMode, chargingIncluded, tools: showTools } = useDriver()
   const [confirm, setConfirm] = useState(false)
   const [allTools, setAllTools] = useState(false)
   const tools: Shortcut[] = [
@@ -312,17 +309,8 @@ export function Account() {
         </Group>
       )}
 
-      <Text weight="bold">Learn with us</Text>
-      <Card className="flex-row items-center gap-3 bg-primary-soft">
-        <View className="flex-1 items-start gap-2">
-          <Text weight="semibold">Understand your driving quality</Text>
-          <Button variant="outline" label="Learn more" onPress={() => openArticle('quality')} />
-        </View>
-        <Asset name="chart" size={52} />
-      </Card>
+      <Text weight="bold">{ev ? 'Your EV' : 'Electric vehicles'}</Text>
       <Group>
-        <Row icon="bank" tone="grey" title="Driver Academy" sub="Short lessons to grow your skills" onPress={() => openArticle('academy')} />
-        <Row icon="bulb" tone="grey" title="Ways to earn more" sub="Peak hours, bookings and bonuses" onPress={() => openArticle('earn')} />
         {ev && <Row icon="shield" title="Warranty & service" sub="Battery 5 yrs · partner centres" onPress={() => nav.push('warranty')} />}
         {ev && <Row icon="bolt" title="Charging" sub={chargingIncluded ? 'Charging included in your rent' : 'Charge+ · Grab price'} onPress={() => nav.push('charging')} />}
         {ev && <Row icon="gift" title="Invite friends" sub="៛40,000 per friend" onPress={() => nav.push('invite')} />}
@@ -335,8 +323,8 @@ export function Account() {
           <Group>
             <Row
               icon="link"
-              title="Charge+"
-              sub={charge.linked ? `${t('Linked · ')}${UC_PHONE_MASKED}` : 'Link now to charge with a discount'}
+              title={charge.linked ? networkOf(charge.network).name : 'Charging network'}
+              sub={charge.linked ? `${t('Linked · ')}${UC_PHONE_MASKED}` : 'Charge+ or UnifyCharge · link to get the Grab price'}
               right={
                 <Button
                   variant={charge.linked ? 'outline' : 'primary'}
@@ -349,16 +337,18 @@ export function Account() {
         </>
       )}
 
-      <Pressable className="min-h-12 items-center justify-center rounded-2xl border border-dashed border-line" onPress={() => switchMode(ev ? 'petrol' : 'ev')}>
-        <Text className="text-muted">{`${t('Demo · view as')} ${t(ev ? 'petrol (LPG) driver' : 'EV driver')}`}</Text>
-      </Pressable>
+      {showTools && (
+        <Pressable className="min-h-12 items-center justify-center rounded-2xl border border-dashed border-line" onPress={() => switchMode(ev ? 'petrol' : 'ev')}>
+          <Text className="text-muted">{`${t('View as')} ${t(ev ? 'petrol (LPG) driver' : 'EV driver')}`}</Text>
+        </Pressable>
+      )}
 
       {confirm && (
         <Sheet onClose={() => setConfirm(false)}>
           <Text weight="bold" className="text-xl">
-            Unlink Charge+?
+            {t('Unlink {net}?', { net: networkOf(charge.network).name })}
           </Text>
-          <Text className="text-muted">{`${t("You'll pay")} ${rate(UC_PRICE)}${t('/kWh again. Your Charge+ balance stays in Charge+.')}`}</Text>
+          <Text className="text-muted">{`${t("You'll pay")} ${rate(UC_PRICE)}${t('/kWh again. Your balance stays with {net}.', { net: networkOf(charge.network).name })}`}</Text>
           <Button
             variant="danger"
             label="Unlink"

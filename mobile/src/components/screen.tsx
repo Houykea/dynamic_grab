@@ -93,7 +93,6 @@ export function Screen({ title, back, right, tabs, footer, children, partner }: 
         <Text weight="bold" className="flex-1 px-1 text-xl text-white" numberOfLines={1}>
           {title ?? ''}
         </Text>
-        <LangToggle />
         {right}
       </View>
       </View>
