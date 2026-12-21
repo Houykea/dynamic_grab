@@ -9,7 +9,7 @@ import { DriverProvider } from '@/lib/store'
 import '../../global.css'
 
 // Bottom-bar destinations switch without a slide animation
-const TABS = ['index', 'earnings', 'incentives', 'wallet', 'bookings', 'inbox', 'account']
+const TABS = ['index', 'earnings', 'smartloan', 'incentives', 'wallet', 'bookings', 'inbox', 'account']
 
 export default function Layout() {
   const [loaded] = useFonts({

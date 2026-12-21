@@ -222,6 +222,7 @@ function IncomeReport({ made, onMake }: { made: boolean; onMake: () => void }) {
 const STAGE_LABEL: Record<Stage, string> = {
   lead: 'New',
   bank_review: 'Bank review',
+  maker_review: 'Maker review',
   declined: 'Declined',
   ordered: 'Ordered',
   prep: 'Preparing',
@@ -234,6 +235,7 @@ const STAGE_LABEL: Record<Stage, string> = {
 const STATUS: Record<Stage, string> = {
   lead: 'Grab got your report and is checking it.',
   bank_review: '{bank} is checking your loan.',
+  maker_review: '{maker} is checking your request.',
   declined: '{bank} said no this time. You can ask to rent instead.',
   ordered: 'Your EV is ordered from {maker}.',
   prep: '{maker} is getting your EV ready.',
@@ -279,9 +281,23 @@ export function Apply() {
         <Text className="text-sm text-muted">Grab starts with EV tuk-tuks. Motos and cars use the same steps.</Text>
       </Card>
       <EvPicker value={evType} onChange={setEvType} />
+      {way === 'loan' && (
+        <Pressable accessibilityRole="button" onPress={() => nav.reset('smartloan')}>
+          <Card className="flex-row items-center gap-3 border-2 border-primary bg-primary-soft">
+            <View className="h-11 w-11 items-center justify-center rounded-full bg-primary">
+              <Text weight="bold" className="text-white">★</Text>
+            </View>
+            <View className="flex-1">
+              <Text weight="bold">See your top 3 loan packages</Text>
+              <Text className="text-sm text-muted">In EV Smart Loan: cost per day, what you need, apply in the app</Text>
+            </View>
+            <Text weight="bold" className="text-primary">›</Text>
+          </Card>
+        </Pressable>
+      )}
       <EnergyCard type={evType} />
       <IncomeReport made={reportMade} onMake={makeReport} />
-      <Text weight="bold">Possible partners</Text>
+      <Text weight="bold">{way === 'loan' ? 'Other lenders to ask' : 'Possible partners'}</Text>
       {partners.length ? (
         partners.map((p) => <PartnerCard key={p.id} p={p} />)
       ) : (
