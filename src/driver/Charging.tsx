@@ -15,11 +15,14 @@ import { bill, decidePrice } from './partner/pricing'
 import { plugFit } from './partner/labels'
 import { activeRule } from './partner/rules'
 import { useRules } from './partner/ucnet'
+import type { ChargeProfile } from './partner/points'
+import { HowYouCharge } from './Points'
 
 /* =====================================================================
    GRAB SIDE · Wallet → Charging
    ===================================================================== */
-export function ChargingScreen({ nav, c }: { nav: Nav; c: ChargeState }) {
+export function ChargingScreen({ nav, c, model, profile }: { nav: Nav; c: ChargeState; model?: string; profile?: ChargeProfile }) {
+  const howCard = model && profile && <HowYouCharge model={model} profile={profile} onMap={() => nav.reset('home')} />
   const rules = useRules()
   const [legend, setLegend] = useState(false)
   const best = bestDiscount(rules)
@@ -37,6 +40,7 @@ export function ChargingScreen({ nav, c }: { nav: Nav; c: ChargeState }) {
       <TopBar title="Charging" onBack={nav.pop} />
       {!c.linked ? (
         <div className="d-body">
+          {howCard}
           <section className="d-chhero">
             <span className="d-muted"><T>At Grab partner stations</T></span>
             <b><T>Up to</T> {best}%</b>
@@ -85,6 +89,7 @@ export function ChargingScreen({ nav, c }: { nav: Nav; c: ChargeState }) {
             </button>
           </section>
 
+          {howCard}
           {legendLine}
 
           {c.sessions.length > 0 && (

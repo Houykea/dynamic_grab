@@ -9,6 +9,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest run",
+    "demo:record": "node scripts/record-demo.mjs",
     "hub": "vite --config ev-hub-demo/vite.config.js",
     "hub:build": "vite build --config ev-hub-demo/vite.config.js"
   },
@@ -32,6 +33,7 @@
     "eslint-plugin-react-refresh": "^0.5.8",
     "fast-check": "^4.11.0",
     "globals": "^17.14.0",
+    "playwright": "^1.63.0",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.73.0",
     "vite": "^8.4.0",

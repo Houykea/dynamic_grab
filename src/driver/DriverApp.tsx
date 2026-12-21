@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import type { Mode, Nav, OfferId, OfferKey, Route, Wallets } from './types'
 import { countPromo, isPromo } from '../promoFeed'
 import { BottomNav, StatusBar } from './shell'
@@ -21,7 +21,9 @@ import { ChargingScreen, UCApp, UCLink } from './Charging'
 import { EVWelcome, GetHelp, Invite, Warranty } from './EVScreens'
 import type { Layers } from './stations'
 import type { ChargeRecord } from './partner/link'
-import { applyRecord } from './partner/link'
+import { addRecord, applyRecord } from './partner/link'
+import { profileOf } from './partner/points'
+import { logUse, pointById } from './partner/pointsStore'
 import type { VehicleType } from './partner/network'
 import { CHARGE_STATIONS, VEHICLE_LABEL, stationById, vehicleTypeOf } from './partner/network'
 import type { Driver } from './partner/pricing'
@@ -104,7 +106,16 @@ export default function DriverApp() {
   }, [])
   // Grab tells UnifyCharge who is an active EV driver; vehicle type only changes plug fit and the daily cap
   const vehicleType = vehicleTypeOf(vehicle)
-  const driver: Driver = { linked: charge.linked, active: ev && vehicle.status === 'active', vehicleType }
+  const profile = useMemo(() => profileOf(vehicle.model, vehicleType), [vehicle.model, vehicleType])
+  const driver: Driver = { linked: charge.linked, active: ev && vehicle.status === 'active', vehicleType, profile }
+
+  // Swap / socket points are paid from the Cash Wallet (not the UnifyCharge balance); Grab logs the use for its discount cost
+  const onPayPoint = (r: ChargeRecord) => {
+    setWallets((w) => ({ ...w, cash: w.cash - r.paid }))
+    setCharge((c) => ({ ...c, sessions: addRecord(c.sessions, r) }))
+    const p = pointById(r.stationId)
+    if (p) logUse({ pointId: p.id, method: p.method, source: p.source, paid: r.paid, saved: r.saved })
+  }
 
   // Session ends: direct (OCPP) stations bill at once; roaming (OCPI) waits for the partner network's CDR.
   // The record is applied once even if it arrives twice (webhook retry).
@@ -181,6 +192,8 @@ export default function DriverApp() {
           onLayers={setLayers}
           onDriverPos={onDriverPos}
           evTrips={evTrips}
+          cash={wallets.cash}
+          onPayPoint={onPayPoint}
         />
       )
       break
@@ -244,7 +257,7 @@ export default function DriverApp() {
       screen = <EVWelcome nav={nav} vehicle={vehicle} />
       break
     case 'charging':
-      screen = <ChargingScreen nav={nav} c={charge} />
+      screen = <ChargingScreen nav={nav} c={charge} model={vehicle.model} profile={profile} />
       break
     case 'uclink':
       screen = <UCLink nav={nav} vehicleType={vehicleType} onLinked={onLinked} />

@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+demo-video/.raw/
+demo-video/shot-*.png

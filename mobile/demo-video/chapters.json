@@ -1,0 +1,176 @@
+[
+  {
+    "t": 0.23,
+    "kind": "intro",
+    "ch": 0,
+    "cap": "Grab EV Switch"
+  },
+  {
+    "t": 4.41,
+    "kind": "chapter",
+    "ch": 0,
+    "cap": "Acquisition"
+  },
+  {
+    "t": 5.56,
+    "kind": "step",
+    "ch": 0,
+    "cap": "Petrol driver"
+  },
+  {
+    "t": 6.63,
+    "kind": "step",
+    "ch": 0,
+    "cap": "EV offers on Home"
+  },
+  {
+    "t": 9.21,
+    "kind": "step",
+    "ch": 0,
+    "cap": "Grab partners"
+  },
+  {
+    "t": 11.88,
+    "kind": "step",
+    "ch": 0,
+    "cap": "Same trip · more money"
+  },
+  {
+    "t": 13.76,
+    "kind": "chapter",
+    "ch": 1,
+    "cap": "Onboarding"
+  },
+  {
+    "t": 14.91,
+    "kind": "step",
+    "ch": 1,
+    "cap": "Try out EV"
+  },
+  {
+    "t": 17.4,
+    "kind": "step",
+    "ch": 1,
+    "cap": "Own an EV?"
+  },
+  {
+    "t": 19.01,
+    "kind": "step",
+    "ch": 1,
+    "cap": "Grab record = credit"
+  },
+  {
+    "t": 20.75,
+    "kind": "step",
+    "ch": 1,
+    "cap": "Rent or loan"
+  },
+  {
+    "t": 23.26,
+    "kind": "step",
+    "ch": 1,
+    "cap": "Already own one"
+  },
+  {
+    "t": 24.19,
+    "kind": "step",
+    "ch": 1,
+    "cap": "Register EV"
+  },
+  {
+    "t": 29.58,
+    "kind": "step",
+    "ch": 1,
+    "cap": "In review → approved"
+  },
+  {
+    "t": 32.05,
+    "kind": "chapter",
+    "ch": 2,
+    "cap": "EV adoption"
+  },
+  {
+    "t": 33.19,
+    "kind": "step",
+    "ch": 2,
+    "cap": "Welcome, EV driver"
+  },
+  {
+    "t": 35.67,
+    "kind": "step",
+    "ch": 2,
+    "cap": "Charging map"
+  },
+  {
+    "t": 37.14,
+    "kind": "step",
+    "ch": 2,
+    "cap": "Link Charge+ once"
+  },
+  {
+    "t": 44.26,
+    "kind": "step",
+    "ch": 2,
+    "cap": "Grab driver price"
+  },
+  {
+    "t": 47.47,
+    "kind": "step",
+    "ch": 2,
+    "cap": "Nearest charger"
+  },
+  {
+    "t": 50.49,
+    "kind": "step",
+    "ch": 2,
+    "cap": "Navigate"
+  },
+  {
+    "t": 54.44,
+    "kind": "step",
+    "ch": 2,
+    "cap": "Top up from earnings"
+  },
+  {
+    "t": 60.57,
+    "kind": "step",
+    "ch": 2,
+    "cap": "Scan & charge"
+  },
+  {
+    "t": 65.57,
+    "kind": "step",
+    "ch": 2,
+    "cap": "Saved on charging"
+  },
+  {
+    "t": 70.2,
+    "kind": "chapter",
+    "ch": 3,
+    "cap": "Retention"
+  },
+  {
+    "t": 71.34,
+    "kind": "step",
+    "ch": 3,
+    "cap": "Invite friends"
+  },
+  {
+    "t": 74.93,
+    "kind": "step",
+    "ch": 3,
+    "cap": "Daily reward"
+  },
+  {
+    "t": 75.88,
+    "kind": "step",
+    "ch": 3,
+    "cap": "EV-only bonus"
+  },
+  {
+    "t": 77.83,
+    "kind": "end",
+    "ch": 3,
+    "cap": "Acquire → Onboard → Adopt → Retain"
+  }
+]

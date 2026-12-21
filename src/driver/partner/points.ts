@@ -156,8 +156,8 @@ export function coverage(stations: ChargeStation[], points: ChargePoint[]): Cove
     if (plugFit(s, '3W')) r.plug3W++
   }
   for (const p of points) {
-    if (p.status !== 'verified') continue
-    row(p.area)[p.method]++
+    const r = row(p.area) // an area with only unchecked driver reports still shows, as a gap to check
+    if (p.status === 'verified') r[p.method]++
   }
   return [...rows.values()].sort((a, b) => a.plug3W + a.swap + a.socket - (b.plug3W + b.swap + b.socket) || a.area.localeCompare(b.area))
 }

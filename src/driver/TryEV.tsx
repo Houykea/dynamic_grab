@@ -205,7 +205,7 @@ function Register({ vehicle, onSubmit }: { vehicle: Vehicle; onSubmit: (v: Vehic
         <select className="d-input" value={model} onChange={(e) => setModel(e.target.value)}>
           <option value=""><T>Choose…</T></option>
           {EV_MODELS[kind].map((m) => (
-            <option key={m}><T>{m}</T></option>
+            <option key={m} value={m}><T>{m}</T></option>
           ))}
         </select>
       </label>
