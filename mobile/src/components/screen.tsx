@@ -32,6 +32,7 @@ type Tab = { route: Route; label: string; icon: IconName }
 const MAIN: Tab[] = [
   { route: 'home', label: 'Home', icon: 'home' },
   { route: 'earnings', label: 'Earnings', icon: 'chart' },
+  { route: 'smartloan', label: 'EV Smart Loan', icon: 'bank' },
   { route: 'bookings', label: 'Bookings', icon: 'calendar' },
   { route: 'inbox', label: 'Inbox', icon: 'chat' },
   { route: 'account', label: 'Account', icon: 'user' },
@@ -45,10 +46,31 @@ const MONEY: Tab[] = [
 export function BottomNav({ kind, active }: { kind: 'main' | 'money'; active: Route }) {
   const { bottom } = useSafeAreaInsets()
   const { ev, charge, chargingIncluded } = useDriver()
+  const { lang } = useT()
   return (
     <View className="flex-row border-t border-line bg-white" style={{ paddingBottom: bottom }}>
       {(kind === 'main' ? MAIN : MONEY).map((t) => {
         const on = t.route === active
+        // EV Smart Loan: a raised green glass button in the middle of the bar
+        if (t.route === 'smartloan')
+          return (
+            <Pressable
+              key={t.route}
+              accessibilityRole="tab"
+              accessibilityLabel={t.label}
+              accessibilityState={{ selected: on }}
+              onPress={() => !on && nav.reset(t.route)}
+              className="min-h-16 flex-1 items-center justify-end py-1.5"
+            >
+              <View
+                className="-mt-6 h-14 w-14 items-center justify-center rounded-full border-4 border-white bg-primary"
+                style={Platform.OS === 'web' ? ({ boxShadow: '0 6px 18px rgba(0, 143, 69, 0.45)' } as object) : { elevation: 6 }}
+              >
+                <Icon name={t.icon} size={24} color="#FFFFFF" />
+              </View>
+              <Text weight="bold" numberOfLines={2} className="px-0.5 text-center text-[10px] leading-3 text-primary">{lang === 'km' ? 'កម្ចីឆ្លាតវៃ' : t.label}</Text>
+            </Pressable>
+          )
         return (
           <Pressable
             key={t.route}

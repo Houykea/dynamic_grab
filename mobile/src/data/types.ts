@@ -15,6 +15,7 @@ export type Route =
   | 'offer'
   | 'tryev'
   | 'apply'
+  | 'smartloan'
   | 'paycheck'
   // EV driver side
   | 'evwelcome'
@@ -44,6 +45,8 @@ export type Nav = {
   offer: (id: OfferId) => void
   apply: (id: 'rent' | 'loan') => void
   partner: (id: string) => void
+  loan: (id: string, term: number) => void
+  makerOffer: (id: string, plan: 'rent' | 'rtb') => void
 }
 
 export type Wallets = { credit: number; cash: number }

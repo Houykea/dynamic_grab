@@ -4,7 +4,8 @@ import { MIN_WALLET, PLAN_MODELS, PLANS, dailyRiel, settle, totalDays, type Jour
 import { grabPriceAt, initialCharge, networkOf, type ChargeSession, type ChargeState, type NetworkId } from '@/data/chargeData'
 import { FUND_PER_TRIP, FUND_SAVED } from '@/data/ev'
 import { DEFAULT_SETTINGS, EV_TYPES, INCOME_REPORT, type EvType } from '@/data/partners'
-import { addSession, readPortal, saveDriver, sendReport, type PortalView } from './portal'
+import { addSession, applyLoan, applyMaker, readPortal, saveDriver, sendReport, type PortalView } from './portal'
+import type { MakerPlan, Model, Offer, Package } from '@/data/loans'
 import { readShared, writeShared, type Repair } from './sync'
 import type { LatLngTuple } from '@/data/geo'
 import { DRIVER_START, RIDES, keptEV, keptLPG, nowTime, type DoneTrip, type Ride } from '@/data/rides'
@@ -38,6 +39,8 @@ export const nav: Nav = {
   offer: (id) => router.push({ pathname: '/offer', params: { id } }),
   apply: (id) => router.push({ pathname: '/apply', params: { id } }),
   partner: (id) => router.push({ pathname: '/partner', params: { id } }),
+  loan: (id, term) => router.push({ pathname: '/loan', params: { id, term: String(term) } }),
+  makerOffer: (id, plan) => router.push({ pathname: '/makeroffer', params: { id, plan } }),
 }
 
 export const openArticle = (id: string) => router.push({ pathname: '/article', params: { id } })
@@ -140,6 +143,24 @@ function useDriverState(resetDemo: () => void) {
     if (v) setPortal(v)
     return !!v
   }
+  /** Applies for a loan package. Returns false when the Grab website could not be reached. */
+  const applyFor = async (k: Package) => {
+    const v = await applyLoan(k, INCOME_REPORT)
+    if (v) {
+      setPortal(v)
+      setReportMade(true)
+    }
+    return !!v
+  }
+  /** Asks the maker for rent or rent to buy. Returns false when the Grab website could not be reached. */
+  const applyOffer = async (o: Offer, plan: MakerPlan, model: Model) => {
+    const v = await applyMaker(o, plan, model, INCOME_REPORT)
+    if (v) {
+      setPortal(v)
+      setReportMade(true)
+    }
+    return !!v
+  }
   const portalDriver = portal?.driver
   const settings = portal?.settings ?? DEFAULT_SETTINGS
   const onLinked = useCallback(() => {
@@ -163,7 +184,7 @@ function useDriverState(resetDemo: () => void) {
     setApplication(null)
     goEV()
   }
-  // Step "pick up / get your EV" of the rent, trade-in and loan journeys
+  // Step "pick up / get your EV" of the rent and loan journeys
   const collectEV = (model: string, kind = 'EV tuk-tuk') => {
     // switching from rent keeps what is already saved
     if (!ev) setFundStart(0)
@@ -182,7 +203,8 @@ function useDriverState(resetDemo: () => void) {
     if (!d || (d.stage !== 'active' && d.stage !== 'linked')) return
     setApplication(null)
     // A loan is paid to the bank directly, so the EV is simply the driver's own here
-    setJourney(d.plan === 'rent' ? { way: 'rent', stage: 'driving', daysPaid: 0 } : null)
+    // Rent and rent to buy are paid to the maker each day; a loan is paid to the bank
+    setJourney(d.plan !== 'loan' ? { way: 'rent', stage: 'driving', daysPaid: 0 } : null)
     // The EV the maker handed over, as named on the Grab website
     const picked = PICKED[d.modelId]
     collectEV(picked?.[0] ?? PLAN_MODELS[0], picked?.[1])
@@ -294,6 +316,8 @@ function useDriverState(resetDemo: () => void) {
     setEvType,
     makeReport: () => setReportMade(true),
     sendLead,
+    applyFor,
+    applyOffer,
     pickUpEV,
     mode,
     ev,

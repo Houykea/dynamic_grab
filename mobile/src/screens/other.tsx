@@ -18,6 +18,10 @@ import { nav, openArticle, useDriver } from '@/lib/store'
 import { cn } from '@/lib/utils'
 
 /* ---------- Inbox ---------- */
+const shortDate = (at: string) => {
+  const d = new Date(at)
+  return d.toDateString() === new Date().toDateString() ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString([], { day: '2-digit', month: 'short' })
+}
 const MESSAGES = [
   ['Credit Topup Successful', 'You have successfully topped up your Credit Wallet.', '05 May'],
   ['Credit Topup Successful', 'You have successfully topped up your Credit Wallet.', '05 May'],
@@ -40,7 +44,9 @@ function Message({ icon, title, sub, date, onPress }: { icon: IconName; title: s
 
 export function Inbox() {
   const { t } = useT()
-  const { ev, charge, leadSaved, journey, chargingIncluded, grabPrice, discount } = useDriver()
+  const { ev, charge, leadSaved, journey, chargingIncluded, grabPrice, discount, portal } = useDriver()
+  // Every step Grab, the bank or the maker takes on this driver's loan, newest first
+  const loanNews = portal?.driver && portal.driver.stage !== 'lead' ? portal.driver.events.filter((e) => e.by !== 'Driver app').slice().reverse() : []
   const [tab, setTab] = useState('All')
   const [query, setQuery] = useState('')
   const last = charge.sessions[0]
@@ -63,6 +69,10 @@ export function Inbox() {
       <TextInput className="min-h-12 rounded-2xl bg-surface px-4 text-lg text-ink" placeholder={t('Search')} value={query} onChangeText={setQuery} />
       <Segmented items={['All', 'Promos', 'Updates (9+)']} value={tab} onChange={setTab} />
       <Group>
+        {tab !== 'Promos' &&
+          loanNews.map((e, i) => (
+            <Message key={'loan' + i} icon="bank" title={`${e.by} · ${t('EV Smart Loan')}`} sub={e.text} date={shortDate(e.at)} onPress={() => nav.reset('smartloan')} />
+          ))}
         {needsCall(journey) && tab !== 'Promos' && (
           <Message icon="shield" title="Grab will call you about your EV payment" sub="Unpaid for more than 3 days." date="Now" onPress={() => nav.apply(journey!.way)} />
         )}
