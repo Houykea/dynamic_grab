@@ -35,7 +35,7 @@ export class ListApplicationsQuery {
   status?: string;
 
   @IsOptional()
-  @IsIn(["loan", "rent"])
+  @IsIn(["loan", "rent", "rtb", "trade_in"])
   plan?: string;
 
   @IsOptional()

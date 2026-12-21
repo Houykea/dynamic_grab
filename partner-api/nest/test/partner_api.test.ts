@@ -5,6 +5,8 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import pg from "pg";
+import http from "node:http";
+import { createHash } from "node:crypto";
 
 process.env.DATABASE_URL ??= "postgres://postgres:postgres@localhost:5432/evp_test";
 process.env.INLINE_WEBHOOKS = "false";
@@ -13,6 +15,8 @@ process.env.RATE_LIMIT_PER_MINUTE = "60";
 
 const { createApp } = await import("../dist/main.js");
 const { WebhookSender, signature } = await import("../dist/modules/webhooks/webhook-sender.js");
+const { PortalBridgeService } =
+  await import("../dist/modules/portal-bridge/portal-bridge.service.js");
 
 const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
 
@@ -82,7 +86,11 @@ async function call(
   return { status: res.status, json };
 }
 
-let bankTest = "", bankLive = "", bankBTest = "", makerTest = "", makerLive = "";
+let bankTest = "",
+  bankLive = "",
+  bankBTest = "",
+  makerTest = "",
+  makerLive = "";
 
 test("setup: issue keys", async () => {
   bankTest = await issue(BANK_A, true);
@@ -146,17 +154,19 @@ test("checks 1-3: missing, wrong, revoked, suspended, live not enabled", async (
   const susp = "evp_test_" + "ab".repeat(32);
   await sql`
     insert into api_keys (partner_id, key_prefix, key_hash, is_test)
-    values (${SUSPENDED}, ${
-    susp.slice(0, 17)
-  }, encode(sha256(convert_to(${susp}, 'UTF8')), 'hex'), true)
+    values (${SUSPENDED}, ${susp.slice(
+      0,
+      17,
+    )}, encode(sha256(convert_to(${susp}, 'UTF8')), 'hex'), true)
   `;
   assertEquals((await call(susp, "GET", "/v1/me")).json.error.code, "partner_not_active");
   const liveB = "evp_live_" + "cd".repeat(32);
   await sql`
     insert into api_keys (partner_id, key_prefix, key_hash, is_test)
-    values (${BANK_B}, ${
-    liveB.slice(0, 17)
-  }, encode(sha256(convert_to(${liveB}, 'UTF8')), 'hex'), false)
+    values (${BANK_B}, ${liveB.slice(
+      0,
+      17,
+    )}, encode(sha256(convert_to(${liveB}, 'UTF8')), 'hex'), false)
   `;
   assertEquals((await call(liveB, "GET", "/v1/me")).json.error.code, "live_not_enabled");
 });
@@ -170,12 +180,14 @@ test("check 4: endpoint must fit the partner type", async () => {
   assertEquals(r.status, 403);
   assertEquals(r.json.error.code, "not_allowed_for_partner_type");
   assertEquals(
-    (await call(
-      makerTest,
-      "POST",
-      "/v1/applications/00000000-0000-0000-0000-000000000000/review",
-      {},
-    )).status,
+    (
+      await call(
+        makerTest,
+        "POST",
+        "/v1/applications/00000000-0000-0000-0000-000000000000/review",
+        {},
+      )
+    ).status,
     403,
   );
   assertEquals((await call(bankTest, "GET", "/v1/nope")).status, 404);
@@ -298,15 +310,20 @@ test("decision: rules, then the EV maker hears about it", async () => {
     409,
   );
   assertEquals(
-    (await call(bankTest, "POST", `/v1/applications/${apps[1]}/decision`, {
-      decision: "rejected",
-      note: "low income",
-    })).json.status,
+    (
+      await call(bankTest, "POST", `/v1/applications/${apps[1]}/decision`, {
+        decision: "rejected",
+        note: "low income",
+      })
+    ).json.status,
     "rejected",
   );
 
   const ev = await call(makerTest, "GET", "/v1/events");
-  assertEquals(ev.json.data.map((e: { type: string }) => e.type), ["application.approved"]);
+  assertEquals(
+    ev.json.data.map((e: { type: string }) => e.type),
+    ["application.approved"],
+  );
   assertEquals(
     (await call(makerTest, "GET", `/v1/applications/${apps[0]}`)).json.status,
     "approved",
@@ -323,12 +340,13 @@ test("decision: rules, then the EV maker hears about it", async () => {
 });
 
 test("handover: EV maker records it, bank hears, real stock untouched", async () => {
-  const before = (await sql`
+  const before = (
+    await sql`
     select stock
     from ev_models
     where id = '30000000-0000-0000-0000-000000000001'
-  `)[0]
-    .stock;
+  `
+  )[0].stock;
   const bad = await call(makerTest, "POST", `/v1/applications/${apps[0]}/handover`, {
     handover_date: "31-12-2026",
   });
@@ -341,17 +359,20 @@ test("handover: EV maker records it, bank hears, real stock untouched", async ()
   assertEquals(h.json.status, "handed_over");
   assertEquals(h.json.handover.plate_number, "PP 1A-2345");
   assertEquals(
-    (await call(makerTest, "POST", `/v1/applications/${apps[0]}/handover`, {
-      handover_date: "2027-01-12",
-    })).status,
+    (
+      await call(makerTest, "POST", `/v1/applications/${apps[0]}/handover`, {
+        handover_date: "2027-01-12",
+      })
+    ).status,
     409,
   );
-  const after = (await sql`
+  const after = (
+    await sql`
     select stock
     from ev_models
     where id = '30000000-0000-0000-0000-000000000001'
-  `)[0]
-    .stock;
+  `
+  )[0].stock;
   assertEquals(after, before);
 
   const ev = await call(bankTest, "GET", "/v1/events?after=0");
@@ -368,27 +389,38 @@ test("sandbox for an EV maker: 3 bank-approved loans and 2 rent requests", async
   assertEquals(r.json.created, 5);
   makerApps = r.json.application_ids;
 
-  assertEquals((await call(makerTest, "GET", "/v1/applications?status=approved")).json.data.length, 3);
+  assertEquals(
+    (await call(makerTest, "GET", "/v1/applications?status=approved")).json.data.length,
+    3,
+  );
   assertEquals((await call(makerTest, "GET", "/v1/applications?plan=rent")).json.data.length, 2);
 
   const rent = (await call(makerTest, "GET", `/v1/applications/${makerApps[3]}`)).json;
   assertEquals(rent.plan, "rent");
   assertEquals(rent.status, "sent_to_maker");
   assertEquals(rent.loan, null);
-  assertEquals(rent.rent, { per_day_usd: 5, days: 365 });
+  assertEquals(rent.rent, { per_day_usd: 5, days: 365, months_to_own: null });
   ok(rent.income_report.avg_monthly_earnings_usd > 0, "the EV maker sees earnings for a rental");
 
   // For a loan the EV maker sees the Grab record, but not the earnings: that is for the bank.
   const loan = (await call(makerTest, "GET", `/v1/applications/${makerApps[0]}`)).json;
   ok(loan.income_report.months_on_grab > 0);
   ok(!("avg_monthly_earnings_usd" in loan.income_report));
-  assertEquals((await call(makerTest, "GET", `/v1/applications/${makerApps[3]}/income-report`)).status, 200);
-  assertEquals((await call(makerTest, "GET", `/v1/applications/${makerApps[0]}/income-report`)).status, 403);
+  assertEquals(
+    (await call(makerTest, "GET", `/v1/applications/${makerApps[3]}/income-report`)).status,
+    200,
+  );
+  assertEquals(
+    (await call(makerTest, "GET", `/v1/applications/${makerApps[0]}/income-report`)).status,
+    403,
+  );
 
   // A rental never reaches a bank.
   assertEquals((await call(bankTest, "GET", `/v1/applications/${makerApps[3]}`)).status, 404);
 
-  const types = (await call(makerTest, "GET", "/v1/events")).json.data.map((e: { type: string }) => e.type);
+  const types = (await call(makerTest, "GET", "/v1/events")).json.data.map(
+    (e: { type: string }) => e.type,
+  );
   assertEquals(types.filter((t: string) => t === "application.approved").length, 3);
   assertEquals(types.filter((t: string) => t === "application.sent_to_maker").length, 2);
 });
@@ -404,7 +436,8 @@ test("rent: the EV maker decides, gets the EV ready and hands it over", async ()
   assertEquals(yes.json.status, "ordered");
   ok(yes.json.decided_at);
   assertEquals(
-    (await call(makerTest, "POST", `/v1/applications/${rentA}/decision`, { decision: "rejected" })).status,
+    (await call(makerTest, "POST", `/v1/applications/${rentA}/decision`, { decision: "rejected" }))
+      .status,
     409,
   );
 
@@ -417,21 +450,29 @@ test("rent: the EV maker decides, gets the EV ready and hands it over", async ()
 
   // A rent decision takes no rate or payout date.
   assertEquals(
-    (await call(makerTest, "POST", `/v1/applications/${makerApps[0]}/decision`, { decision: "approved" })).status,
+    (
+      await call(makerTest, "POST", `/v1/applications/${makerApps[0]}/decision`, {
+        decision: "approved",
+      })
+    ).status,
     403,
     "the bank decides loans",
   );
 
   // Steps go in order.
-  const skip = await call(makerTest, "POST", `/v1/applications/${rentA}/progress`, { step: "ready" });
+  const skip = await call(makerTest, "POST", `/v1/applications/${rentA}/progress`, {
+    step: "ready",
+  });
   assertEquals(skip.status, 409);
   assertMatch(skip.json.error.message, /next step is preparing/);
   assertEquals(
-    (await call(makerTest, "POST", `/v1/applications/${rentA}/progress`, { step: "preparing" })).json.status,
+    (await call(makerTest, "POST", `/v1/applications/${rentA}/progress`, { step: "preparing" }))
+      .json.status,
     "preparing",
   );
   assertEquals(
-    (await call(makerTest, "POST", `/v1/applications/${rentA}/progress`, { step: "ready" })).json.status,
+    (await call(makerTest, "POST", `/v1/applications/${rentA}/progress`, { step: "ready" })).json
+      .status,
     "ready",
   );
 
@@ -456,10 +497,17 @@ test("loan steps: bank review, then ordered and handed over, and the bank hears 
   const id = r.json.application_ids[0];
   const after = (await call(bankTest, "GET", "/v1/events")).json.next_after;
 
-  assertEquals((await call(bankTest, "POST", `/v1/applications/${id}/review`)).json.status, "bank_review");
+  assertEquals(
+    (await call(bankTest, "POST", `/v1/applications/${id}/review`)).json.status,
+    "bank_review",
+  );
   assertEquals((await call(bankTest, "POST", `/v1/applications/${id}/review`)).status, 409);
   assertEquals((await call(makerTest, "POST", `/v1/applications/${id}/review`)).status, 403);
-  assertEquals((await call(makerTest, "GET", `/v1/applications/${id}`)).status, 404, "not yet approved");
+  assertEquals(
+    (await call(makerTest, "GET", `/v1/applications/${id}`)).status,
+    404,
+    "not yet approved",
+  );
 
   const ok2 = await call(bankTest, "POST", `/v1/applications/${id}/decision`, {
     decision: "approved",
@@ -469,7 +517,8 @@ test("loan steps: bank review, then ordered and handed over, and the bank hears 
   assertEquals(ok2.json.status, "approved", JSON.stringify(ok2.json));
 
   assertEquals(
-    (await call(makerTest, "POST", `/v1/applications/${id}/progress`, { step: "ordered" })).json.status,
+    (await call(makerTest, "POST", `/v1/applications/${id}/progress`, { step: "ordered" })).json
+      .status,
     "ordered",
   );
   const h = await call(makerTest, "POST", `/v1/applications/${id}/handover`, {
@@ -575,6 +624,135 @@ test("audit: every API call is logged with its status", async () => {
   `;
   assertEquals(typeof r.new_data.status, "number");
 });
+
+test("portal bridge: the driver app's requests reach partners, and their answers go back", async () => {
+  // A fake Grab website with the same /api/db as portal-api.js
+  const portal = {
+    partners: [
+      { id: "p-bridge-bank", name: "Bridge Bank", type: "bank" },
+      { id: "p-bridge-maker", name: "Bridge Motors", type: "oem" },
+    ],
+    models: [
+      {
+        id: "m-bridge",
+        name: "Bridge tuk-tuk",
+        maker: "p-bridge-maker",
+        kind: "tuk-tuk",
+        price: 4000,
+      },
+    ],
+    drivers: [
+      {
+        id: "D-APP",
+        name: "Dara Sok",
+        phone: "+855 12 345 678",
+        area: "Toul Kork",
+        tenure: 3.7,
+        rating: 5,
+        trips30: 210,
+        avgDaily: 24,
+        plan: "loan",
+        stage: "bank_review",
+        bankId: "p-bridge-bank",
+        modelId: "m-bridge",
+        loan: { amount: 3000, term: 24 },
+        updatedAt: new Date().toISOString(),
+        events: [],
+      },
+      {
+        id: "D-APP-2",
+        name: "Sopheap Kim",
+        phone: "+855 12 999 001",
+        area: "Sen Sok",
+        tenure: 2,
+        rating: 4.8,
+        trips30: 180,
+        avgDaily: 20,
+        plan: "rtb",
+        stage: "maker_review",
+        makerId: "p-bridge-maker",
+        modelId: "m-bridge",
+        offer: { daily: 6.2, months: 30, trialDays: 7, deposit: 0 },
+        updatedAt: new Date().toISOString(),
+        events: [],
+      },
+    ],
+  };
+  const server = http.createServer((req, res) => {
+    let body = "";
+    req.on("data", (chunk) => (body += chunk));
+    req.on("end", () => {
+      if (req.method === "POST") {
+        const { driver } = JSON.parse(body);
+        const i = portal.drivers.findIndex((d) => d.id === driver.id);
+        portal.drivers[i] = driver;
+      }
+      res.setHeader("content-type", "application/json");
+      res.end(JSON.stringify({ rev: 1, db: portal }));
+    });
+  });
+  await new Promise<void>((done) => server.listen(0, done));
+  const url = `http://localhost:${(server.address() as { port: number }).port}/api/db`;
+  const bridge = app.get(PortalBridgeService);
+
+  try {
+    // 1. Both requests are created here
+    assertEquals(await bridge.sync(url), { created: 2, updated: 0 });
+
+    const bank = await issue(portalUuid("p-bridge-bank"), true);
+    const maker = await issue(portalUuid("p-bridge-maker"), true);
+
+    const loans = (await call(bank, "GET", "/v1/applications")).json.data;
+    assertEquals(loans.length, 1);
+    assertEquals(loans[0].driver.full_name, "Dara Sok");
+    assertEquals(loans[0].loan.amount_usd, 3000);
+
+    const rtb = (await call(maker, "GET", "/v1/applications?plan=rtb")).json.data;
+    assertEquals(rtb.length, 1);
+    assertEquals(rtb[0].rent.months_to_own, 30);
+
+    // 2. The partners answer
+    const yes = await call(bank, "POST", `/v1/applications/${loans[0].id}/decision`, {
+      decision: "approved",
+      offered_rate_pct: 8,
+      payout_date: "2027-02-01",
+    });
+    assertEquals(yes.status, 200);
+    const no = await call(maker, "POST", `/v1/applications/${rtb[0].id}/decision`, {
+      decision: "rejected",
+      note: "No stock this month",
+    });
+    assertEquals(no.status, 200);
+
+    // 3. The app sees the answers
+    assertEquals(await bridge.sync(url), { created: 0, updated: 2 });
+    const [dara, sopheap] = portal.drivers;
+    assertEquals(dara.stage, "ordered");
+    assertEquals(dara.loan.rate, 8);
+    ok(dara.events.at(-1).text.startsWith("Approved at 8%"));
+    assertEquals(sopheap.stage, "declined");
+    assertEquals(sopheap.events.at(-1).text, "Declined: No stock this month");
+
+    // Nothing left to do
+    assertEquals(await bridge.sync(url), { created: 0, updated: 0 });
+
+    // 4. After a no, the driver tries another plan with the same maker: a new request
+    sopheap.plan = "rent";
+    sopheap.stage = "maker_review";
+    sopheap.updatedAt = new Date(Date.now() + 1000).toISOString();
+    assertEquals(await bridge.sync(url), { created: 1, updated: 0 });
+  } finally {
+    server.close();
+  }
+});
+
+// The bridge's portal id -> UUID rule
+function portalUuid(id: string) {
+  const hex = createHash("md5")
+    .update("evp-portal:" + id)
+    .digest("hex");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
+}
 
 test("check 5: rate limit, 60 calls a minute", async () => {
   const key = await issue(BANK_B, true);

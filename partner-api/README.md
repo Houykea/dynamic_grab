@@ -52,13 +52,25 @@ Authorization: Bearer evp_test_...
 
 ## How an application moves
 
-| Step | Loan | Rent | Status after |
+| Step | Loan | Rent / rent to buy (`rtb`) | Status after |
 | --- | --- | --- | --- |
 | 1. Driver applies | Goes to the bank | Goes to the EV maker | `sent_to_bank` or `sent_to_maker` |
 | 2. Review (optional) | Bank | No review | `bank_review` |
 | 3. Yes or no | Bank | EV maker | Loan: `approved`. Rent: `ordered`. No: `rejected` |
 | 4. Get the EV ready | EV maker | EV maker | `ordered`, `preparing`, `ready` |
 | 5. Hand it over | EV maker | EV maker | `handed_over` |
+
+## Linked to the driver app
+
+The driver app and the Grab website share their data. With `PORTAL_URL` set (Docker sets it), this API checks the Grab website every 5 seconds:
+
+| In the driver app | Here |
+| --- | --- |
+| Driver asks a bank for a loan | A new `loan` application for that bank |
+| Driver asks a maker for rent or rent to buy | A new `rent` or `rtb` application for that maker |
+| Shows the answer and each step | When a partner decides, prepares or hands over |
+
+Start the Grab website first (`npm run dev` in the project root, port 5180), then this API.
 
 ## What each partner can do
 

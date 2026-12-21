@@ -5,6 +5,7 @@
 -- Two ways a driver gets an EV:
 --   loan: sent_to_bank -> (bank_review) -> approved -> ordered -> preparing -> ready -> handed_over
 --   rent: sent_to_maker -> ordered -> preparing -> ready -> handed_over
+--   rtb (rent to buy) and trade_in go through the EV maker the same way as rent.
 -- "ordered", "preparing" and "ready" are optional: the EV maker may hand over straight away.
 
 -- New statuses. These must be committed before anything below uses them, so they run on their own.
@@ -21,7 +22,7 @@ begin;
 -- ---------------------------------------------------------------- applications: loan or rent
 
 alter table applications
-  add column if not exists plan text not null default 'loan' check (plan in ('loan', 'rent')),
+  add column if not exists plan text not null default 'loan' check (plan in ('loan', 'rent', 'rtb', 'trade_in')),
   add column if not exists rent_per_day_usd numeric(8,2) check (rent_per_day_usd > 0),
   add column if not exists rent_days int check (rent_days > 0);
 
@@ -64,7 +65,7 @@ begin
     if new.status = 'sent_to_bank' and new.plan <> 'loan' then
       raise exception 'Application % is a rental, send it to the EV maker', new.id;
     end if;
-    if new.status = 'sent_to_maker' and new.plan <> 'rent' then
+    if new.status = 'sent_to_maker' and new.plan = 'loan' then
       raise exception 'Application % is a loan, send it to the bank', new.id;
     end if;
     new.sent_at := now();
@@ -121,7 +122,7 @@ begin
       tell := tell || bank;
     end if;
     if old.status in ('approved', 'ordered', 'preparing', 'ready')
-       or (new.plan = 'rent' and old.status <> 'draft') then
+       or (new.plan <> 'loan' and old.status <> 'draft') then
       tell := tell || maker;
     end if;
   end if;
@@ -161,7 +162,7 @@ language sql stable security definer set search_path = public as $$
   select exists (select 1 from ev_models m where m.id = app.ev_model_id and m.maker_id = my_partner())
      and (
        app.status in ('approved', 'ordered', 'preparing', 'ready', 'handed_over')
-       or (app.plan = 'rent' and app.status <> 'draft'
+       or (app.plan <> 'loan' and app.status <> 'draft'
            and exists (select 1 from consents c where c.application_id = app.id and c.revoked_at is null))
      )
 $$;
@@ -182,6 +183,6 @@ create policy maker_moves on applications for update to authenticated
 drop policy if exists maker_rent_income on income_reports;
 create policy maker_rent_income on income_reports for select to authenticated
   using (exists (select 1 from applications a
-                  where a.income_report_id = income_reports.id and a.plan = 'rent' and maker_can_see(a)));
+                  where a.income_report_id = income_reports.id and a.plan <> 'loan' and maker_can_see(a)));
 
 commit;

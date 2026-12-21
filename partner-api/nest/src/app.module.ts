@@ -8,6 +8,7 @@ import { ApplicationsModule } from "./modules/applications/applications.module.j
 import { CatalogModule } from "./modules/catalog/catalog.module.js";
 import { EventsModule } from "./modules/events/events.module.js";
 import { MeModule } from "./modules/me/me.module.js";
+import { PortalBridgeModule } from "./modules/portal-bridge/portal-bridge.module.js";
 import { SandboxModule } from "./modules/sandbox/sandbox.module.js";
 import { WebhooksModule } from "./modules/webhooks/webhooks.module.js";
 
@@ -22,6 +23,7 @@ import { WebhooksModule } from "./modules/webhooks/webhooks.module.js";
     EventsModule,
     WebhooksModule,
     SandboxModule,
+    PortalBridgeModule,
   ],
 })
 export class AppModule {}

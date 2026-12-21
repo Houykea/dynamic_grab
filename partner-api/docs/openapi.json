@@ -325,7 +325,9 @@
               "type": "string",
               "enum": [
                 "loan",
-                "rent"
+                "rent",
+                "rtb",
+                "trade_in"
               ]
             }
           },
@@ -1214,7 +1216,9 @@
             "type": "string",
             "enum": [
               "loan",
-              "rent"
+              "rent",
+              "rtb",
+              "trade_in"
             ]
           },
           "status": {
@@ -1331,6 +1335,12 @@
               },
               "days": {
                 "type": "integer"
+              },
+              "months_to_own": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
               }
             }
           },

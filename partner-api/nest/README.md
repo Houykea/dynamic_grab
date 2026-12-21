@@ -36,6 +36,8 @@ demo test keys.
 | `PORT` | 3000 | Port to listen on. |
 | `RATE_LIMIT_PER_MINUTE` | 60 | Calls a partner may make each minute. |
 | `INLINE_WEBHOOKS` | true | Send due webhooks right after each call that changes data. |
+| `PORTAL_URL` | off | The Grab website's `/api/db`. Links the driver app to this API (see below). |
+| `PORTAL_SYNC_SECONDS` | 5 | How often the link checks the Grab website. |
 | `WEBHOOK_CRON` | true | Send due webhooks and retries every minute. |
 
 ## Test it
@@ -81,7 +83,8 @@ src/
     ├── events/                 GET /v1/events
     ├── webhooks/               register webhooks, plus webhook-sender.ts (signing, retries)
     ├── me/                     GET /v1/me
-    └── sandbox/                POST /v1/sandbox/reset
+    ├── sandbox/                POST /v1/sandbox/reset
+    └── portal-bridge/          links the driver app to this API (PORTAL_URL)
 ```
 
 To add a feature: make `modules/<name>/` with a controller, a DTO, a service and a module, then add the module to `app.module.ts`.

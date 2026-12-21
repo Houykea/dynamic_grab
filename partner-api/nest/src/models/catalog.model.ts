@@ -35,3 +35,17 @@ export class EvModel {
   @Column("timestamptz") created_at: Date;
   @Column("timestamptz") updated_at: Date;
 }
+
+// An EV maker's prices for renting and rent to buy, for one EV model
+@Entity("maker_offers")
+export class MakerOffer {
+  @PrimaryGeneratedColumn("uuid") id: string;
+  @Column("uuid") maker_id: string;
+  @Column("uuid") ev_model_id: string;
+  @Column({ type: "numeric", nullable: true }) rent_daily_usd: string | null;
+  @Column({ type: "numeric", nullable: true }) rtb_daily_usd: string | null;
+  @Column({ type: "int", nullable: true }) rtb_months: number | null;
+  @Column("int") trial_days: number;
+  @Column("numeric") deposit_usd: string;
+  @Column("boolean") is_active: boolean;
+}

@@ -19,6 +19,9 @@ export const APPLICATION_STATUSES = [
 ] as const;
 export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
 
+export const PLANS = ["loan", "rent", "rtb", "trade_in"] as const;
+export type Plan = (typeof PLANS)[number];
+
 @Entity("drivers")
 export class Driver {
   @PrimaryGeneratedColumn("uuid") id: string;
@@ -49,8 +52,9 @@ export class Application {
   @PrimaryGeneratedColumn("uuid") id: string;
   @Column("uuid") driver_id: string;
 
-  // loan: a bank lends the money. rent: the EV maker rents the EV out, no bank.
-  @Column("text") plan: "loan" | "rent";
+  // loan: a bank lends the money.
+  // rent, rtb (rent to buy) and trade_in: the EV maker decides, no bank.
+  @Column("text") plan: Plan;
   @Column({ type: "uuid", nullable: true }) loan_product_id: string | null;
   @Column("uuid") ev_model_id: string;
   @Column("uuid") income_report_id: string;
@@ -58,6 +62,8 @@ export class Application {
   @Column({ type: "int", nullable: true }) term_months: number | null;
   @Column({ type: "numeric", nullable: true }) daily_payment_usd: string | null;
   @Column({ type: "numeric", nullable: true }) rent_per_day_usd: string | null;
+  @Column({ type: "int", nullable: true }) rtb_months: number | null;
+  @Column({ type: "uuid", nullable: true }) maker_offer_id: string | null;
   @Column({ type: "int", nullable: true }) rent_days: number | null;
   @Column("text") status: ApplicationStatus;
   @Column({ type: "numeric", nullable: true }) offered_rate_pct: string | null;
@@ -85,4 +91,24 @@ export class Handover {
   @Column("uuid") application_id: string;
   @Column("date") handover_date: string;
   @Column({ type: "text", nullable: true }) plate_number: string | null;
+}
+
+@Entity("trade_in_checks")
+export class TradeInCheck {
+  @PrimaryGeneratedColumn("uuid") id: string;
+  @Column("uuid") application_id: string;
+  @Column("text") old_vehicle: string;
+  @Column("numeric") value_usd: string;
+  @Column("text") result: "accepted" | "rejected";
+  @Column({ type: "text", nullable: true }) note: string | null;
+  @Column("timestamptz") checked_at: Date;
+}
+
+@Entity("payments")
+export class Payment {
+  @PrimaryGeneratedColumn("increment", { type: "bigint" }) id: string;
+  @Column("uuid") application_id: string;
+  @Column("date") paid_on: string;
+  @Column("numeric") amount_usd: string;
+  @Column("text") source: string;
 }

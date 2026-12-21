@@ -1,11 +1,12 @@
 // Business logic for applications.
 //
 // Loan: the bank decides, then the EV maker prepares the EV and hands it over.
-// Rent: the EV maker decides, prepares the EV and hands it over. No bank.
+// Rent, rent to buy (rtb) and trade-in: the EV maker decides, prepares the EV and hands it over.
+// No bank.
 //
 // Who can see what:
 //   bank     - its own loans, after the driver agrees to share
-//   EV maker - rentals of its EVs, and loans once the bank approves
+//   EV maker - rent, rent to buy and trade-in requests for its EVs, and loans once the bank approves
 //   test keys only see sandbox data
 
 import { Injectable } from "@nestjs/common";
@@ -171,7 +172,7 @@ export class ApplicationsService {
     return inTransaction(this.db, partner.id, async (em) => {
       const application = await lockApplication(em, partner, id);
 
-      if (application.plan !== "rent") {
+      if (application.plan === "loan") {
         throw new ApiError(
           403,
           "not_allowed_for_partner_type",
@@ -265,7 +266,7 @@ function applicationQuery(em: EntityManager, partner: AuthPartner) {
     query.andWhere("m.maker_id = :partnerId", { partnerId: partner.id }).andWhere(
       `(
         a.status in ('approved', 'ordered', 'preparing', 'ready', 'handed_over')
-        or (a.plan = 'rent' and a.status <> 'draft' and ${driverAgreed})
+        or (a.plan <> 'loan' and a.status <> 'draft' and ${driverAgreed})
       )`,
     );
   }
@@ -290,6 +291,7 @@ function fullApplicationQuery(em: EntityManager, partner: AuthPartner) {
     .addSelect("a.daily_payment_usd", "daily_payment_usd")
     .addSelect("a.rent_per_day_usd", "rent_per_day_usd")
     .addSelect("a.rent_days", "rent_days")
+    .addSelect("a.rtb_months", "rtb_months")
     .addSelect("a.offered_rate_pct", "offered_rate_pct")
     .addSelect("a.payout_date", "payout_date")
     .addSelect("a.decision_note", "decision_note")

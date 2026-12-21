@@ -1,6 +1,6 @@
 # Database diagram (ERD)
 
-Main columns only. Full tables: `database/ev_pathway_schema.sql` and `database/ev_pathway_rent_and_steps.sql`.
+Main columns only. Full tables: `database/ev_pathway_schema.sql`, `ev_pathway_rent_and_steps.sql` and `ev_pathway_driver_side.sql`.
 
 ![ERD](erd.png)
 
@@ -24,6 +24,12 @@ erDiagram
     applications ||--o| handovers : "EV handed over"
     applications ||--o{ events : "changes"
     webhooks ||--o{ webhook_deliveries : "tries"
+    partners ||--o{ maker_offers : "maker offers"
+    ev_models ||--o{ maker_offers : "for"
+    maker_offers |o--o{ applications : "rent / rtb plan"
+    applications ||--o| trade_in_checks : "old vehicle"
+    applications ||--o{ payments : "daily payment"
+
     events ||--o{ webhook_deliveries : "sent as"
 
     partners {
@@ -67,6 +73,7 @@ erDiagram
         text full_name
         text phone
         boolean is_test
+        uuid user_id "driver app login"
     }
     driver_documents {
         uuid id PK
@@ -86,7 +93,8 @@ erDiagram
         uuid loan_product_id FK "null for rent"
         uuid ev_model_id FK
         uuid income_report_id FK
-        text plan "loan or rent"
+        uuid maker_offer_id FK
+        text plan "loan, rent, rtb, trade_in"
         text status
         numeric offered_rate_pct
     }
@@ -125,5 +133,29 @@ erDiagram
         uuid actor_partner
         text action
         jsonb new_data
+    }
+    maker_offers {
+        uuid id PK
+        uuid maker_id FK
+        uuid ev_model_id FK
+        numeric rent_daily_usd
+        numeric rtb_daily_usd
+        int rtb_months
+        int trial_days
+        numeric deposit_usd
+    }
+    trade_in_checks {
+        uuid id PK
+        uuid application_id FK
+        text old_vehicle
+        numeric value_usd
+        text result
+    }
+    payments {
+        bigint id PK
+        uuid application_id FK
+        date paid_on
+        numeric amount_usd
+        text source "Grab earnings"
     }
 ```

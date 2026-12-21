@@ -2,13 +2,13 @@
 
 import type { AuthPartner } from "../../common/current-partner.js";
 
-// The bank sees the driver's earnings for a loan. The EV maker sees them for a rental.
+// The bank sees the driver's earnings for a loan. The EV maker sees them for its own plans.
 // For a loan, the EV maker only sees months on Grab, trips and rating.
 export function seesIncome(partner: AuthPartner, plan: string) {
   if (partner.type === "bank") {
     return true;
   }
-  return plan === "rent";
+  return plan !== "loan";
 }
 
 // Postgres numbers come back as text, so turn them into numbers. Keep null as null.
@@ -49,6 +49,8 @@ export function applicationJson(r: any, partner: AuthPartner) {
     rent = {
       per_day_usd: num(r.rent_per_day_usd),
       days: r.rent_days,
+      // Rent to buy: the EV is the driver's after this many months
+      months_to_own: r.rtb_months ?? null,
     };
   }
 

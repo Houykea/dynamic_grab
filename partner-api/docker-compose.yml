@@ -22,6 +22,7 @@ services:
       - ./database/local_test_1_supabase_stubs.sql:/docker-entrypoint-initdb.d/01_supabase_stubs.sql:ro
       - ./database/ev_pathway_schema.sql:/docker-entrypoint-initdb.d/02_schema.sql:ro
       - ./database/ev_pathway_rent_and_steps.sql:/docker-entrypoint-initdb.d/03_rent_and_steps.sql:ro
+      - ./database/ev_pathway_driver_side.sql:/docker-entrypoint-initdb.d/04_driver_side.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d evp"]
       interval: 3s
@@ -34,6 +35,11 @@ services:
       DATABASE_URL: postgres://postgres:postgres@db:5432/evp
       PORT: 3000
       RATE_LIMIT_PER_MINUTE: 60
+      # The Grab website on this computer (npm run dev in the project root). The driver app's
+      # requests come in from there, and partner answers go back. Remove it to turn the link off.
+      PORTAL_URL: http://host.docker.internal:5180/api/db
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "3000:3000"
     depends_on:
