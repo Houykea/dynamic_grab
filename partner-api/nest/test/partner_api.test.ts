@@ -660,6 +660,23 @@ test("portal bridge: the driver app's requests reach partners, and their answers
         events: [],
       },
       {
+        id: "D-APP-3",
+        name: "Vibol Chea",
+        phone: "+855 12 999 002",
+        area: "Daun Penh",
+        tenure: 1,
+        rating: 4.7,
+        trips30: 150,
+        avgDaily: 18,
+        plan: "loan",
+        stage: "bank_review",
+        bankId: "p-amk",
+        modelId: "m-bridge",
+        loan: { amount: 2000, term: 24 },
+        updatedAt: new Date().toISOString(),
+        events: [],
+      },
+      {
         id: "D-APP-2",
         name: "Sopheap Kim",
         phone: "+855 12 999 001",
@@ -696,8 +713,10 @@ test("portal bridge: the driver app's requests reach partners, and their answers
   const bridge = app.get(PortalBridgeService);
 
   try {
-    // 1. Both requests are created here
-    assertEquals(await bridge.sync(url), { created: 2, updated: 0 });
+    // 1. All 3 requests are created here, also for AMK, a bank only the app knows
+    assertEquals(await bridge.sync(url), { created: 3, updated: 0 });
+    const amk = await issue(portalUuid("p-amk"), true);
+    assertEquals((await call(amk, "GET", "/v1/applications")).json.data.length, 1);
 
     const bank = await issue(portalUuid("p-bridge-bank"), true);
     const maker = await issue(portalUuid("p-bridge-maker"), true);
@@ -726,7 +745,7 @@ test("portal bridge: the driver app's requests reach partners, and their answers
 
     // 3. The app sees the answers
     assertEquals(await bridge.sync(url), { created: 0, updated: 2 });
-    const [dara, sopheap] = portal.drivers;
+    const [dara, , sopheap] = portal.drivers;
     assertEquals(dara.stage, "ordered");
     assertEquals(dara.loan.rate, 8);
     ok(dara.events.at(-1).text.startsWith("Approved at 8%"));

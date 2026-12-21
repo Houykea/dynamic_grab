@@ -71,6 +71,15 @@ const KNOWN_IDS: Record<string, string> = {
   "p-byd": "50000000-0000-0000-0000-000000000003",
 };
 
+// Banks in the driver app's sample loans (mobile/src/data/loans.ts)
+const APP_BANKS: Record<string, string> = {
+  "p-aba": "ABA Bank",
+  "p-amk": "AMK Bank",
+  "p-acleda": "ACLEDA Bank",
+  "p-wing": "Wing Bank",
+  "p-cimb": "CIMB Bank",
+};
+
 const VEHICLE: Record<string, string> = { car: "car", "tuk-tuk": "tuktuk", moto: "moto" };
 
 // A new request from the app waits at one of these portal stages
@@ -116,7 +125,7 @@ type LatestApplication = {
 export class PortalBridgeService implements OnModuleInit, OnModuleDestroy {
   private timer?: NodeJS.Timeout;
   private running = false;
-  private lastError = "";
+  private warned = new Set<string>();
 
   constructor(private readonly db: DataSource) {}
 
@@ -140,16 +149,18 @@ export class PortalBridgeService implements OnModuleInit, OnModuleDestroy {
     this.running = true;
     try {
       await this.sync(url);
-      this.lastError = "";
     } catch (error) {
-      // Say it once, not every few seconds (for example while the Grab website is closed)
-      const message = (error as Error).message;
-      if (message !== this.lastError) {
-        console.error("Portal bridge:", message);
-        this.lastError = message;
-      }
+      this.warnOnce((error as Error).message);
     } finally {
       this.running = false;
+    }
+  }
+
+  // Says each problem once, not every few seconds (for example while the Grab website is closed)
+  private warnOnce(message: string) {
+    if (!this.warned.has(message)) {
+      console.error("Portal bridge:", message);
+      this.warned.add(message);
     }
   }
 
@@ -171,16 +182,21 @@ export class PortalBridgeService implements OnModuleInit, OnModuleDestroy {
     await this.savePartners(portal);
 
     for (const driver of portal.drivers) {
-      const latest = await this.latestApplication(driver.id);
+      // One driver with bad data must not stop the others
+      try {
+        const latest = await this.latestApplication(driver.id);
 
-      if (this.isNewRequest(driver, latest)) {
-        await this.createApplication(portal, driver);
-        done.created++;
-        continue;
-      }
+        if (this.isNewRequest(driver, latest)) {
+          await this.createApplication(portal, driver);
+          done.created++;
+          continue;
+        }
 
-      if (latest && (await this.sendStepBack(url, driver, latest))) {
-        done.updated++;
+        if (latest && (await this.sendStepBack(url, driver, latest))) {
+          done.updated++;
+        }
+      } catch (error) {
+        this.warnOnce(`${driver.id}: ${(error as Error).message}`);
       }
     }
     return done;
@@ -274,7 +290,15 @@ export class PortalBridgeService implements OnModuleInit, OnModuleDestroy {
 
   // Partners and EV models the portal has and we don't, added as approved sandbox partners
   private async savePartners(portal: PortalDb) {
-    for (const partner of portal.partners) {
+    // The driver app lists banks the Grab website may not have yet
+    const partners = [...portal.partners];
+    for (const [id, name] of Object.entries(APP_BANKS)) {
+      if (!partners.some((p) => p.id === id)) {
+        partners.push({ id, name, type: "bank" });
+      }
+    }
+
+    for (const partner of partners) {
       let type = "ev_maker";
       if (partner.type === "bank") {
         type = "bank";
