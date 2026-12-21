@@ -1,0 +1,6 @@
+# Only what the Dockerfile copies is needed
+**/node_modules
+**/dist
+nest/test
+*.md
+.git

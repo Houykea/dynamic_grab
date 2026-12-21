@@ -1,0 +1,2250 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>EV Pathway partner API</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+  </head>
+  <body>
+    <!-- The spec below is a copy of docs/openapi.json, so this page opens without a server. -->
+    <script id="api-reference" type="application/json">
+      {
+        "openapi": "3.1.0",
+        "info": {
+          "title": "EV Pathway partner API",
+          "version": "1.0.0",
+          "description": "For banks and EV makers who connect their own systems and dashboards to EV Pathway.\n\n**Start here**\n1. Get a test key (`evp_test_...`) from the partner portal after Grab approves you.\n2. `POST /v1/sandbox/reset` to get 3 fake applications where it is your turn.\n3. `GET /v1/events` (or add a webhook) to see what changed, then act on each application.\n4. When your flow works, Grab turns on live access and you create a live key (`evp_live_...`).\n\n**Rules**\n- Send `Authorization: Bearer <key>` on every call. A test key only sees sandbox data, a live key only real data.\n- Two plans. **loan**: the bank reviews and decides, then the EV maker gets the EV ready and hands it over. **rent**: the EV maker decides, gets the EV ready and hands it over, with no bank.\n- A bank sees a loan only after the driver consents. An EV maker sees a loan after the bank approves, and a rental after the driver consents.\n- A record you may not see returns 404, never 403.\n- 60 calls a minute per partner. Errors look like `{\"error\": {\"code\": \"...\", \"message\": \"...\"}}`.\n\n**Webhooks**: we POST `{id, type, application_id, is_test, created_at}` to your URL. Check the header\n`X-EVP-Signature: t=<unix>,v1=<hex>` where hex = HMAC-SHA256(secret, `<t>.<raw body>`), and reply 2xx within 10 s.\nWe retry after 1 min, 10 min and 1 h. If you miss any, `GET /v1/events?after=<last id>` returns them in order."
+        },
+        "servers": [
+          {
+            "url": "./..",
+            "description": "This server"
+          }
+        ],
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "tags": [
+          {
+            "name": "Account"
+          },
+          {
+            "name": "Catalog"
+          },
+          {
+            "name": "Applications"
+          },
+          {
+            "name": "Events and webhooks"
+          },
+          {
+            "name": "Sandbox"
+          }
+        ],
+        "paths": {
+          "/v1/me": {
+            "get": {
+              "tags": [
+                "Account"
+              ],
+              "summary": "Your company, keys and webhooks",
+              "responses": {
+                "200": {
+                  "description": "Your account",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Me"
+                      }
+                    }
+                  }
+                },
+                "401": {
+                  "description": "Wrong, missing or revoked key",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "403": {
+                  "description": "Partner suspended, live not enabled, or wrong partner type",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "429": {
+                  "description": "More than 60 calls a minute",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "/v1/loan-products": {
+            "get": {
+              "tags": [
+                "Catalog"
+              ],
+              "summary": "List loan products (all active ones, plus your own)",
+              "responses": {
+                "200": {
+                  "description": "Loan products",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/LoanProductList"
+                      }
+                    }
+                  }
+                },
+                "401": {
+                  "description": "Wrong, missing or revoked key",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "403": {
+                  "description": "Partner suspended, live not enabled, or wrong partner type",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "429": {
+                  "description": "More than 60 calls a minute",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "post": {
+              "tags": [
+                "Catalog"
+              ],
+              "summary": "Bank: add a loan product",
+              "requestBody": {
+                "required": true,
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/LoanProductInput"
+                    }
+                  }
+                }
+              },
+              "responses": {
+                "201": {
+                  "description": "Created",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/LoanProduct"
+                      }
+                    }
+                  }
+                },
+                "401": {
+                  "description": "Wrong, missing or revoked key",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "403": {
+                  "description": "Partner suspended, live not enabled, or wrong partner type",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "422": {
+                  "description": "A field is missing or wrong",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "429": {
+                  "description": "More than 60 calls a minute",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "/v1/loan-products/{id}": {
+            "patch": {
+              "tags": [
+                "Catalog"
+              ],
+              "summary": "Bank: change your loan product",
+              "parameters": [
+                {
+                  "name": "id",
+                  "in": "path",
+                  "required": true,
+                  "schema": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                }
+              ],
+              "requestBody": {
+                "required": true,
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/LoanProductPatch"
+                    }
+                  }
+                }
+              },
+              "responses": {
+                "200": {
+                  "description": "Updated",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/LoanProduct"
+                      }
+                    }
+                  }
+                },
+                "401": {
+                  "description": "Wrong, missing or revoked key",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "403": {
+                  "description": "Partner suspended, live not enabled, or wrong partner type",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "404": {
+                  "description": "Not yours or not found",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "422": {
+                  "description": "A field is wrong",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "429": {
+                  "description": "More than 60 calls a minute",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "/v1/ev-models": {
+            "get": {
+              "tags": [
+                "Catalog"
+              ],
+              "summary": "List EV models (all active ones, plus your own)",
+              "responses": {
+                "200": {
+                  "description": "EV models",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/EvModelList"
+                      }
+                    }
+                  }
+                },
+                "401": {
+                  "description": "Wrong, missing or revoked key",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "403": {
+                  "description": "Partner suspended, live not enabled, or wrong partner type",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "429": {
+                  "description": "More than 60 calls a minute",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "post": {
+              "tags": [
+                "Catalog"
+              ],
+              "summary": "EV maker: add an EV model",
+              "requestBody": {
+                "required": true,
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/EvModelInput"
+                    }
+                  }
+                }
+              },
+              "responses": {
+                "201": {
+                  "description": "Created",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/EvModel"
+                      }
+                    }
+                  }
+                },
+                "401": {
+                  "description": "Wrong, missing or revoked key",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "403": {
+                  "description": "Partner suspended, live not enabled, or wrong partner type",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "422": {
+                  "description": "A field is missing or wrong",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "429": {
+                  "description": "More than 60 calls a minute",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "/v1/ev-models/{id}": {
+            "patch": {
+              "tags": [
+                "Catalog"
+              ],
+              "summary": "EV maker: change price, stock or rent of your model",
+              "parameters": [
+                {
+                  "name": "id",
+                  "in": "path",
+                  "required": true,
+                  "schema": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                }
+              ],
+              "requestBody": {
+                "required": true,
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/EvModelPatch"
+                    }
+                  }
+                }
+              },
+              "responses": {
+                "200": {
+                  "description": "Updated",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/EvModel"
+                      }
+                    }
+                  }
+                },
+                "401": {
+                  "description": "Wrong, missing or revoked key",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "403": {
+                  "description": "Partner suspended, live not enabled, or wrong partner type",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "404": {
+                  "description": "Not yours or not found",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "422": {
+                  "description": "A field is wrong",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "429": {
+                  "description": "More than 60 calls a minute",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "/v1/applications": {
+            "get": {
+              "tags": [
+                "Applications"
+              ],
+              "summary": "List applications you may see",
+              "parameters": [
+                {
+                  "name": "status",
+                  "in": "query",
+                  "schema": {
+                    "type": "string",
+                    "enum": [
+                      "sent_to_bank",
+                      "sent_to_maker",
+                      "bank_review",
+                      "approved",
+                      "ordered",
+                      "preparing",
+                      "ready",
+                      "rejected",
+                      "handed_over",
+                      "cancelled"
+                    ]
+                  }
+                },
+                {
+                  "name": "plan",
+                  "in": "query",
+                  "schema": {
+                    "type": "string",
+                    "enum": [
+                      "loan",
+                      "rent"
+                    ]
+                  }
+                },
+                {
+                  "name": "limit",
+                  "in": "query",
+                  "schema": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100,
+                    "default": 50
+                  }
+                },
+                {
+                  "name": "offset",
+                  "in": "query",
+                  "schema": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "default": 0
+                  }
+                }
+              ],
+              "responses": {
+                "200": {
+                  "description": "Applications, newest change first",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/ApplicationList"
+                      }
+                    }
+                  }
+                },
+                "401": {
+                  "description": "Wrong, missing or revoked key",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "403": {
+                  "description": "Partner suspended, live not enabled, or wrong partner type",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "429": {
+                  "description": "More than 60 calls a minute",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "/v1/applications/{id}": {
+            "get": {
+              "tags": [
+                "Applications"
+              ],
+              "summary": "One application",
+              "parameters": [
+                {
+                  "name": "id",
+                  "in": "path",
+                  "required": true,
+                  "schema": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                }
+              ],
+              "responses": {
+                "200": {
+                  "description": "The application",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Application"
+                      }
+                    }
+                  }
+                },
+                "401": {
+                  "description": "Wrong, missing or revoked key",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "403": {
+                  "description": "Partner suspended, live not enabled, or wrong partner type",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "404": {
+                  "description": "Not visible to you",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "429": {
+                  "description": "More than 60 calls a minute",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "/v1/applications/{id}/income-report": {
+            "get": {
+              "tags": [
+                "Applications"
+              ],
+              "summary": "The Grab income report the driver agreed to share (bank for a loan, EV maker for a rental)",
+              "parameters": [
+                {
+                  "name": "id",
+                  "in": "path",
+                  "required": true,
+                  "schema": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                }
+              ],
+              "responses": {
+                "200": {
+                  "description": "Income report",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/IncomeReport"
+                      }
+                    }
+                  }
+                },
+                "401": {
+                  "description": "Wrong, missing or revoked key",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "403": {
+                  "description": "Partner suspended, live not enabled, or wrong partner type",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "404": {
+                  "description": "Not visible to you",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "429": {
+                  "description": "More than 60 calls a minute",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "/v1/applications/{id}/review": {
+            "post": {
+              "tags": [
+                "Applications"
+              ],
+              "summary": "Bank: start the review (for example while calling the driver)",
+              "parameters": [
+                {
+                  "name": "id",
+                  "in": "path",
+                  "required": true,
+                  "schema": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                }
+              ],
+              "responses": {
+                "200": {
+                  "description": "Review started.",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Application"
+                      }
+                    }
+                  }
+                },
+                "401": {
+                  "description": "Wrong, missing or revoked key",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "403": {
+                  "description": "Partner suspended, live not enabled, or wrong partner type",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "404": {
+                  "description": "Not visible to you",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "409": {
+                  "description": "Not in sent_to_bank",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "429": {
+                  "description": "More than 60 calls a minute",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                }
+              },
+              "description": "Moves a loan from sent_to_bank to bank_review. Optional: a bank may decide straight away."
+            }
+          },
+          "/v1/applications/{id}/decision": {
+            "post": {
+              "tags": [
+                "Applications"
+              ],
+              "summary": "Approve or reject (bank for a loan, EV maker for a rental)",
+              "parameters": [
+                {
+                  "name": "id",
+                  "in": "path",
+                  "required": true,
+                  "schema": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                }
+              ],
+              "requestBody": {
+                "required": true,
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DecisionInput"
+                    }
+                  }
+                }
+              },
+              "responses": {
+                "200": {
+                  "description": "Decision saved. For an approved loan the EV maker gets application.approved.",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Application"
+                      }
+                    }
+                  }
+                },
+                "401": {
+                  "description": "Wrong, missing or revoked key",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "403": {
+                  "description": "Partner suspended, live not enabled, or wrong partner type",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "404": {
+                  "description": "Not visible to you",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "409": {
+                  "description": "Not waiting for a decision (for example, already decided)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "422": {
+                  "description": "Rate outside the product range, or a field is missing",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "429": {
+                  "description": "More than 60 calls a minute",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                }
+              },
+              "description": "A bank decides a loan in sent_to_bank or bank_review, with offered_rate_pct and payout_date to approve. An EV maker decides a rental in sent_to_maker with only decision and note. An accepted rental moves to ordered."
+            }
+          },
+          "/v1/applications/{id}/progress": {
+            "post": {
+              "tags": [
+                "Applications"
+              ],
+              "summary": "EV maker: the next step in getting the EV ready",
+              "parameters": [
+                {
+                  "name": "id",
+                  "in": "path",
+                  "required": true,
+                  "schema": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                }
+              ],
+              "requestBody": {
+                "required": true,
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/ProgressInput"
+                    }
+                  }
+                }
+              },
+              "responses": {
+                "200": {
+                  "description": "Step saved.",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Application"
+                      }
+                    }
+                  }
+                },
+                "401": {
+                  "description": "Wrong, missing or revoked key",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "403": {
+                  "description": "Partner suspended, live not enabled, or wrong partner type",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "404": {
+                  "description": "Not visible to you",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "409": {
+                  "description": "Not the next step, or not decided yet",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "422": {
+                  "description": "Rate outside the product range, or a field is missing",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "429": {
+                  "description": "More than 60 calls a minute",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                }
+              },
+              "description": "approved -> ordered -> preparing -> ready. Each step is optional: a handover works from any of them. The bank hears each step of a loan."
+            }
+          },
+          "/v1/applications/{id}/handover": {
+            "post": {
+              "tags": [
+                "Applications"
+              ],
+              "summary": "EV maker: record that the driver got the EV",
+              "parameters": [
+                {
+                  "name": "id",
+                  "in": "path",
+                  "required": true,
+                  "schema": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                }
+              ],
+              "requestBody": {
+                "required": true,
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/HandoverInput"
+                    }
+                  }
+                }
+              },
+              "responses": {
+                "201": {
+                  "description": "Handover saved. For a loan the bank gets application.handed_over.",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Application"
+                      }
+                    }
+                  }
+                },
+                "401": {
+                  "description": "Wrong, missing or revoked key",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "403": {
+                  "description": "Partner suspended, live not enabled, or wrong partner type",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "404": {
+                  "description": "Not visible to you",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "409": {
+                  "description": "Not decided yet, or already handed over",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "422": {
+                  "description": "A field is wrong",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "429": {
+                  "description": "More than 60 calls a minute",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                }
+              },
+              "description": "Works from approved, ordered, preparing or ready."
+            }
+          },
+          "/v1/events": {
+            "get": {
+              "tags": [
+                "Events and webhooks"
+              ],
+              "summary": "Everything that changed for you, oldest first (polling)",
+              "parameters": [
+                {
+                  "name": "after",
+                  "in": "query",
+                  "description": "Last event id you processed",
+                  "schema": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "default": 0
+                  }
+                },
+                {
+                  "name": "limit",
+                  "in": "query",
+                  "schema": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100,
+                    "default": 100
+                  }
+                }
+              ],
+              "responses": {
+                "200": {
+                  "description": "Events. Pass next_after as after next time.",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/EventList"
+                      }
+                    }
+                  }
+                },
+                "401": {
+                  "description": "Wrong, missing or revoked key",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "403": {
+                  "description": "Partner suspended, live not enabled, or wrong partner type",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "429": {
+                  "description": "More than 60 calls a minute",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "/v1/webhooks": {
+            "get": {
+              "tags": [
+                "Events and webhooks"
+              ],
+              "summary": "Your webhook for this key's mode (test or live)",
+              "responses": {
+                "200": {
+                  "description": "Webhooks",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/WebhookList"
+                      }
+                    }
+                  }
+                },
+                "401": {
+                  "description": "Wrong, missing or revoked key",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "403": {
+                  "description": "Partner suspended, live not enabled, or wrong partner type",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "429": {
+                  "description": "More than 60 calls a minute",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "post": {
+              "tags": [
+                "Events and webhooks"
+              ],
+              "summary": "Add your webhook URL. The signing secret is returned once.",
+              "requestBody": {
+                "required": true,
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/WebhookInput"
+                    }
+                  }
+                }
+              },
+              "responses": {
+                "201": {
+                  "description": "Created, with secret",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/WebhookCreated"
+                      }
+                    }
+                  }
+                },
+                "401": {
+                  "description": "Wrong, missing or revoked key",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "403": {
+                  "description": "Partner suspended, live not enabled, or wrong partner type",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "409": {
+                  "description": "You already have one for this mode",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "422": {
+                  "description": "URL must be public https",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "429": {
+                  "description": "More than 60 calls a minute",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "/v1/webhooks/{id}": {
+            "delete": {
+              "tags": [
+                "Events and webhooks"
+              ],
+              "summary": "Remove your webhook",
+              "parameters": [
+                {
+                  "name": "id",
+                  "in": "path",
+                  "required": true,
+                  "schema": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                }
+              ],
+              "responses": {
+                "200": {
+                  "description": "Deleted"
+                },
+                "401": {
+                  "description": "Wrong, missing or revoked key",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "403": {
+                  "description": "Partner suspended, live not enabled, or wrong partner type",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "404": {
+                  "description": "Not found",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "429": {
+                  "description": "More than 60 calls a minute",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "/v1/webhook-deliveries": {
+            "get": {
+              "tags": [
+                "Events and webhooks"
+              ],
+              "summary": "Last 50 tries to reach your webhook",
+              "parameters": [
+                {
+                  "name": "status",
+                  "in": "query",
+                  "schema": {
+                    "type": "string",
+                    "enum": [
+                      "pending",
+                      "succeeded",
+                      "failed"
+                    ]
+                  }
+                }
+              ],
+              "responses": {
+                "200": {
+                  "description": "Deliveries",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DeliveryList"
+                      }
+                    }
+                  }
+                },
+                "401": {
+                  "description": "Wrong, missing or revoked key",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "403": {
+                  "description": "Partner suspended, live not enabled, or wrong partner type",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "429": {
+                  "description": "More than 60 calls a minute",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "/v1/sandbox/reset": {
+            "post": {
+              "tags": [
+                "Sandbox"
+              ],
+              "summary": "Test key only: fresh fake applications where it is your turn",
+              "responses": {
+                "200": {
+                  "description": "Sandbox ready",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/SandboxReset"
+                      }
+                    }
+                  }
+                },
+                "401": {
+                  "description": "Wrong, missing or revoked key",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "403": {
+                  "description": "Live key used",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "409": {
+                  "description": "Add a product or model first",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "429": {
+                  "description": "More than 60 calls a minute",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                }
+              },
+              "description": " An EV maker gets 3 bank-approved loans and 2 rent requests."
+            }
+          }
+        },
+        "components": {
+          "securitySchemes": {
+            "apiKey": {
+              "type": "http",
+              "scheme": "bearer",
+              "bearerFormat": "evp_test_... or evp_live_..."
+            }
+          },
+          "schemas": {
+            "Error": {
+              "type": "object",
+              "properties": {
+                "error": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message"
+                  ]
+                }
+              }
+            },
+            "Me": {
+              "type": "object",
+              "properties": {
+                "partner": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "bank",
+                        "ev_maker"
+                      ]
+                    },
+                    "legal_name": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "live_enabled_at": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                },
+                "this_key": {
+                  "type": "object",
+                  "properties": {
+                    "prefix": {
+                      "type": "string"
+                    },
+                    "is_test": {
+                      "type": "boolean"
+                    }
+                  }
+                },
+                "keys": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                },
+                "webhooks": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            },
+            "LoanProductInput": {
+              "type": "object",
+              "required": [
+                "name",
+                "rate_min_pct",
+                "rate_max_pct",
+                "term_months",
+                "max_amount_usd"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "example": "EV Tuk-tuk Loan"
+                },
+                "rate_min_pct": {
+                  "type": "number",
+                  "example": 5
+                },
+                "rate_max_pct": {
+                  "type": "number",
+                  "example": 10
+                },
+                "term_months": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  },
+                  "example": [
+                    12,
+                    24,
+                    36,
+                    48
+                  ]
+                },
+                "max_amount_usd": {
+                  "type": "number",
+                  "example": 5000
+                },
+                "min_months_on_grab": {
+                  "type": "integer",
+                  "example": 6
+                },
+                "min_monthly_earnings_usd": {
+                  "type": "number",
+                  "example": 200
+                },
+                "documents_needed": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "example": [
+                    "national_id"
+                  ]
+                },
+                "is_active": {
+                  "type": "boolean"
+                }
+              }
+            },
+            "LoanProductPatch": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/LoanProductInput"
+                }
+              ],
+              "required": []
+            },
+            "LoanProduct": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/LoanProductInput"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "bank_id": {
+                      "type": "string"
+                    }
+                  }
+                }
+              ]
+            },
+            "LoanProductList": {
+              "type": "object",
+              "properties": {
+                "data": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LoanProduct"
+                  }
+                }
+              }
+            },
+            "EvModelInput": {
+              "type": "object",
+              "required": [
+                "model_name",
+                "vehicle_type",
+                "price_usd"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "model_name": {
+                  "type": "string",
+                  "example": "E-Tuk 3"
+                },
+                "vehicle_type": {
+                  "type": "string",
+                  "enum": [
+                    "moto",
+                    "tuktuk",
+                    "car"
+                  ]
+                },
+                "price_usd": {
+                  "type": "number",
+                  "example": 4800
+                },
+                "battery_warranty_months": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "example": 36
+                },
+                "rent_per_day_usd": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "example": 5
+                },
+                "stock": {
+                  "type": "integer",
+                  "example": 12
+                },
+                "is_active": {
+                  "type": "boolean"
+                }
+              }
+            },
+            "EvModelPatch": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/EvModelInput"
+                }
+              ],
+              "required": []
+            },
+            "EvModel": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/EvModelInput"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "maker_id": {
+                      "type": "string"
+                    }
+                  }
+                }
+              ]
+            },
+            "EvModelList": {
+              "type": "object",
+              "properties": {
+                "data": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EvModel"
+                  }
+                }
+              }
+            },
+            "Application": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "plan": {
+                  "type": "string",
+                  "enum": [
+                    "loan",
+                    "rent"
+                  ],
+                  "description": "loan: a bank lends the money. rent: the EV maker rents the EV out."
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "sent_to_bank",
+                    "sent_to_maker",
+                    "bank_review",
+                    "approved",
+                    "ordered",
+                    "preparing",
+                    "ready",
+                    "rejected",
+                    "handed_over",
+                    "cancelled"
+                  ]
+                },
+                "is_test": {
+                  "type": "boolean"
+                },
+                "driver": {
+                  "type": "object",
+                  "properties": {
+                    "full_name": {
+                      "type": "string"
+                    },
+                    "phone": {
+                      "type": "string"
+                    },
+                    "vehicle_type": {
+                      "type": "string"
+                    },
+                    "province": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "income_report": {
+                  "type": "object",
+                  "description": "Summary of the Grab income report. Earnings are left out for an EV maker on a loan: they are for the bank.",
+                  "properties": {
+                    "months_on_grab": {
+                      "type": "integer"
+                    },
+                    "trips_per_month": {
+                      "type": "integer"
+                    },
+                    "rating": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "avg_monthly_earnings_usd": {
+                      "type": "number"
+                    }
+                  }
+                },
+                "loan": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "product_id": {
+                      "type": "string"
+                    },
+                    "product_name": {
+                      "type": "string"
+                    },
+                    "bank_id": {
+                      "type": "string"
+                    },
+                    "bank_name": {
+                      "type": "string"
+                    },
+                    "amount_usd": {
+                      "type": "number"
+                    },
+                    "term_months": {
+                      "type": "integer"
+                    },
+                    "daily_payment_usd": {
+                      "type": "number"
+                    },
+                    "offered_rate_pct": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "payout_date": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date"
+                    },
+                    "decision_note": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "description": "Null for a rental."
+                },
+                "rent": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "description": "Null for a loan.",
+                  "properties": {
+                    "per_day_usd": {
+                      "type": "number"
+                    },
+                    "days": {
+                      "type": "integer"
+                    }
+                  }
+                },
+                "ev_model": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "model_name": {
+                      "type": "string"
+                    },
+                    "vehicle_type": {
+                      "type": "string"
+                    },
+                    "price_usd": {
+                      "type": "number"
+                    },
+                    "maker_id": {
+                      "type": "string"
+                    },
+                    "maker_name": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "decision_note": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "From the bank (loan) or the EV maker (rent)."
+                },
+                "handover": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "handover_date": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "plate_number": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                },
+                "created_at": {
+                  "type": "string"
+                },
+                "sent_at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "decided_at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "updated_at": {
+                  "type": "string"
+                }
+              }
+            },
+            "ApplicationList": {
+              "type": "object",
+              "properties": {
+                "data": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Application"
+                  }
+                },
+                "has_more": {
+                  "type": "boolean"
+                }
+              }
+            },
+            "IncomeReport": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "months_on_grab": {
+                  "type": "integer"
+                },
+                "trips_per_month": {
+                  "type": "integer"
+                },
+                "avg_monthly_earnings_usd": {
+                  "type": "number"
+                },
+                "rating": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "mock",
+                    "grab_api"
+                  ]
+                },
+                "period_end": {
+                  "type": "string",
+                  "format": "date"
+                }
+              }
+            },
+            "DecisionInput": {
+              "type": "object",
+              "required": [
+                "decision"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "decision": {
+                  "type": "string",
+                  "enum": [
+                    "approved",
+                    "rejected"
+                  ]
+                },
+                "offered_rate_pct": {
+                  "type": "number",
+                  "description": "Bank, required to approve. Must be inside the product's rate range."
+                },
+                "payout_date": {
+                  "type": "string",
+                  "format": "date",
+                  "description": "Bank, required to approve."
+                },
+                "note": {
+                  "type": "string"
+                }
+              }
+            },
+            "HandoverInput": {
+              "type": "object",
+              "required": [
+                "handover_date"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "handover_date": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "plate_number": {
+                  "type": "string",
+                  "example": "PP 1A-2345"
+                }
+              }
+            },
+            "Event": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "application.sent_to_bank",
+                    "application.sent_to_maker",
+                    "application.consent_revoked",
+                    "application.approved",
+                    "application.ordered",
+                    "application.preparing",
+                    "application.ready",
+                    "application.cancelled",
+                    "application.handed_over"
+                  ]
+                },
+                "application_id": {
+                  "type": "string"
+                },
+                "is_test": {
+                  "type": "boolean"
+                },
+                "created_at": {
+                  "type": "string"
+                }
+              }
+            },
+            "EventList": {
+              "type": "object",
+              "properties": {
+                "data": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Event"
+                  }
+                },
+                "next_after": {
+                  "type": "integer"
+                }
+              }
+            },
+            "WebhookInput": {
+              "type": "object",
+              "required": [
+                "url"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "url": {
+                  "type": "string",
+                  "example": "https://bank.example.com/evp/webhook"
+                }
+              }
+            },
+            "WebhookList": {
+              "type": "object",
+              "properties": {
+                "data": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "url": {
+                        "type": "string"
+                      },
+                      "is_test": {
+                        "type": "boolean"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "WebhookCreated": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                },
+                "is_test": {
+                  "type": "boolean"
+                },
+                "secret": {
+                  "type": "string"
+                }
+              }
+            },
+            "DeliveryList": {
+              "type": "object",
+              "properties": {
+                "data": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            },
+            "SandboxReset": {
+              "type": "object",
+              "properties": {
+                "removed": {
+                  "type": "integer"
+                },
+                "created": {
+                  "type": "integer"
+                },
+                "application_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "next_step": {
+                  "type": "string"
+                }
+              }
+            },
+            "ProgressInput": {
+              "type": "object",
+              "required": [
+                "step"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "step": {
+                  "type": "string",
+                  "enum": [
+                    "ordered",
+                    "preparing",
+                    "ready"
+                  ],
+                  "description": "The next step. approved goes to ordered, ordered to preparing, preparing to ready."
+                }
+              }
+            }
+          }
+        }
+      }
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/@scalar/api-reference@1"></script>
+  </body>
+</html>

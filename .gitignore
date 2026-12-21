@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Partner API: the test dashboards stay on each developer's computer
+partner-api/test-frontend/
+partner-api/docker-compose.override.yml

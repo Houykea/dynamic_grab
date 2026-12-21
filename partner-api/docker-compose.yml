@@ -1,0 +1,45 @@
+# The partner API with its own Postgres, for running on any computer with Docker.
+#
+#   docker compose up -d --build                 start Postgres and the API on http://localhost:3000
+#   docker compose exec api npm run demo:seed    once: the portal's demo drivers and the 2 demo test keys
+#   docker compose down                          stop (add -v to also wipe the database)
+#
+# API docs: http://localhost:3000/v1/docs
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: evp
+    ports:
+      - "5433:5432"   # 5433 on your computer, so it doesn't clash with a local Postgres
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      # Run once, in this order, when the database is first created.
+      # Supabase already has the auth and storage parts, so step 1 is only for plain Postgres.
+      - ./database/local_test_1_supabase_stubs.sql:/docker-entrypoint-initdb.d/01_supabase_stubs.sql:ro
+      - ./database/ev_pathway_schema.sql:/docker-entrypoint-initdb.d/02_schema.sql:ro
+      - ./database/ev_pathway_rent_and_steps.sql:/docker-entrypoint-initdb.d/03_rent_and_steps.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d evp"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: .
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@db:5432/evp
+      PORT: 3000
+      RATE_LIMIT_PER_MINUTE: 60
+    ports:
+      - "3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  db-data:

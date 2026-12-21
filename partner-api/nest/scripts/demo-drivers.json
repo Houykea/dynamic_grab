@@ -1,0 +1,1134 @@
+{
+  "exportedAt": "2026-12-21T04:21:48.787Z",
+  "partners": [
+    {
+      "id": "p-aba",
+      "name": "ABA Bank",
+      "type": "bank"
+    },
+    {
+      "id": "p-byd",
+      "name": "BYD",
+      "type": "oem"
+    },
+    {
+      "id": "p-oinion",
+      "name": "ONiON",
+      "type": "oem"
+    }
+  ],
+  "models": [
+    {
+      "id": "m-dolphin",
+      "maker": "p-byd",
+      "kind": "car",
+      "name": "BYD Dolphin",
+      "battery": 44.9,
+      "range": 340,
+      "price": 24900,
+      "stock": 5
+    },
+    {
+      "id": "m-atto3",
+      "maker": "p-byd",
+      "kind": "car",
+      "name": "BYD Atto 3",
+      "battery": 60.5,
+      "range": 410,
+      "price": 32900,
+      "stock": 3
+    },
+    {
+      "id": "m-tuk",
+      "maker": "p-oinion",
+      "kind": "tuk-tuk",
+      "name": "ONiON EV tuk-tuk",
+      "battery": 7.2,
+      "range": 120,
+      "price": 4800,
+      "stock": 14
+    },
+    {
+      "id": "m-moto",
+      "maker": "p-oinion",
+      "kind": "moto",
+      "name": "ONiON EV moto",
+      "battery": 3.6,
+      "range": 90,
+      "price": 2100,
+      "stock": 22
+    }
+  ],
+  "drivers": [
+    {
+      "id": "D-1100",
+      "name": "Sokha Chan",
+      "phone": "+855 17 837 765",
+      "area": "Russey Keo",
+      "tenure": 2,
+      "rating": 4.72,
+      "trips30": 237,
+      "avgDaily": 45,
+      "plan": "rent",
+      "stage": "lead",
+      "modelId": "m-dolphin",
+      "updatedAt": 2,
+      "events": [
+        {
+          "at": 921.6,
+          "by": "Driver app",
+          "text": "Sent the Grab income report to BYD, for renting the BYD Dolphin"
+        }
+      ],
+      "partnerId": "p-byd"
+    },
+    {
+      "id": "D-1107",
+      "name": "Dara Kim",
+      "phone": "+855 10 708 545",
+      "area": "Mean Chey",
+      "tenure": 6,
+      "rating": 4.85,
+      "trips30": 273,
+      "avgDaily": 24,
+      "plan": "loan",
+      "stage": "lead",
+      "modelId": "m-tuk",
+      "updatedAt": 5,
+      "events": [
+        {
+          "at": 888,
+          "by": "Driver app",
+          "text": "Sent the Grab income report to ABA Bank, for a loan on the ONiON EV tuk-tuk"
+        }
+      ],
+      "bankId": "p-aba",
+      "loan": {}
+    },
+    {
+      "id": "D-1114",
+      "name": "Sreymom Heng",
+      "phone": "+855 11 369 951",
+      "area": "Sen Sok",
+      "tenure": 1,
+      "rating": 4.92,
+      "trips30": 220,
+      "avgDaily": 26,
+      "plan": "rent",
+      "stage": "lead",
+      "modelId": "m-tuk",
+      "updatedAt": 8,
+      "events": [
+        {
+          "at": 854.4,
+          "by": "Driver app",
+          "text": "Sent the Grab income report to ONiON, for renting the ONiON EV tuk-tuk"
+        }
+      ],
+      "partnerId": "p-oinion"
+    },
+    {
+      "id": "D-1121",
+      "name": "Vibol Touch",
+      "phone": "+855 10 687 434",
+      "area": "7 Makara",
+      "tenure": 1,
+      "rating": 4.61,
+      "trips30": 300,
+      "avgDaily": 43,
+      "plan": "rent",
+      "stage": "lead",
+      "modelId": "m-atto3",
+      "updatedAt": 11,
+      "events": [
+        {
+          "at": 820.8,
+          "by": "Driver app",
+          "text": "Sent the Grab income report to BYD, for renting the BYD Atto 3"
+        }
+      ],
+      "partnerId": "p-byd"
+    },
+    {
+      "id": "D-1128",
+      "name": "Piseth Long",
+      "phone": "+855 14 432 951",
+      "area": "Daun Penh",
+      "tenure": 2,
+      "rating": 4.91,
+      "trips30": 231,
+      "avgDaily": 19,
+      "plan": "loan",
+      "stage": "bank_review",
+      "modelId": "m-tuk",
+      "updatedAt": 14,
+      "events": [
+        {
+          "at": 787.2,
+          "by": "Driver app",
+          "text": "Sent the Grab income report to ABA Bank, for a loan on the ONiON EV tuk-tuk"
+        },
+        {
+          "at": 767.2,
+          "by": "ABA Bank",
+          "text": "Checked the income report, talking with the driver"
+        }
+      ],
+      "bankId": "p-aba",
+      "loan": {}
+    },
+    {
+      "id": "D-1135",
+      "name": "Chanthy Meas",
+      "phone": "+855 14 146 482",
+      "area": "Chroy Changvar",
+      "tenure": 1,
+      "rating": 4.56,
+      "trips30": 203,
+      "avgDaily": 17,
+      "plan": "rent",
+      "stage": "ordered",
+      "modelId": "m-tuk",
+      "updatedAt": 17,
+      "events": [
+        {
+          "at": 753.6,
+          "by": "Driver app",
+          "text": "Sent the Grab income report to ONiON, for renting the ONiON EV tuk-tuk"
+        },
+        {
+          "at": 703.6,
+          "by": "ONiON",
+          "text": "Checked the income report, renting the ONiON EV tuk-tuk to the driver"
+        }
+      ],
+      "partnerId": "p-oinion"
+    },
+    {
+      "id": "D-1142",
+      "name": "Rithy Sok",
+      "phone": "+855 11 365 307",
+      "area": "Russey Keo",
+      "tenure": 3,
+      "rating": 4.85,
+      "trips30": 319,
+      "avgDaily": 59,
+      "plan": "loan",
+      "stage": "bank_review",
+      "modelId": "m-dolphin",
+      "updatedAt": 20,
+      "events": [
+        {
+          "at": 720,
+          "by": "Driver app",
+          "text": "Sent the Grab income report to ABA Bank, for a loan on the BYD Dolphin"
+        },
+        {
+          "at": 700,
+          "by": "ABA Bank",
+          "text": "Checked the income report, talking with the driver"
+        }
+      ],
+      "bankId": "p-aba",
+      "loan": {}
+    },
+    {
+      "id": "D-1149",
+      "name": "Bopha Nhem",
+      "phone": "+855 16 280 705",
+      "area": "Daun Penh",
+      "tenure": 6,
+      "rating": 4.6,
+      "trips30": 306,
+      "avgDaily": 23,
+      "plan": "loan",
+      "stage": "bank_review",
+      "modelId": "m-moto",
+      "updatedAt": 23,
+      "events": [
+        {
+          "at": 686.4,
+          "by": "Driver app",
+          "text": "Sent the Grab income report to ABA Bank, for a loan on the ONiON EV moto"
+        },
+        {
+          "at": 666.4,
+          "by": "ABA Bank",
+          "text": "Checked the income report, talking with the driver"
+        }
+      ],
+      "bankId": "p-aba",
+      "loan": {}
+    },
+    {
+      "id": "D-1156",
+      "name": "Sophal Ouk",
+      "phone": "+855 10 580 579",
+      "area": "Mean Chey",
+      "tenure": 1,
+      "rating": 4.99,
+      "trips30": 237,
+      "avgDaily": 18,
+      "plan": "loan",
+      "stage": "bank_review",
+      "modelId": "m-tuk",
+      "updatedAt": 26,
+      "events": [
+        {
+          "at": 652.8,
+          "by": "Driver app",
+          "text": "Sent the Grab income report to ABA Bank, for a loan on the ONiON EV tuk-tuk"
+        },
+        {
+          "at": 632.8,
+          "by": "ABA Bank",
+          "text": "Checked the income report, talking with the driver"
+        }
+      ],
+      "bankId": "p-aba",
+      "loan": {}
+    },
+    {
+      "id": "D-1163",
+      "name": "Kosal Prum",
+      "phone": "+855 13 484 230",
+      "area": "Chroy Changvar",
+      "tenure": 6,
+      "rating": 4.61,
+      "trips30": 311,
+      "avgDaily": 67,
+      "plan": "loan",
+      "stage": "declined",
+      "modelId": "m-atto3",
+      "updatedAt": 29,
+      "events": [
+        {
+          "at": 619.2,
+          "by": "Driver app",
+          "text": "Sent the Grab income report to ABA Bank, for a loan on the BYD Atto 3"
+        },
+        {
+          "at": 599.2,
+          "by": "ABA Bank",
+          "text": "Checked the income report, talking with the driver"
+        },
+        {
+          "at": 579.2,
+          "by": "ABA Bank",
+          "text": "Not approved. The bank told the driver why."
+        }
+      ],
+      "bankId": "p-aba",
+      "loan": {
+        "given": false,
+        "decidedAt": 579.2
+      }
+    },
+    {
+      "id": "D-1170",
+      "name": "Nary Yim",
+      "phone": "+855 18 251 958",
+      "area": "7 Makara",
+      "tenure": 1,
+      "rating": 4.55,
+      "trips30": 266,
+      "avgDaily": 14,
+      "plan": "rent",
+      "stage": "ordered",
+      "modelId": "m-tuk",
+      "updatedAt": 32,
+      "events": [
+        {
+          "at": 585.6,
+          "by": "Driver app",
+          "text": "Sent the Grab income report to ONiON, for renting the ONiON EV tuk-tuk"
+        },
+        {
+          "at": 535.6,
+          "by": "ONiON",
+          "text": "Checked the income report, renting the ONiON EV tuk-tuk to the driver"
+        }
+      ],
+      "partnerId": "p-oinion"
+    },
+    {
+      "id": "D-1177",
+      "name": "Vanna Seng",
+      "phone": "+855 15 420 450",
+      "area": "Toul Kork",
+      "tenure": 4,
+      "rating": 4.52,
+      "trips30": 305,
+      "avgDaily": 25,
+      "plan": "loan",
+      "stage": "ordered",
+      "modelId": "m-tuk",
+      "updatedAt": 35,
+      "events": [
+        {
+          "at": 552,
+          "by": "Driver app",
+          "text": "Sent the Grab income report to ABA Bank, for a loan on the ONiON EV tuk-tuk"
+        },
+        {
+          "at": 532,
+          "by": "ABA Bank",
+          "text": "Checked the income report, talking with the driver"
+        },
+        {
+          "at": 508,
+          "by": "ABA Bank",
+          "text": "Loan given"
+        },
+        {
+          "at": 502,
+          "by": "ONiON",
+          "text": "Driver ordered the ONiON EV tuk-tuk"
+        }
+      ],
+      "bankId": "p-aba",
+      "loan": {
+        "given": true,
+        "decidedAt": 508
+      }
+    },
+    {
+      "id": "D-1184",
+      "name": "Makara Chea",
+      "phone": "+855 10 200 848",
+      "area": "Russey Keo",
+      "tenure": 5,
+      "rating": 4.93,
+      "trips30": 158,
+      "avgDaily": 69,
+      "plan": "loan",
+      "stage": "ordered",
+      "modelId": "m-dolphin",
+      "updatedAt": 38,
+      "events": [
+        {
+          "at": 518.4,
+          "by": "Driver app",
+          "text": "Sent the Grab income report to ABA Bank, for a loan on the BYD Dolphin"
+        },
+        {
+          "at": 498.4,
+          "by": "ABA Bank",
+          "text": "Checked the income report, talking with the driver"
+        },
+        {
+          "at": 474.4,
+          "by": "ABA Bank",
+          "text": "Loan given"
+        },
+        {
+          "at": 468.4,
+          "by": "BYD",
+          "text": "Driver ordered the BYD Dolphin"
+        }
+      ],
+      "bankId": "p-aba",
+      "loan": {
+        "given": true,
+        "decidedAt": 474.4
+      }
+    },
+    {
+      "id": "D-1191",
+      "name": "Sothea Keo",
+      "phone": "+855 13 735 408",
+      "area": "Chroy Changvar",
+      "tenure": 6,
+      "rating": 4.96,
+      "trips30": 151,
+      "avgDaily": 21,
+      "plan": "loan",
+      "stage": "ordered",
+      "modelId": "m-tuk",
+      "updatedAt": 41,
+      "events": [
+        {
+          "at": 484.8,
+          "by": "Driver app",
+          "text": "Sent the Grab income report to ABA Bank, for a loan on the ONiON EV tuk-tuk"
+        },
+        {
+          "at": 464.8,
+          "by": "ABA Bank",
+          "text": "Checked the income report, talking with the driver"
+        },
+        {
+          "at": 440.8,
+          "by": "ABA Bank",
+          "text": "Loan given"
+        },
+        {
+          "at": 434.8,
+          "by": "ONiON",
+          "text": "Driver ordered the ONiON EV tuk-tuk"
+        }
+      ],
+      "bankId": "p-aba",
+      "loan": {
+        "given": true,
+        "decidedAt": 440.8
+      }
+    },
+    {
+      "id": "D-1198",
+      "name": "Ratha Lim",
+      "phone": "+855 13 436 649",
+      "area": "7 Makara",
+      "tenure": 5,
+      "rating": 4.92,
+      "trips30": 229,
+      "avgDaily": 20,
+      "plan": "loan",
+      "stage": "prep",
+      "modelId": "m-moto",
+      "updatedAt": 44,
+      "events": [
+        {
+          "at": 451.2,
+          "by": "Driver app",
+          "text": "Sent the Grab income report to ABA Bank, for a loan on the ONiON EV moto"
+        },
+        {
+          "at": 431.2,
+          "by": "ABA Bank",
+          "text": "Checked the income report, talking with the driver"
+        },
+        {
+          "at": 407.2,
+          "by": "ABA Bank",
+          "text": "Loan given"
+        },
+        {
+          "at": 401.2,
+          "by": "ONiON",
+          "text": "Driver ordered the ONiON EV moto"
+        },
+        {
+          "at": 381.2,
+          "by": "ONiON",
+          "text": "Vehicle in preparation"
+        }
+      ],
+      "bankId": "p-aba",
+      "loan": {
+        "given": true,
+        "decidedAt": 407.2
+      }
+    },
+    {
+      "id": "D-1205",
+      "name": "Kunthea Phan",
+      "phone": "+855 14 241 958",
+      "area": "Sen Sok",
+      "tenure": 1,
+      "rating": 4.59,
+      "trips30": 162,
+      "avgDaily": 46,
+      "plan": "rent",
+      "stage": "prep",
+      "modelId": "m-atto3",
+      "updatedAt": 47,
+      "events": [
+        {
+          "at": 417.6,
+          "by": "Driver app",
+          "text": "Sent the Grab income report to BYD, for renting the BYD Atto 3"
+        },
+        {
+          "at": 367.6,
+          "by": "BYD",
+          "text": "Checked the income report, renting the BYD Atto 3 to the driver"
+        },
+        {
+          "at": 347.6,
+          "by": "BYD",
+          "text": "Vehicle in preparation"
+        }
+      ],
+      "partnerId": "p-byd"
+    },
+    {
+      "id": "D-1212",
+      "name": "Visal Hor",
+      "phone": "+855 17 402 319",
+      "area": "Toul Kork",
+      "tenure": 1,
+      "rating": 4.51,
+      "trips30": 278,
+      "avgDaily": 26,
+      "plan": "loan",
+      "stage": "ready",
+      "modelId": "m-tuk",
+      "updatedAt": 50,
+      "events": [
+        {
+          "at": 384,
+          "by": "Driver app",
+          "text": "Sent the Grab income report to ABA Bank, for a loan on the ONiON EV tuk-tuk"
+        },
+        {
+          "at": 364,
+          "by": "ABA Bank",
+          "text": "Checked the income report, talking with the driver"
+        },
+        {
+          "at": 340,
+          "by": "ABA Bank",
+          "text": "Loan given"
+        },
+        {
+          "at": 334,
+          "by": "ONiON",
+          "text": "Driver ordered the ONiON EV tuk-tuk"
+        },
+        {
+          "at": 314,
+          "by": "ONiON",
+          "text": "Vehicle in preparation"
+        },
+        {
+          "at": 294,
+          "by": "ONiON",
+          "text": "Ready for pickup at ONiON Phnom Penh"
+        }
+      ],
+      "bankId": "p-aba",
+      "loan": {
+        "given": true,
+        "decidedAt": 340
+      }
+    },
+    {
+      "id": "D-1219",
+      "name": "Leakhena Mao",
+      "phone": "+855 15 896 719",
+      "area": "Chroy Changvar",
+      "tenure": 2,
+      "rating": 4.88,
+      "trips30": 309,
+      "avgDaily": 18,
+      "plan": "loan",
+      "stage": "ready",
+      "modelId": "m-tuk",
+      "updatedAt": 53,
+      "events": [
+        {
+          "at": 350.4,
+          "by": "Driver app",
+          "text": "Sent the Grab income report to ABA Bank, for a loan on the ONiON EV tuk-tuk"
+        },
+        {
+          "at": 330.4,
+          "by": "ABA Bank",
+          "text": "Checked the income report, talking with the driver"
+        },
+        {
+          "at": 306.4,
+          "by": "ABA Bank",
+          "text": "Loan given"
+        },
+        {
+          "at": 300.4,
+          "by": "ONiON",
+          "text": "Driver ordered the ONiON EV tuk-tuk"
+        },
+        {
+          "at": 280.4,
+          "by": "ONiON",
+          "text": "Vehicle in preparation"
+        },
+        {
+          "at": 260.4,
+          "by": "ONiON",
+          "text": "Ready for pickup at ONiON Phnom Penh"
+        }
+      ],
+      "bankId": "p-aba",
+      "loan": {
+        "given": true,
+        "decidedAt": 306.4
+      }
+    },
+    {
+      "id": "D-1226",
+      "name": "Samnang Pich",
+      "phone": "+855 13 323 990",
+      "area": "7 Makara",
+      "tenure": 6,
+      "rating": 4.52,
+      "trips30": 199,
+      "avgDaily": 57,
+      "plan": "loan",
+      "stage": "active",
+      "modelId": "m-dolphin",
+      "updatedAt": 56,
+      "events": [
+        {
+          "at": 316.8,
+          "by": "Driver app",
+          "text": "Sent the Grab income report to ABA Bank, for a loan on the BYD Dolphin"
+        },
+        {
+          "at": 296.8,
+          "by": "ABA Bank",
+          "text": "Checked the income report, talking with the driver"
+        },
+        {
+          "at": 272.8,
+          "by": "ABA Bank",
+          "text": "Loan given"
+        },
+        {
+          "at": 266.8,
+          "by": "BYD",
+          "text": "Driver ordered the BYD Dolphin"
+        },
+        {
+          "at": 246.8,
+          "by": "BYD",
+          "text": "Vehicle in preparation"
+        },
+        {
+          "at": 226.8,
+          "by": "BYD",
+          "text": "Ready for pickup at BYD Phnom Penh"
+        },
+        {
+          "at": 216.8,
+          "by": "BYD",
+          "text": "Handed over, EV driver app switched on"
+        },
+        {
+          "at": 20,
+          "by": "Driver app",
+          "text": "How is your EV: all good"
+        }
+      ],
+      "bankId": "p-aba",
+      "loan": {
+        "given": true,
+        "decidedAt": 272.8
+      },
+      "checkin": {
+        "at": "2026-12-20T08:21:48.788Z",
+        "ok": true
+      }
+    },
+    {
+      "id": "D-1233",
+      "name": "Channary Ros",
+      "phone": "+855 16 849 132",
+      "area": "Sen Sok",
+      "tenure": 4,
+      "rating": 4.53,
+      "trips30": 261,
+      "avgDaily": 21,
+      "plan": "loan",
+      "stage": "active",
+      "modelId": "m-tuk",
+      "updatedAt": 59,
+      "events": [
+        {
+          "at": 283.2,
+          "by": "Driver app",
+          "text": "Sent the Grab income report to ABA Bank, for a loan on the ONiON EV tuk-tuk"
+        },
+        {
+          "at": 263.2,
+          "by": "ABA Bank",
+          "text": "Checked the income report, talking with the driver"
+        },
+        {
+          "at": 239.2,
+          "by": "ABA Bank",
+          "text": "Loan given"
+        },
+        {
+          "at": 233.2,
+          "by": "ONiON",
+          "text": "Driver ordered the ONiON EV tuk-tuk"
+        },
+        {
+          "at": 213.2,
+          "by": "ONiON",
+          "text": "Vehicle in preparation"
+        },
+        {
+          "at": 193.2,
+          "by": "ONiON",
+          "text": "Ready for pickup at ONiON Phnom Penh"
+        },
+        {
+          "at": 183.2,
+          "by": "ONiON",
+          "text": "Handed over, EV driver app switched on"
+        },
+        {
+          "at": 6,
+          "by": "Driver app",
+          "text": "How is your EV: problem, battery or charging"
+        }
+      ],
+      "bankId": "p-aba",
+      "loan": {
+        "given": true,
+        "decidedAt": 239.2
+      },
+      "checkin": {
+        "at": "2026-12-20T22:21:48.788Z",
+        "ok": false,
+        "issue": "Battery or charging"
+      }
+    },
+    {
+      "id": "D-1240",
+      "name": "Bunthoeun Ly",
+      "phone": "+855 18 642 561",
+      "area": "Daun Penh",
+      "tenure": 4,
+      "rating": 4.62,
+      "trips30": 212,
+      "avgDaily": 21,
+      "plan": "rent",
+      "stage": "active",
+      "modelId": "m-tuk",
+      "updatedAt": 62,
+      "events": [
+        {
+          "at": 249.6,
+          "by": "Driver app",
+          "text": "Sent the Grab income report to ONiON, for renting the ONiON EV tuk-tuk"
+        },
+        {
+          "at": 199.6,
+          "by": "ONiON",
+          "text": "Checked the income report, renting the ONiON EV tuk-tuk to the driver"
+        },
+        {
+          "at": 179.6,
+          "by": "ONiON",
+          "text": "Vehicle in preparation"
+        },
+        {
+          "at": 159.6,
+          "by": "ONiON",
+          "text": "Ready for pickup at ONiON Phnom Penh"
+        },
+        {
+          "at": 149.6,
+          "by": "ONiON",
+          "text": "Handed over, EV driver app switched on"
+        },
+        {
+          "at": 38,
+          "by": "Driver app",
+          "text": "How is your EV: all good"
+        }
+      ],
+      "partnerId": "p-oinion",
+      "checkin": {
+        "at": "2026-12-19T14:21:48.788Z",
+        "ok": true
+      }
+    },
+    {
+      "id": "D-1247",
+      "name": "Sreyneang Tep",
+      "phone": "+855 17 125 335",
+      "area": "7 Makara",
+      "tenure": 2,
+      "rating": 4.58,
+      "trips30": 275,
+      "avgDaily": 70,
+      "plan": "loan",
+      "stage": "active",
+      "modelId": "m-atto3",
+      "updatedAt": 65,
+      "events": [
+        {
+          "at": 216,
+          "by": "Driver app",
+          "text": "Sent the Grab income report to ABA Bank, for a loan on the BYD Atto 3"
+        },
+        {
+          "at": 196,
+          "by": "ABA Bank",
+          "text": "Checked the income report, talking with the driver"
+        },
+        {
+          "at": 172,
+          "by": "ABA Bank",
+          "text": "Loan given"
+        },
+        {
+          "at": 166,
+          "by": "BYD",
+          "text": "Driver ordered the BYD Atto 3"
+        },
+        {
+          "at": 146,
+          "by": "BYD",
+          "text": "Vehicle in preparation"
+        },
+        {
+          "at": 126,
+          "by": "BYD",
+          "text": "Ready for pickup at BYD Phnom Penh"
+        },
+        {
+          "at": 116,
+          "by": "BYD",
+          "text": "Handed over, EV driver app switched on"
+        }
+      ],
+      "bankId": "p-aba",
+      "loan": {
+        "given": true,
+        "decidedAt": 172
+      }
+    },
+    {
+      "id": "D-1254",
+      "name": "Phearum Im",
+      "phone": "+855 18 595 934",
+      "area": "Toul Kork",
+      "tenure": 5,
+      "rating": 4.73,
+      "trips30": 239,
+      "avgDaily": 27,
+      "plan": "loan",
+      "stage": "active",
+      "modelId": "m-tuk",
+      "updatedAt": 68,
+      "events": [
+        {
+          "at": 182.4,
+          "by": "Driver app",
+          "text": "Sent the Grab income report to ABA Bank, for a loan on the ONiON EV tuk-tuk"
+        },
+        {
+          "at": 162.4,
+          "by": "ABA Bank",
+          "text": "Checked the income report, talking with the driver"
+        },
+        {
+          "at": 138.4,
+          "by": "ABA Bank",
+          "text": "Loan given"
+        },
+        {
+          "at": 132.4,
+          "by": "ONiON",
+          "text": "Driver ordered the ONiON EV tuk-tuk"
+        },
+        {
+          "at": 112.4,
+          "by": "ONiON",
+          "text": "Vehicle in preparation"
+        },
+        {
+          "at": 92.4,
+          "by": "ONiON",
+          "text": "Ready for pickup at ONiON Phnom Penh"
+        },
+        {
+          "at": 82.4,
+          "by": "ONiON",
+          "text": "Handed over, EV driver app switched on"
+        },
+        {
+          "at": 30,
+          "by": "Driver app",
+          "text": "How is your EV: problem, repairs take too long"
+        }
+      ],
+      "bankId": "p-aba",
+      "loan": {
+        "given": true,
+        "decidedAt": 138.4
+      },
+      "checkin": {
+        "at": "2026-12-19T22:21:48.788Z",
+        "ok": false,
+        "issue": "Repairs take too long"
+      }
+    },
+    {
+      "id": "D-1261",
+      "name": "Dyna Chhay",
+      "phone": "+855 10 216 677",
+      "area": "Daun Penh",
+      "tenure": 1,
+      "rating": 4.65,
+      "trips30": 202,
+      "avgDaily": 24,
+      "plan": "loan",
+      "stage": "active",
+      "modelId": "m-tuk",
+      "updatedAt": 71,
+      "events": [
+        {
+          "at": 148.8,
+          "by": "Driver app",
+          "text": "Sent the Grab income report to ABA Bank, for a loan on the ONiON EV tuk-tuk"
+        },
+        {
+          "at": 128.8,
+          "by": "ABA Bank",
+          "text": "Checked the income report, talking with the driver"
+        },
+        {
+          "at": 104.8,
+          "by": "ABA Bank",
+          "text": "Loan given"
+        },
+        {
+          "at": 98.8,
+          "by": "ONiON",
+          "text": "Driver ordered the ONiON EV tuk-tuk"
+        },
+        {
+          "at": 78.8,
+          "by": "ONiON",
+          "text": "Vehicle in preparation"
+        },
+        {
+          "at": 58.8,
+          "by": "ONiON",
+          "text": "Ready for pickup at ONiON Phnom Penh"
+        },
+        {
+          "at": 48.8,
+          "by": "ONiON",
+          "text": "Handed over, EV driver app switched on"
+        }
+      ],
+      "bankId": "p-aba",
+      "loan": {
+        "given": true,
+        "decidedAt": 104.8
+      }
+    },
+    {
+      "id": "D-1268",
+      "name": "Sambath Nov",
+      "phone": "+855 13 815 969",
+      "area": "Mean Chey",
+      "tenure": 4,
+      "rating": 4.56,
+      "trips30": 240,
+      "avgDaily": 56,
+      "plan": "loan",
+      "stage": "active",
+      "modelId": "m-dolphin",
+      "updatedAt": 74,
+      "events": [
+        {
+          "at": 115.2,
+          "by": "Driver app",
+          "text": "Sent the Grab income report to ABA Bank, for a loan on the BYD Dolphin"
+        },
+        {
+          "at": 95.2,
+          "by": "ABA Bank",
+          "text": "Checked the income report, talking with the driver"
+        },
+        {
+          "at": 71.2,
+          "by": "ABA Bank",
+          "text": "Loan given"
+        },
+        {
+          "at": 65.2,
+          "by": "BYD",
+          "text": "Driver ordered the BYD Dolphin"
+        },
+        {
+          "at": 45.2,
+          "by": "BYD",
+          "text": "Vehicle in preparation"
+        },
+        {
+          "at": 25.2,
+          "by": "BYD",
+          "text": "Ready for pickup at BYD Phnom Penh"
+        },
+        {
+          "at": 15.2,
+          "by": "BYD",
+          "text": "Handed over, EV driver app switched on"
+        },
+        {
+          "at": 74,
+          "by": "Driver app",
+          "text": "How is your EV: all good"
+        }
+      ],
+      "bankId": "p-aba",
+      "loan": {
+        "given": true,
+        "decidedAt": 71.2
+      },
+      "checkin": {
+        "at": "2026-12-18T02:21:48.788Z",
+        "ok": true
+      }
+    },
+    {
+      "id": "D-1275",
+      "name": "Rachana Sim",
+      "phone": "+855 11 637 833",
+      "area": "Daun Penh",
+      "tenure": 1,
+      "rating": 4.53,
+      "trips30": 215,
+      "avgDaily": 15,
+      "plan": "rent",
+      "stage": "active",
+      "modelId": "m-tuk",
+      "updatedAt": 77,
+      "events": [
+        {
+          "at": 81.6,
+          "by": "Driver app",
+          "text": "Sent the Grab income report to ONiON, for renting the ONiON EV tuk-tuk"
+        },
+        {
+          "at": 31.6,
+          "by": "ONiON",
+          "text": "Checked the income report, renting the ONiON EV tuk-tuk to the driver"
+        },
+        {
+          "at": 11.6,
+          "by": "ONiON",
+          "text": "Vehicle in preparation"
+        },
+        {
+          "at": -8.4,
+          "by": "ONiON",
+          "text": "Ready for pickup at ONiON Phnom Penh"
+        },
+        {
+          "at": -18.4,
+          "by": "ONiON",
+          "text": "Handed over, EV driver app switched on"
+        },
+        {
+          "at": 40,
+          "by": "Driver app",
+          "text": "Stopped driving the EV: rental ended, gave the EV back"
+        }
+      ],
+      "partnerId": "p-oinion",
+      "ended": {
+        "at": "2026-12-19T12:21:48.788Z",
+        "reason": "Rental ended, gave the EV back"
+      }
+    }
+  ]
+}
