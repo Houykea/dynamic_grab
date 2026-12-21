@@ -4,7 +4,7 @@ set -e
 cd "$(dirname "$0")/.."
 
 echo "1/3 Grab website (src/)"
-npx vite build --logLevel warn
+npx vite build --mode demo --logLevel warn
 
 echo "2/3 Web version (ev-hub-demo/)"
 npx vite build --config ev-hub-demo/vite.config.js --logLevel warn

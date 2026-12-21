@@ -1,7 +1,9 @@
 import { useEffect } from 'react'
+import { ART } from './art'
+import type { ArtName } from './art'
 import type { ReactNode } from 'react'
-import { LEGS, STAGE_LABEL } from './data'
-import type { Driver, Stage } from './data'
+import type { Driver } from './data'
+import { DEMO } from './demo'
 
 const P: Record<string, ReactNode> = {
   grid: <path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" />,
@@ -85,29 +87,9 @@ export function Logo({ light = false }: { light?: boolean }) {
 
 type Tone = 'green' | 'amber' | 'red' | 'grey' | 'blue'
 
-const STAGE_TONE: Record<Stage, Tone> = {
-  lead: 'blue',
-  bank_review: 'amber',
-  declined: 'red',
-  ordered: 'amber',
-  prep: 'amber',
-  ready: 'blue',
-  active: 'green',
-  linked: 'green',
-}
-
 export function Badge({ tone = 'grey', children }: { tone?: Tone; children: ReactNode }) {
   return <span className={'gp-badge ' + tone}>{children}</span>
 }
-
-export const StageBadge = ({ stage }: { stage: Stage }) => <Badge tone={STAGE_TONE[stage]}>{STAGE_LABEL[stage]}</Badge>
-
-const STATUS_TONE: Record<string, Tone> = {
-  live: 'green', paid: 'green', approved: 'green', done: 'green', valued: 'green',
-  pending: 'amber', open: 'amber', draft: 'grey', confirmed: 'blue', onboarding: 'amber', inspection: 'blue', requested: 'amber',
-  rejected: 'red', ended: 'grey', paused: 'grey',
-}
-export const StatusBadge = ({ s }: { s: string }) => <Badge tone={STATUS_TONE[s] ?? 'grey'}>{s[0].toUpperCase() + s.slice(1)}</Badge>
 
 export function Stat({ label, value, note, tone }: { label: string; value: ReactNode; note?: ReactNode; tone?: 'up' | 'warn' }) {
   return (
@@ -212,46 +194,17 @@ export function DriverCell({ d }: { d: Driver }) {
   )
 }
 
-/**
- * The relay: the driver's journey split into the legs each partner carries.
- * Each dot is one driver currently on that leg.
- */
-export function Relay({
-  drivers,
-  dark = false,
-  mine,
-  onLeg,
-}: {
-  drivers: Driver[]
-  dark?: boolean
-  mine?: string
-  onLeg?: (leg: string) => void
-}) {
-  let dotIndex = 0
+/** Fills a form with sample values, so nobody has to type during a demo. Only in demo mode. */
+export function SampleButton({ onClick, children = 'Fill sample details' }: { onClick: () => void; children?: ReactNode }) {
+  if (!DEMO) return null
   return (
-    <div className={'gp-relay' + (dark ? ' dark' : '')}>
-      {LEGS.map((leg, i) => {
-        const on = drivers.filter((d) => leg.stages.includes(d.stage))
-        const Tag = onLeg ? 'button' : 'div'
-        return (
-          <Tag
-            key={leg.id}
-            className={'gp-leg' + (mine === leg.owner ? ' mine' : '')}
-            onClick={onLeg ? () => onLeg(leg.id) : undefined}
-            {...(onLeg ? { type: 'button' as const } : {})}
-          >
-            <span className="gp-leg-step">Leg {i + 1}</span>
-            <span className="gp-leg-name">{leg.label}</span>
-            <span className="gp-leg-count">{on.length}</span>
-            <span className="gp-leg-verb">{leg.verb}</span>
-            <span className="gp-leg-dots" aria-hidden>
-              {on.map((d) => (
-                <i key={d.id} style={{ '--i': dotIndex++ } as React.CSSProperties} title={d.name} />
-              ))}
-            </span>
-          </Tag>
-        )
-      })}
-    </div>
+    <button type="button" className="gp-sample" onClick={onClick}>
+      {children}
+    </button>
   )
+}
+
+/** A 3D icon from the driver app. */
+export function Art({ name, size = 40 }: { name: ArtName; size?: number }) {
+  return <img className="gp-art" src={ART[name]} width={size} height={size} alt="" aria-hidden />
 }

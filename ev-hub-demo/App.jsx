@@ -1,24 +1,25 @@
 import { useEffect, useState } from 'react'
 import { resetDemo } from '../ev-hub-shared/actions.js'
-import GrabPartner from '../grab-partner/PartnerApp.tsx'
+// The same partner portal as the Grab website (src/partner): onboarding, dashboards and the guided demo
+import GrabPartner from '../src/partner/PartnerApp.tsx'
 
-import { navigate } from '../grab-partner/router'
+import { navigate } from '../src/router'
 
-// Grab's website, Grab's partner management and one dashboard per partner
+// Grab's website, Grab's partner onboarding and one dashboard per partner (banks and manufacturers only)
 const VIEWS = {
   site: 'Grab website',
-  grab: 'Grab · Manage partners',
+  demo: 'Guided demo',
+  grab: 'Grab · Onboarding',
   bank: 'Bank · ABA',
-  maker: 'Maker · ONiON',
-  charge: 'Charging · Charge+',
+  maker: 'Maker · Oinion',
 }
 // Where each switch opens in the Grab & partners pages (demo sign-in, no password)
 const PAGES = {
   site: '/partner',
-  grab: '/partner/login?as=p-grab&to=overview',
-  bank: '/partner/login?as=p-aba&to=overview',
-  maker: '/partner/login?as=p-oinion&to=overview',
-  charge: '/partner/login?as=p-uc&to=overview',
+  demo: '/partner/login',
+  grab: '/partner/login?as=p-grab&to=onboarding',
+  bank: '/partner/login?as=p-aba&to=dashboard',
+  maker: '/partner/login?as=p-oinion&to=dashboard',
 }
 const fromHash = () => (location.hash.slice(1) in VIEWS ? location.hash.slice(1) : 'site')
 
@@ -60,6 +61,8 @@ export default function App() {
         <button
           onClick={() => {
             resetDemo()
+            // the partner portal's guided demo starts again from the account picker
+            localStorage.removeItem('gp-demo')
             setRun((n) => n + 1)
           }}
         >

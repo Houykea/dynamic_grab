@@ -4,6 +4,10 @@ import { APP_DIRECTORY, APP_STATUS, CHARGE, DEFAULT_SETTINGS, EV_TYPE_LABEL, LEG
 import type { AppStatus, Application, Driver, EvType, Stage } from '../data'
 import { Badge, Drawer, DriverCell, Empty, Icon, PageHead, Panel, Relay, StageBadge, Stat, Timeline } from '../ui'
 import { linkTo, navigate } from '../router'
+import { PartnerPage, RegisterPage, StatusPill } from './Onboard'
+import { apiAccess, statusOf } from '../onboard'
+import type { PartnerStatus } from '../onboard'
+import { usePath } from '../router'
 
 /** Days a driver can wait at one step before Grab follows up */
 export const STUCK_DAYS = 3
@@ -177,27 +181,68 @@ export function AdminOverview() {
 }
 
 /* ---------------- partners: existing + new ---------------- */
+/** /partner/app/partners, /partners/new (register) and /partners/:id (one partner, go-live review). */
 export function AdminPartners() {
   const { db } = usePortal()
+  const sub = usePath().split('/')[4]
+  if (sub === 'new') return <RegisterPage />
+  const one = sub && db.partners.find((p) => p.id === sub)
+  if (one) return <PartnerPage p={one} />
+  return <PartnerList />
+}
+
+const PARTNER_FILTERS: { id: string; label: string; match: (t: string, s: PartnerStatus) => boolean }[] = [
+  { id: 'all', label: 'All', match: () => true },
+  { id: 'bank', label: 'Banks', match: (t) => t === 'bank' },
+  { id: 'oem', label: 'Manufacturers', match: (t) => t === 'oem' },
+  { id: 'invited', label: 'Invited', match: (_, s) => s === 'invited' },
+  { id: 'sandbox', label: 'In sandbox', match: (_, s) => s === 'sandbox' },
+  { id: 'golive_requested', label: 'Go-live requested', match: (_, s) => s === 'golive_requested' },
+]
+
+function PartnerList() {
+  const { db } = usePortal()
+  const [filter, setFilter] = useState('all')
   const [tab, setTab] = useState<'existing' | 'new'>(() => (new URLSearchParams(location.search).get('tab') === 'new' ? 'new' : 'existing'))
   const [openRef, setOpenRef] = useState<string | null>(null)
   const existing = db.partners.filter((p) => p.type !== 'admin')
+  const f = PARTNER_FILTERS.find((x) => x.id === filter)!
+  const shown = existing.filter((p) => f.match(p.type, statusOf(p))).sort((a, b) => Number(b.status === 'golive_requested') - Number(a.status === 'golive_requested'))
+  const open1 = (id: string) => navigate('/partner/app/partners/' + id)
   const fresh = db.applications.filter((a) => a.status !== 'active').sort((a, b) => b.submittedAt.localeCompare(a.submittedAt))
   const open = db.applications.find((a) => a.ref === openRef)
 
   return (
     <>
-      <PageHead title="Partners" sub="Existing partners, and companies that reached out to partner with Grab." />
+      <PageHead
+        title="Partners"
+        sub="Grab registers every bank and manufacturer. They connect through the API."
+        actions={
+          <button className="gp-btn" onClick={() => navigate('/partner/app/partners/new')}>
+            <Icon name="plus" size={17} /> Register partner
+          </button>
+        }
+      />
       <div className="gp-tabs" role="tablist">
         <button role="tab" aria-selected={tab === 'existing'} onClick={() => setTab('existing')}>
-          Existing partners <Badge tone="green">{existing.length}</Badge>
+          Partners <Badge tone="green">{existing.length}</Badge>
         </button>
         <button role="tab" aria-selected={tab === 'new'} onClick={() => setTab('new')}>
-          New partners <Badge tone="amber">{fresh.filter((a) => a.status !== 'not_qualified').length}</Badge>
+          Website applications <Badge tone="amber">{fresh.filter((a) => a.status !== 'not_qualified').length}</Badge>
         </button>
       </div>
 
       {tab === 'existing' ? (
+        <>
+        <div className="gp-filterbar">
+          <div className="gp-chips" role="group" aria-label="Filter partners">
+            {PARTNER_FILTERS.map((x) => (
+              <button key={x.id} aria-pressed={filter === x.id} onClick={() => setFilter(x.id)}>
+                {x.label} <span>{existing.filter((p) => x.match(p.type, statusOf(p))).length}</span>
+              </button>
+            ))}
+          </div>
+        </div>
         <Panel flush>
           <div className="gp-tablewrap">
             <table className="gp-table">
@@ -205,15 +250,16 @@ export function AdminPartners() {
                 <tr>
                   <th>Partner</th>
                   <th>Type</th>
+                  <th>Status</th>
+                  <th>API access</th>
                   <th>Contact</th>
                   <th>Partner since</th>
-                  <th>Contract</th>
                   <th className="num">Live promotions</th>
                 </tr>
               </thead>
               <tbody>
-                {existing.map((p) => (
-                  <tr key={p.id} className="static">
+                {shown.map((p) => (
+                  <tr key={p.id} onClick={() => open1(p.id)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && open1(p.id)}>
                     <td>
                       <span className="gp-person">
                         <span className={'gp-org ' + p.type}>{p.initials}</span>
@@ -222,11 +268,14 @@ export function AdminPartners() {
                     </td>
                     <td>{TYPE_LABEL[p.type]}</td>
                     <td>
+                      <StatusPill p={p} />
+                    </td>
+                    <td>{apiAccess(p)}</td>
+                    <td>
                       {p.contact}
                       <small>{p.email}</small>
                     </td>
                     <td>{day(p.since)}</td>
-                    <td>{p.contract ? <span className="gp-file"><Icon name="file" size={15} /> {p.contract.name}</span> : <span className="gp-fine">Signed offline</span>}</td>
                     <td className="num">{db.promotions.filter((x) => x.partnerId === p.id && x.status === 'live').length}</td>
                   </tr>
                 ))}
@@ -234,6 +283,7 @@ export function AdminPartners() {
             </table>
           </div>
         </Panel>
+        </>
       ) : (
         <Panel flush>
           {fresh.length ? (
@@ -274,6 +324,7 @@ export function AdminPartners() {
         </Panel>
       )}
       {open && <NewPartnerDrawer a={open} onClose={() => setOpenRef(null)} />}
+
     </>
   )
 }

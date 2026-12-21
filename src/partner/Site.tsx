@@ -1,10 +1,14 @@
 import { useEffect, useState } from 'react'
-import type { FormEvent, ReactNode } from 'react'
+import type { ReactNode } from 'react'
+import { LEG_ART, PART_ART, STEP_ART } from './art'
 import { linkTo, navigate } from '../router'
 import { usePortal } from './store'
-import { APP_STATUS, CHARGE, LOAN_RATES, ONBOARD_STEPS, TYPE_LABEL, day, fileSize, grabPrice, khr, stepOf } from './data'
-import type { Application } from './data'
-import { Icon, Logo, Relay } from './ui'
+import { LEGS, LOAN_RATES, TYPE_LABEL } from './data'
+import type { Partner } from './data'
+import { Art, Icon, Logo } from './ui'
+import { StartDemo } from './DemoGuide'
+import { DEMO, DEMO_STEPS } from './demo'
+import { STATUS_LABEL, statusOf } from './onboard'
 
 /* ---------------- shared chrome ---------------- */
 function SiteHeader() {
@@ -20,20 +24,16 @@ function SiteHeader() {
       </button>
       <nav className={'gp-site-nav' + (open ? ' open' : '')} onClick={() => setOpen(false)}>
         <a href="/partner#banks" onClick={jump('banks')}>Banks</a>
-        <a href="/partner#makers" onClick={jump('makers')}>Manufacturers</a>
-        <a href="/partner#charging" onClick={jump('charging')}>Charging stations</a>
-        <a {...linkTo('/partner/status')}>Track an application</a>
+        <a href="/partner#makers" onClick={jump('makers')}>EV makers</a>
+        <a href="/partner#join" onClick={jump('join')}>How to join</a>
         {me ? (
           <a className="gp-btn small light" {...linkTo('/partner/app')}>
             Open portal
           </a>
         ) : (
-          <>
-            <a {...linkTo('/partner/login')}>Sign in</a>
-            <a className="gp-btn small mango" {...linkTo('/partner/apply')}>
-              Apply to partner
-            </a>
-          </>
+          <a className="gp-btn small mango" {...linkTo('/partner/login')}>
+            Sign in
+          </a>
         )}
       </nav>
     </header>
@@ -60,13 +60,11 @@ function SiteFoot() {
         <div>
           <b>Partners</b>
           <a href="/partner#banks" onClick={jump('banks')}>Banks</a>
-          <a href="/partner#makers" onClick={jump('makers')}>Manufacturers</a>
-          <a href="/partner#charging" onClick={jump('charging')}>Charging stations</a>
+          <a href="/partner#makers" onClick={jump('makers')}>EV makers</a>
+          <a href="/partner#join" onClick={jump('join')}>How to join</a>
         </div>
         <div>
           <b>Portal</b>
-          <a {...linkTo('/partner/apply')}>Apply to partner</a>
-          <a {...linkTo('/partner/status')}>Track an application</a>
           <a {...linkTo('/partner/login')}>Sign in</a>
         </div>
         <div>
@@ -74,7 +72,7 @@ function SiteFoot() {
           <a href="/">Open the driver app</a>
         </div>
       </div>
-      <p className="gp-wrap gp-fine">Prototype with sample partners and data. Not a live Grab service.</p>
+      <p className="gp-wrap gp-fine">© 2026 Grab EV Partners · Phnom Penh, Cambodia</p>
     </footer>
   )
 }
@@ -97,66 +95,64 @@ const PARTS = [
     img: '/banners/smart_loan.png',
     alt: 'EV Smart Loan banner in the Grab driver app',
     lead: 'Lend to drivers you can see earning.',
-    body: `Grab sends you pre-qualified drivers with their trip history, rating and average daily earnings. You set the rate between ${LOAN_RATES.min} and ${LOAN_RATES.max}% a year. Repayments come out of the driver's daily Grab earnings and land with you every month.`,
-    manage: ['Loan applications with the driver\'s Grab record', 'Affordability check before you approve', 'Daily repayment collection and arrears', 'Monthly remittance statements', 'Promotions for drivers, rolled out by Grab'],
+    body: `A driver who buys an EV can ask for a loan in the Grab app. Grab sends you the application with their trip history, rating and average daily earnings, with the driver's consent. You set the rate, from about ${LOAN_RATES.min} to ${LOAN_RATES.max}% a year, decide, and pay the seller.`,
+    manage: ['Your loan products, sent to Grab through the API', 'Loan applications with the driver\'s Grab record', 'Approve or decline from your own system', 'The payout date of every loan you approve'],
   },
   {
     id: 'makers',
-    title: 'Manufacturers',
+    title: 'EV makers',
     img: '/banners/pay_as_you_go.png',
     alt: 'Rent an EV from 5 dollars a day banner in the Grab driver app',
     lead: 'Orders arrive already financed.',
-    body: 'Every order in your queue has a bank approval or a Grab rental contract behind it. Prepare the vehicle and record the handover. The driver\'s app switches to EV mode the moment you do.',
-    manage: ['Vehicle orders from approval to handover', 'Warranty claims from partner centres', 'Stock by model', 'Promotions for drivers, rolled out by Grab'],
-  },
-  {
-    id: 'charging',
-    title: 'Charging stations',
-    img: '/banners/charging.png',
-    alt: 'Save on charging banner in the Grab driver app',
-    lead: 'Drivers who charge every day.',
-    body: `Drivers link their account once and pay the Grab price at your charger: ${khr(grabPrice)} instead of ${khr(CHARGE.publicPrice)} per kWh. Grab pays back its share of the discount each month. Your login stays yours; Grab never sees the driver's password.`,
-    manage: ['Linked driver accounts', 'Sessions priced at the Grab rate', 'Station status shown on the driver map', 'Discount settlement with Grab', 'Promotions for drivers, rolled out by Grab'],
+    body: 'Drivers rent or buy your EVs in the Grab app, paying cash or with a bank loan. Every order reaches you with the payment settled or the loan paid out. Prepare the vehicle and record the handover; the driver\'s app switches to EV mode the moment you do.',
+    manage: ['Your models, prices and rent, sent to Grab through the API', 'Rental requests, to approve or decline', 'Orders, from bank approval to handover', 'Stock by model'],
   },
 ]
 
+/** How a bank or EV maker joins: Grab registers them, they connect through the API. */
+const JOIN = [
+  { id: 'talk', label: 'Sign the contract', who: 'You', text: 'Agree your offer for drivers with Grab’s partnerships team.' },
+  { id: 'register', label: 'Grab registers you', who: 'Grab', text: 'Grab registers your company and sends your team an invite link.' },
+  { id: 'sandbox', label: 'Test in the sandbox', who: 'You', text: 'Accept the invite, take your test API key, read the docs and pass the sandbox checks.' },
+  { id: 'live', label: 'Go live', who: 'Grab', text: 'Grab reviews your tests and offer, then issues your production key.' },
+]
+
 export function SiteHome() {
-  const { db } = usePortal()
-  const live = db.partners.filter((p) => p.type !== 'admin')
+  const { me } = usePortal()
+  const enter = me ? { to: '/partner/app', label: 'Open the portal' } : { to: '/partner/login', label: 'Sign in to the portal' }
   return (
     <SitePage>
       <section className="gp-hero">
         <div className="gp-wrap">
           <h1 className="gp-hero-title">
-            Every tuk-tuk driver who goes electric passes through four hands.
+            Every Grab driver who goes electric passes through three hands.
           </h1>
           <div className="gp-hero-row">
             <p className="gp-hero-lede">
-              Grab finds the driver. A bank finances the EV. A maker hands it over. A charging network keeps it moving.
-              This is where partners do their part and see the whole relay.
+              Grab finds the driver. A bank finances the EV. A maker hands it over.
+              Banks and EV makers connect to Grab through one API, and see the whole driver journey here.
+            </p>
+            <p className="gp-hero-scope">
+              We start with tuk-tuks, the drivers who spend most on fuel. Then motos and cars, with the same steps.
             </p>
             <div className="gp-hero-cta">
-              <a className="gp-btn mango" {...linkTo('/partner/apply')}>
-                Apply to partner
+              <a className="gp-btn mango" {...linkTo(enter.to)}>
+                {enter.label}
               </a>
-              <a className="gp-btn ghost-light" {...linkTo('/partner/login')}>
-                Sign in to the portal
+              <a className="gp-btn ghost-light" href="/partner#join" onClick={jump('join')}>
+                How to join
               </a>
             </div>
           </div>
-          <figure className="gp-hero-relay">
-            <Relay drivers={db.drivers} dark />
-            <figcaption>Drivers on each leg right now. Each dot is a driver.</figcaption>
-          </figure>
-        </div>
-      </section>
-
-      <section className="gp-partners-strip" aria-label="Partners in the programme">
-        <div className="gp-wrap">
-          <span>Working with</span>
-          {live.map((p) => (
-            <b key={p.id}>{p.name}</b>
-          ))}
+          <ol className="gp-hero-legs" aria-label="The driver's journey">
+            {LEGS.map((l) => (
+              <li key={l.id}>
+                <Art name={LEG_ART[l.id]} size={44} />
+                <b>{l.label}</b>
+                <span>{l.verb}</span>
+              </li>
+            ))}
+          </ol>
         </div>
       </section>
 
@@ -168,7 +164,10 @@ export function SiteHome() {
               <figcaption>What drivers see in the Grab app</figcaption>
             </figure>
             <div className="gp-part-text">
-              <h2>{p.title}</h2>
+              <h2 className="gp-part-title">
+                <Art name={PART_ART[p.id]} size={52} />
+                {p.title}
+              </h2>
               <p className="gp-part-lead">{p.lead}</p>
               <p>{p.body}</p>
               <h3>In the portal you manage</h3>
@@ -185,13 +184,14 @@ export function SiteHome() {
         </section>
       ))}
 
-      <section className="gp-onboard">
+      <section className="gp-onboard" id="join">
         <div className="gp-wrap">
           <h2>How new partners join</h2>
           <ol className="gp-steps">
-            {ONBOARD_STEPS.map((s, i) => (
+            {JOIN.map((s, i) => (
               <li key={s.id}>
                 <span className="gp-step-n">{i + 1}</span>
+                <Art name={STEP_ART[s.id]} size={56} />
                 <b>{s.label}</b>
                 <p>{s.text}</p>
                 <small>{s.who === 'You' ? 'Your team' : 'Grab'}</small>
@@ -203,10 +203,10 @@ export function SiteHome() {
 
       <section className="gp-cta-band">
         <div className="gp-wrap">
-          <h2>Bring your offer to Grab drivers</h2>
-          <p>Tell us what you offer and how many drivers you can serve. We reply within three working days.</p>
-          <a className="gp-btn dark" {...linkTo('/partner/apply')}>
-            Apply to partner
+          <h2>Already invited by Grab?</h2>
+          <p>Open the link in your invite the first time. After that, sign in here.</p>
+          <a className="gp-btn dark" {...linkTo(enter.to)}>
+            {enter.label}
           </a>
         </div>
       </section>
@@ -214,188 +214,22 @@ export function SiteHome() {
   )
 }
 
-/* ---------------- apply ---------------- */
-type Form = Pick<Application, 'company' | 'type' | 'contact' | 'email' | 'phone' | 'offer' | 'volume'>
-const EMPTY: Form = { company: '', type: 'bank', contact: '', email: '', phone: '', offer: '', volume: '' }
-
-const TYPE_HINT = {
-  bank: { offer: 'e.g. EV loans, 24–48 months, 6–9% a year', volume: 'e.g. 150 loans a month' },
-  oem: { offer: 'e.g. Electric tuk-tuks, 7 kWh battery, 2-year warranty', volume: 'e.g. 60 vehicles a month' },
-  charging: { offer: 'e.g. AC Type 2 chargers at malls and markets', volume: 'e.g. 25 stations in Phnom Penh' },
-} as const
-
-export function SiteApply() {
-  const { mutate } = usePortal()
-  const [f, setF] = useState<Form>(EMPTY)
-  const [errors, setErrors] = useState<Partial<Record<keyof Form, string>>>({})
-  const set = (k: keyof Form) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }))
-
-  const submit = (e: FormEvent) => {
-    e.preventDefault()
-    const err: typeof errors = {}
-    if (!f.company.trim()) err.company = 'Enter your company name'
-    if (!f.contact.trim()) err.contact = 'Enter a contact name'
-    if (!/^\S+@\S+\.\S+$/.test(f.email)) err.email = 'Enter an email like name@company.com'
-    if (f.phone.replace(/\D/g, '').length < 8) err.phone = 'Enter a phone number with at least 8 digits'
-    if (f.offer.trim().length < 10) err.offer = 'Describe your offer in a sentence or two'
-    setErrors(err)
-    if (Object.keys(err).length) return
-    const ref = 'GP-' + String(24800 + Math.floor(Math.random() * 9000))
-    mutate((db) => {
-      db.applications.unshift({ ...f, ref, submittedAt: new Date().toISOString(), status: 'pending', notes: [] })
-    }, 'Application sent')
-    navigate('/partner/status/' + ref)
-  }
-
-  const field = (k: keyof Form, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
-    <label className="gp-field">
-      <span>{label}</span>
-      <input value={f[k]} onChange={set(k)} aria-invalid={!!errors[k]} {...props} />
-      {errors[k] && <em>{errors[k]}</em>}
-    </label>
-  )
-
-  return (
-    <SitePage>
-      <section className="gp-formpage">
-        <div className="gp-wrap gp-formpage-grid">
-          <div className="gp-formpage-intro">
-            <h1>Apply to partner with Grab</h1>
-            <p>Grab reviews every application and calls you to talk it through. You'll get a reference number to track it.</p>
-            <ol className="gp-mini-steps">
-              {ONBOARD_STEPS.map((s) => (
-                <li key={s.id}>{s.label}</li>
-              ))}
-            </ol>
-          </div>
-          <form className="gp-form" onSubmit={submit} noValidate>
-            <fieldset className="gp-typepick">
-              <legend>What kind of partner are you?</legend>
-              {(['bank', 'oem', 'charging'] as const).map((t) => (
-                <label key={t} className={f.type === t ? 'on' : ''}>
-                  <input type="radio" name="type" checked={f.type === t} onChange={() => setF((x) => ({ ...x, type: t }))} />
-                  <Icon name={t === 'bank' ? 'bank' : t === 'oem' ? 'car' : 'bolt'} />
-                  <b>{TYPE_LABEL[t]}</b>
-                </label>
-              ))}
-            </fieldset>
-            {field('company', 'Company name', { autoComplete: 'organization' })}
-            <div className="gp-two">
-              {field('contact', 'Contact name', { autoComplete: 'name' })}
-              {field('phone', 'Phone', { type: 'tel', autoComplete: 'tel', placeholder: '+855' })}
-            </div>
-            {field('email', 'Work email', { type: 'email', autoComplete: 'email' })}
-            <label className="gp-field">
-              <span>What would you offer Grab drivers?</span>
-              <textarea rows={3} value={f.offer} onChange={set('offer')} placeholder={TYPE_HINT[f.type].offer} aria-invalid={!!errors.offer} />
-              {errors.offer && <em>{errors.offer}</em>}
-            </label>
-            {field('volume', 'How many drivers can you serve?', { placeholder: TYPE_HINT[f.type].volume })}
-            <button className="gp-btn" type="submit">
-              Send application
-            </button>
-            <p className="gp-fine">By sending, you agree that Grab may contact you about the EV programme.</p>
-          </form>
-        </div>
-      </section>
-    </SitePage>
-  )
-}
-
-/* ---------------- status ---------------- */
-const STATUS_TEXT = {
-  pending: 'Grab is reviewing your application. Someone from the partnership team will call you to discuss it.',
-  qualified: 'Good news: you qualify. Grab is preparing your partnership contract.',
-  not_qualified: 'Grab has decided not to go ahead for now. Your contact at Grab will explain why.',
-  active: 'Your contract is uploaded and you are an active partner. Sign in to the portal to send your first promotion.',
-}
-
-export function SiteStatus({ refId }: { refId?: string }) {
-  const { db } = usePortal()
-  const [q, setQ] = useState(refId ?? '')
-  const app = refId ? db.applications.find((a) => a.ref.toLowerCase() === refId.toLowerCase()) : undefined
-
-  if (!app)
-    return (
-      <SitePage>
-        <section className="gp-formpage">
-          <div className="gp-wrap gp-narrow">
-            <h1>Track your application</h1>
-            {refId && <p className="gp-error">No application found for {refId}. Check the reference you got when you applied.</p>}
-            <form
-              className="gp-form inline"
-              onSubmit={(e) => {
-                e.preventDefault()
-                if (q.trim()) navigate('/partner/status/' + q.trim().toUpperCase())
-              }}
-            >
-              <label className="gp-field">
-                <span>Reference number</span>
-                <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="GP-24790" />
-              </label>
-              <button className="gp-btn">Track</button>
-            </form>
-            <p className="gp-fine">Try GP-24790 or GP-24733 from the sample data.</p>
-          </div>
-        </section>
-      </SitePage>
-    )
-
-  const at = stepOf(app.status)
-  const stopped = app.status === 'not_qualified'
-  return (
-    <SitePage>
-      <section className="gp-formpage">
-        <div className="gp-wrap gp-narrow">
-          <p className="gp-ref">Reference {app.ref}</p>
-          <h1>{app.company}</h1>
-          <p>
-            {TYPE_LABEL[app.type]} application, sent {day(app.submittedAt)}. <b>{APP_STATUS[app.status]}.</b>
-          </p>
-          <p className={stopped ? 'gp-error' : 'gp-note'}>{STATUS_TEXT[app.status]}</p>
-
-          <ol className="gp-track">
-            {ONBOARD_STEPS.map((s, i) => {
-              const state = i < at || app.status === 'active' ? 'done' : i === at && !stopped ? 'now' : i === at ? 'stopped' : 'next'
-              return (
-                <li key={s.id} className={state}>
-                  <span className="gp-track-dot">{state === 'done' ? <Icon name="check" size={14} /> : state === 'stopped' ? <Icon name="close" size={14} /> : i + 1}</span>
-                  <div>
-                    <b>{s.label}</b>
-                    <p>{s.text}</p>
-                    {s.id === 'contract' && app.contract && (
-                      <p className="gp-file">
-                        <Icon name="file" size={16} /> {app.contract.name} <small>{fileSize(app.contract.size)}, uploaded {day(app.contract.uploadedAt)}</small>
-                      </p>
-                    )}
-                  </div>
-                </li>
-              )
-            })}
-          </ol>
-          {app.status === 'active' && (
-            <a className="gp-btn" {...linkTo('/partner/login')}>
-              Sign in as {app.email}
-            </a>
-          )}
-        </div>
-      </section>
-    </SitePage>
-  )
-}
-
 /* ---------------- login ---------------- */
+/** Accounts grouped by what they do. */
+const GROUPS: { title: string; text: string; match: (p: Partner) => boolean }[] = [
+  { title: 'Grab', text: 'Register partners, approve go-live, follow every driver', match: (p) => p.type === 'admin' },
+  { title: 'Banks', text: 'Decide on driver loans and follow the EVs', match: (p) => p.type === 'bank' && statusOf(p) === 'live' },
+  { title: 'EV makers', text: 'Prepare vehicles and hand them over', match: (p) => p.type === 'oem' && statusOf(p) === 'live' },
+  { title: 'Still joining', text: 'Test the API and ask to go live', match: (p) => statusOf(p) === 'sandbox' || statusOf(p) === 'golive_requested' },
+]
+
 export function SiteLogin() {
   const { db, signIn } = usePortal()
-  const [email, setEmail] = useState('')
-  const [pw, setPw] = useState('')
-  const [err, setErr] = useState('')
-
   const go = (id: string) => {
     signIn(id)
     navigate('/partner/app')
   }
-  // Demo deep link: /partner/login?as=p-mcb signs straight in, e.g. /partner/login?as=p-uc&to=sessions
+  // Deep link: /partner/login?as=p-mcb signs straight in, e.g. /partner/login?as=p-hattha&to=docs
   useEffect(() => {
     const q = new URLSearchParams(location.search)
     const id = q.get('as')
@@ -404,49 +238,49 @@ export function SiteLogin() {
       navigate('/partner/app/' + (q.get('to') ?? ''), { replace: true })
     }
   }, [signIn, db.partners])
-  const submit = (e: FormEvent) => {
-    e.preventDefault()
-    const p = db.partners.find((x) => x.email.toLowerCase() === email.trim().toLowerCase() || x.email.split('@')[1] === email.split('@')[1])
-    if (!p || !pw) return setErr('That email and password don’t match a partner account. Use a demo account below.')
-    go(p.id)
-  }
 
   return (
     <SitePage>
       <section className="gp-formpage">
-        <div className="gp-wrap gp-login">
-          <form className="gp-form" onSubmit={submit} noValidate>
-            <h1>Sign in</h1>
-            <label className="gp-field">
-              <span>Work email</span>
-              <input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-            </label>
-            <label className="gp-field">
-              <span>Password</span>
-              <input type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} />
-            </label>
-            {err && <p className="gp-error">{err}</p>}
-            <button className="gp-btn" type="submit">
-              Sign in
-            </button>
-          </form>
+        <div className="gp-wrap gp-login one">
           <div className="gp-demo">
-            <h2>Demo accounts</h2>
-            <p>Sign in as any partner to see their side of the relay.</p>
-            <ul>
-              {db.partners.map((p) => (
-                <li key={p.id}>
-                  <button onClick={() => go(p.id)}>
-                    <span className={'gp-org ' + p.type}>{p.initials}</span>
-                    <span>
-                      <b>{p.name}</b>
-                      <small>{TYPE_LABEL[p.type]}</small>
-                    </span>
-                    <Icon name="arrow" size={18} />
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <h1>Choose an account</h1>
+            <p>Pick the company you work for to open its portal.</p>
+            {DEMO && (
+              <div className="gp-demo-start">
+                <span>
+                  <b>Guided demo</b>
+                  <small>The whole story in {DEMO_STEPS.length} steps. It switches accounts for you and resets the sample data.</small>
+                </span>
+                <StartDemo>
+                  Start <Icon name="arrow" size={17} />
+                </StartDemo>
+              </div>
+            )}
+            {GROUPS.map((g) => {
+              const list = db.partners.filter(g.match)
+              if (!list.length) return null
+              return (
+                <section key={g.title} aria-label={g.title}>
+                  <h2>{g.title}</h2>
+                  <p>{g.text}</p>
+                  <ul>
+                    {list.map((p) => (
+                      <li key={p.id}>
+                        <button onClick={() => go(p.id)}>
+                          <span className={'gp-org ' + p.type}>{p.initials}</span>
+                          <span>
+                            <b>{p.name}</b>
+                            <small>{statusOf(p) === 'live' ? TYPE_LABEL[p.type] : `${TYPE_LABEL[p.type]}, ${STATUS_LABEL[statusOf(p)].toLowerCase()}`}</small>
+                          </span>
+                          <Icon name="arrow" size={18} />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )
+            })}
           </div>
         </div>
       </section>

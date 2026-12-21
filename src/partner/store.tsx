@@ -1,7 +1,9 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { DB_KEY, DB_VERSION, seed } from './data'
 import type { DB, Driver, Partner } from './data'
+import { callApi, partnerToSave, readLink, sendLink, withLink } from './api'
+import type { ApiAction, Link, Method } from './api'
 
 const ME_KEY = 'gp-me'
 
@@ -14,6 +16,20 @@ type Ctx = {
   signOut: () => void
   toast: (msg: string) => void
   reset: () => void
+  /** The partner API and its Postgres. Not connected = the portal works on sample data. */
+  api: {
+    /** The first answer for this account has not come yet. */
+    loading: boolean
+    connected: boolean
+    error?: string
+    busy: boolean
+    /** Does something in the partner API or its database. False when it was refused; the reason is shown. */
+    act: (msg: ApiAction, toast?: string) => Promise<boolean>
+    /** One documented call (partner-api/API.md) as the signed-in partner, or as another one for Grab. Throws ApiCallError. */
+    call: <T>(method: Method, path: string, body?: object, as?: string) => Promise<T>
+    /** This partner is approved in the API, so its test key works. */
+    ready: (partnerId: string) => boolean
+  }
 }
 
 const PortalCtx = createContext<Ctx | null>(null)
@@ -51,6 +67,9 @@ export function PortalProvider({ children }: { children: ReactNode }) {
   const [meId, setMeId] = useState<string | null>(() => localStorage.getItem(ME_KEY))
   const [toasts, setToasts] = useState<{ id: number; msg: string }[]>([])
   const nextId = useRef(1)
+  const [link, setLink] = useState<Link | null>(null)
+  const [linkFor, setLinkFor] = useState<string | null | undefined>(undefined) // the account the first answer was for
+  const [acting, setActing] = useState(0)
 
   useEffect(() => {
     localStorage.setItem(DB_KEY, JSON.stringify(db))
@@ -92,7 +111,8 @@ export function PortalProvider({ children }: { children: ReactNode }) {
           // The phone app changed something meanwhile: keep both
           rev.current = answer.rev
           synced.current = answer.db
-          setDb(merge(db, answer.db))
+          // Data from an older version of the portal is replaced, not mixed in
+          setDb(answer.db.version === DB_VERSION ? merge(db, answer.db) : { ...db })
         } else if (r.ok) {
           rev.current = answer.rev
           synced.current = db
@@ -134,6 +154,69 @@ export function PortalProvider({ children }: { children: ReactNode }) {
     [toast],
   )
 
+  // The partner API: read it again every 2 seconds, so a call from anywhere shows up here
+  const showLink = useCallback((next: Link) => {
+    setLink((prev) => {
+      // It stopped answering: keep showing the last data and say so
+      const now = !next.connected && prev?.connected ? { ...prev, error: next.error || 'The partner API stopped answering.' } : next
+      return JSON.stringify(now) === JSON.stringify(prev) ? prev : now
+    })
+  }, [])
+  useEffect(() => {
+    let stop = false
+    const pull = async () => {
+      const next = await readLink(meId)
+      if (stop) return
+      showLink(next)
+      setLinkFor(meId)
+    }
+    pull()
+    const timer = setInterval(pull, 2000)
+    return () => {
+      stop = true
+      clearInterval(timer)
+    }
+  }, [meId, showLink])
+  const act = useCallback(
+    async (msg: ApiAction, done?: string) => {
+      setActing((n) => n + 1)
+      try {
+        showLink(await sendLink(msg))
+        if (done) toast(done)
+        return true
+      } catch (e) {
+        toast(e instanceof Error ? e.message : 'The partner API is not answering.')
+        return false
+      } finally {
+        setActing((n) => n - 1)
+      }
+    },
+    [showLink, toast],
+  )
+  const call = useCallback(
+    async <T,>(method: Method, path: string, body?: object, as = meId): Promise<T> => {
+      if (method !== 'GET') setActing((n) => n + 1)
+      try {
+        const { result, link: next } = await callApi<T>(as ?? '', method, path, body)
+        if (next && as === meId) showLink(next)
+        return result
+      } finally {
+        if (method !== 'GET') setActing((n) => n - 1)
+      }
+    },
+    [meId, showLink],
+  )
+  // Registered, joined the sandbox, went live: each step in the portal is saved in Postgres too
+  const saving = useRef(false)
+  useEffect(() => {
+    const todo = link?.error ? null : partnerToSave(db, link)
+    if (!todo || saving.current) return
+    saving.current = true
+    sendLink(todo)
+      .then(showLink, () => {})
+      .finally(() => (saving.current = false))
+  }, [db, link, showLink])
+
   const signIn = (id: string) => {
     localStorage.setItem(ME_KEY, id)
     setMeId(id)
@@ -144,13 +227,16 @@ export function PortalProvider({ children }: { children: ReactNode }) {
   }
   const reset = () => {
     setDb(seed())
-    toast('Demo data reset')
+    if (link?.connected) act({ action: 'reset' }, 'Demo data reset')
+    else toast('Demo data reset')
   }
 
-  const me = db.partners.find((p) => p.id === meId) ?? null
+  const shown = useMemo(() => withLink(db, link, meId), [db, link, meId])
+  const me = shown.partners.find((p) => p.id === meId) ?? null
+  const api = { loading: !link || linkFor !== meId, connected: !!link?.connected, error: link?.error, busy: acting > 0, act, call, ready: (id: string) => !!link?.connected && !!link.partners?.[id]?.approved }
 
   return (
-    <PortalCtx.Provider value={{ db, mutate, me, signIn, signOut, toast, reset }}>
+    <PortalCtx.Provider value={{ db: shown, mutate, me, signIn, signOut, toast, reset, api }}>
       {children}
       <div className="gp-toasts" role="status" aria-live="polite">
         {toasts.map((t) => (

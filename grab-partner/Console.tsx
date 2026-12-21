@@ -11,6 +11,8 @@ import { ChargeDrivers, ChargeOverview, ChargeSessions, ChargeStations } from '.
 import { AdminDrivers, AdminOverview, AdminPartners, isStuck } from './sections/Admin'
 import { Controls } from './sections/Controls'
 import { Promotions, Settlements, Team } from './sections/Shared'
+import { ApiDocs, DevPortal } from './sections/Developers'
+import { isApiType, statusOf } from './onboard'
 
 type Item = { id: string; label: string; icon: string; view: () => ReactNode; count?: (db: DB, me: string) => number }
 
@@ -18,6 +20,12 @@ const SHARED: Item[] = [
   { id: 'promotions', label: 'Promotions', icon: 'megaphone', view: () => <Promotions />, count: (db, me) => db.promotions.filter((p) => p.partnerId === me && p.status === 'sent_back').length },
   { id: 'settlements', label: 'Settlements', icon: 'receipt', view: () => <Settlements /> },
   { id: 'team', label: 'Team', icon: 'team', view: () => <Team /> },
+]
+
+/** Every bank and manufacturer connects through the API. */
+const DEV: Item[] = [
+  { id: 'developers', label: 'Developers', icon: 'lock', view: () => <DevPortal /> },
+  { id: 'docs', label: 'API docs', icon: 'file', view: () => <ApiDocs /> },
 ]
 
 const NAV: Record<PartnerType, Item[]> = {
@@ -46,7 +54,7 @@ const NAV: Record<PartnerType, Item[]> = {
     { id: 'overview', label: 'Overview', icon: 'grid', view: () => <AdminOverview /> },
     { id: 'drivers', label: 'Drivers', icon: 'people', view: () => <AdminDrivers />, count: (db) => db.drivers.filter((d) => d.stage === 'lead' || isStuck(d)).length },
     { id: 'controls', label: 'Driver app settings', icon: 'gear', view: () => <Controls /> },
-    { id: 'partners', label: 'Partners', icon: 'bank', view: () => <AdminPartners />, count: (db) => db.applications.filter((a) => a.status === 'pending' || a.status === 'qualified').length },
+    { id: 'partners', label: 'Partners', icon: 'bank', view: () => <AdminPartners />, count: (db) => db.partners.filter((p) => p.status === 'golive_requested').length },
     { id: 'promotions', label: 'Promotions', icon: 'megaphone', view: () => <Promotions />, count: (db) => db.promotions.filter((p) => p.status === 'review').length },
     { id: 'settlements', label: 'Settlements', icon: 'receipt', view: () => <Settlements />, count: (db) => db.settlements.filter((s) => s.status === 'confirmed').length },
   ],
@@ -61,7 +69,8 @@ export default function Console({ section }: { section: string }) {
   }, [me])
   if (!me) return null
 
-  const items = NAV[me.type]
+  // Partners still onboarding see only the developer portal; live banks and manufacturers get it beside their console.
+  const items = !isApiType(me.type) ? NAV[me.type] : statusOf(me) === 'live' ? [...NAV[me.type], ...DEV] : [...DEV, ...SHARED.filter((i) => i.id === 'team')]
   const item = items.find((i) => i.id === section) ?? items[0]
 
   return (

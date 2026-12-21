@@ -5,10 +5,12 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "demo": "vite --mode demo",
+    "api": "node partner-api-local.mjs",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test": "vitest run",
+    "test": "vitest run --exclude \"partner-api/**\" --exclude \"**/node_modules/**\"",
     "hub": "vite --config ev-hub-demo/vite.config.js",
     "hub:build": "vite build --config ev-hub-demo/vite.config.js"
   },

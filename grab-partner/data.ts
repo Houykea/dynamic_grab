@@ -5,6 +5,7 @@
  * (Charge+ ៛750/kWh public, 15% Grab discount), loans 5–10% a year.
  */
 import { STATIONS } from './stations'
+import type { ApiKey, PartnerStatus } from './onboard'
 
 export type PartnerType = 'bank' | 'oem' | 'charging' | 'admin'
 
@@ -17,6 +18,17 @@ export type Partner = {
   contact: string
   email: string
   contract?: Contract // set when the partner joined through the portal
+  /* API onboarding: Grab registers the partner, the partner connects through the API. */
+  status?: PartnerStatus // none = live (joined before API onboarding)
+  phone?: string
+  tin?: string
+  docs?: string[] // documents Grab received
+  invite?: { token: string; sentAt: string; expires: string; acceptedAt?: string }
+  keys?: ApiKey[]
+  webhookUrl?: string
+  checks?: Record<string, string> // go-live check id -> when it passed in sandbox
+  goLive?: { requestedAt?: string; decidedAt?: string; note?: string }
+  log?: Note[] // event log: who did what, when
 }
 
 export type Contract = { name: string; size: number; uploadedAt: string; by: string }
@@ -309,9 +321,57 @@ export type DB = {
   version: number
 }
 
-export const DB_VERSION = 4
+export const DB_VERSION = 5
 /** localStorage key for the portal data. The driver app reads live promotions from it (src/promoFeed.ts). */
 export const DB_KEY = 'gp-db'
+
+/** Partners Grab registered for the API, at different onboarding steps (sample data). */
+function onboardingPartners(): Partner[] {
+  const g = 'Partnership team'
+  const all = (ids: string[], h: number) => Object.fromEntries(ids.map((id, i) => [id, hoursAgo(h - i * 3)]))
+  return [
+    {
+      id: 'p-hattha', name: 'Hattha Bank', type: 'bank', initials: 'HB', since: hoursAgo(260).slice(0, 10), contact: 'Sokha Chan', email: 'sokha@hattha.example', phone: '+855 23 999 101', tin: 'K001-100200300',
+      docs: ['Business registration', 'Patent tax certificate', 'Director ID or passport', 'NBC licence', 'Signed contract'],
+      status: 'golive_requested',
+      invite: { token: 'demo-hattha', sentAt: hoursAgo(250), expires: hoursAgo(82), acceptedAt: hoursAgo(240) },
+      keys: [{ env: 'sandbox', key: 'gk_test_4a91c2e07b3d55f1a8e2', createdAt: hoursAgo(240) }],
+      webhookUrl: 'https://api.hattha.example/grab/webhooks',
+      checks: all(['me', 'offer', 'webhook', 'approve', 'decline', 'disburse'], 200),
+      goLive: { requestedAt: hoursAgo(5) },
+      log: [
+        { at: hoursAgo(260), by: g, text: 'Registered Hattha Bank.' },
+        { at: hoursAgo(250), by: g, text: 'Sent the invite to sokha@hattha.example.' },
+        { at: hoursAgo(240), by: 'Sokha Chan', text: 'Signed in and got a sandbox key.' },
+        { at: hoursAgo(5), by: 'Sokha Chan', text: 'Asked for go-live. All 6 checks passed.' },
+      ],
+    },
+    {
+      id: 'p-wbf', name: 'WB Finance', type: 'bank', initials: 'WB', since: hoursAgo(80).slice(0, 10), contact: 'Dara Mey', email: 'dara@wbfinance.example', phone: '+855 23 888 202',
+      docs: ['Business registration', 'Patent tax certificate', 'NBC licence', 'Signed contract'],
+      status: 'sandbox',
+      invite: { token: 'demo-wbf', sentAt: hoursAgo(78), expires: hoursAgo(-90), acceptedAt: hoursAgo(60) },
+      keys: [{ env: 'sandbox', key: 'gk_test_77b0e4d1c9a2f63e58d0', createdAt: hoursAgo(60) }],
+      webhookUrl: 'https://wbfinance.example/hooks/grab',
+      checks: all(['me', 'offer', 'webhook'], 50),
+      log: [
+        { at: hoursAgo(80), by: g, text: 'Registered WB Finance.' },
+        { at: hoursAgo(78), by: g, text: 'Sent the invite to dara@wbfinance.example.' },
+        { at: hoursAgo(60), by: 'Dara Mey', text: 'Signed in and got a sandbox key.' },
+      ],
+    },
+    {
+      id: 'p-thada', name: 'Thada', type: 'oem', initials: 'TH', since: hoursAgo(6).slice(0, 10), contact: 'Vanna Thach', email: 'vanna@thada.example', phone: '+855 12 777 303',
+      docs: ['Business registration', 'Patent tax certificate', 'Signed contract'],
+      status: 'invited',
+      invite: { token: 'demo-thada', sentAt: hoursAgo(5), expires: hoursAgo(-163) },
+      log: [
+        { at: hoursAgo(6), by: g, text: 'Registered Thada.' },
+        { at: hoursAgo(5), by: g, text: 'Sent the invite to vanna@thada.example.' },
+      ],
+    },
+  ]
+}
 
 export function seed(): DB {
   const r = rng(1042)
@@ -433,11 +493,14 @@ export function seed(): DB {
     { id: 'u4', partnerId: 'p-oinion', name: 'Seng Kimly', email: 'kimly@oinion.example', role: 'Admin', last: hoursAgo(9) },
     { id: 'u5', partnerId: 'p-uc', name: 'Chea Sokun', email: 'sokun@chargeplus.example', role: 'Admin', last: hoursAgo(3) },
     { id: 'u6', partnerId: 'p-grab', name: 'Partnership team', email: 'ev-partners@grab.example', role: 'Admin', last: hoursAgo(0.2) },
+    { id: 'u7', partnerId: 'p-hattha', name: 'Sokha Chan', email: 'sokha@hattha.example', role: 'Admin', last: hoursAgo(2) },
+    { id: 'u8', partnerId: 'p-wbf', name: 'Dara Mey', email: 'dara@wbfinance.example', role: 'Admin', last: hoursAgo(20) },
+    { id: 'u9', partnerId: 'p-thada', name: 'Vanna Thach', email: 'vanna@thada.example', role: 'Admin', last: '' },
   ]
 
   return {
     settings: structuredClone(DEFAULT_SETTINGS),
-    partners: PARTNERS.map((p) => ({ ...p })),
+    partners: [...PARTNERS.map((p) => ({ ...p })), ...onboardingPartners()],
     drivers,
     sessions,
     claims,

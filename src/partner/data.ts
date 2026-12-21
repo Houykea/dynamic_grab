@@ -5,8 +5,10 @@
  * (UnifyCharge ៛750/kWh public, 15% Grab discount), loans 5–10% a year.
  */
 import { STATIONS } from '../driver/stations'
+import type { ApiKey, PartnerStatus } from './onboard'
+import type { ApiApplication, ApiStatus } from './api'
 
-export type PartnerType = 'bank' | 'oem' | 'charging' | 'admin'
+export type PartnerType = 'bank' | 'oem' | 'admin'
 
 export type Partner = {
   id: string
@@ -17,6 +19,17 @@ export type Partner = {
   contact: string
   email: string
   contract?: Contract // set when the partner joined through the portal
+  /* API onboarding: Grab registers the partner, the partner connects through the API. */
+  status?: PartnerStatus // none = live (joined before API onboarding)
+  phone?: string
+  tin?: string
+  docs?: string[] // documents Grab received
+  invite?: { token: string; sentAt: string; expires: string; acceptedAt?: string }
+  keys?: ApiKey[]
+  webhookUrl?: string
+  checks?: Record<string, string> // go-live check id -> when it passed in sandbox
+  goLive?: { requestedAt?: string; decidedAt?: string; note?: string }
+  log?: Note[] // event log: who did what, when
 }
 
 export type Contract = { name: string; size: number; uploadedAt: string; by: string }
@@ -25,14 +38,12 @@ export const PARTNERS: Partner[] = [
   { id: 'p-aba', name: 'ABA Bank', type: 'bank', initials: 'ABA', since: '2026-03-01', contact: 'EV loans desk', email: 'ev-loans@aba.example' },
   { id: 'p-byd', name: 'BYD', type: 'oem', initials: 'BYD', since: '2026-02-10', contact: 'Fleet sales', email: 'fleet@byd.example' },
   { id: 'p-oinion', name: 'Oinion', type: 'oem', initials: 'OI', since: '2026-05-05', contact: 'Partner team', email: 'partners@oinion.example' },
-  { id: 'p-uc', name: 'UnifyCharge', type: 'charging', initials: 'U', since: '2026-04-20', contact: 'Grab account team', email: 'grab@unifycharge.example' },
   { id: 'p-grab', name: 'Grab EV Partnerships', type: 'admin', initials: 'G', since: '2026-01-01', contact: 'Partnership team', email: 'ev-partners@grab.example' },
 ]
 
 export const TYPE_LABEL: Record<PartnerType, string> = {
   bank: 'Bank',
-  oem: 'Manufacturer',
-  charging: 'Charging station',
+  oem: 'EV maker',
   admin: 'Grab',
 }
 
@@ -42,39 +53,43 @@ export const partnerName = (db: Pick<DB, 'partners'>, id?: string) => db.partner
 export const CHARGE = { publicPrice: 750, discount: 0.15, grabFunds: 0.5 } // KHR/kWh; Grab pays half the discount back
 export const grabPrice = CHARGE.publicPrice * (1 - CHARGE.discount)
 export const LOAN_RATES = { min: 5, max: 10 }
-export const AFFORD_LIMIT = 0.35 // daily repayment must stay under 35% of average daily earnings
 
 /* ---------------- Drivers moving through the relay ---------------- */
 export type Plan = 'loan' | 'own' | 'rent'
 export const PLAN_LABEL: Record<Plan, string> = { loan: 'EV Smart Loan', own: 'Own as you drive', rent: 'Rent, pay as you go' }
 
-export type Stage = 'lead' | 'bank_review' | 'declined' | 'ordered' | 'prep' | 'ready' | 'active' | 'linked'
+export type Stage = 'lead' | 'bank_review' | 'maker_review' | 'declined' | 'ordered' | 'prep' | 'ready' | 'active' | 'linked'
 
 /** The four legs of the relay and who carries each. */
 export const LEGS = [
   { id: 'grab', label: 'Grab', owner: 'admin', stages: ['lead'] as Stage[], verb: 'Pre-qualifies the driver' },
   { id: 'bank', label: 'Bank', owner: 'bank', stages: ['bank_review'] as Stage[], verb: 'Approves the financing' },
-  { id: 'maker', label: 'Manufacturer', owner: 'oem', stages: ['ordered', 'prep', 'ready'] as Stage[], verb: 'Prepares and hands over the EV' },
-  { id: 'charge', label: 'Charging', owner: 'charging', stages: ['active', 'linked'] as Stage[], verb: 'Links the account, Grab price at the charger' },
+  { id: 'maker', label: 'EV maker', owner: 'oem', stages: ['maker_review', 'ordered', 'prep', 'ready'] as Stage[], verb: 'Prepares and hands over the EV' },
+  { id: 'charge', label: 'On the road', owner: 'admin', stages: ['active', 'linked'] as Stage[], verb: 'Drives with Grab and earns the daily EV reward' },
 ] as const
 
 export const STAGE_LABEL: Record<Stage, string> = {
   lead: 'New lead',
   bank_review: 'Bank review',
+  maker_review: 'Maker review',
   declined: 'Declined',
   ordered: 'Vehicle ordered',
   prep: 'In preparation',
   ready: 'Ready for pickup',
   active: 'EV on the road',
-  linked: 'Charging linked',
+  linked: 'Earning with Grab',
 }
 
 export type Ev = { at: string; by: string; text: string }
 
-export type Loan = { amount: number; term: number; rate?: number; decidedAt?: string; reason?: string; docsRequested?: boolean }
+export type Loan = { amount: number; term: number; rate?: number; decidedAt?: string; reason?: string; docsRequested?: boolean; payoutDate?: string }
 
 export type Driver = {
   id: string
+  apiId?: string // its application in the partner API; none = only in the portal's own data
+  api?: ApiApplication // that application, as the API returned it
+  status?: ApiStatus // the API's status, finer than stage
+  handover?: { date: string; plate?: string }
   name: string
   phone: string
   area: string
@@ -99,7 +114,10 @@ export const MODELS: EVModel[] = [
   { id: 'm-tuk', maker: 'p-oinion', kind: 'tuk-tuk', name: 'Oinion EV tuk-tuk', battery: 7.2, range: 120, price: 4800, stock: 14 },
   { id: 'm-moto', maker: 'p-oinion', kind: 'moto', name: 'Oinion EV moto', battery: 3.6, range: 90, price: 2100, stock: 22 },
 ]
-export const modelOf = (id: string) => MODELS.find((m) => m.id === id) ?? MODELS[2]
+/** Models partners added through the API, by their API id. */
+const API_MODELS = new Map<string, EVModel>()
+export const addApiModel = (m: EVModel) => void API_MODELS.set(m.id, m)
+export const modelOf = (id: string) => MODELS.find((m) => m.id === id) ?? API_MODELS.get(id) ?? MODELS[2]
 export const makerOf = (db: Pick<DB, 'partners'>, modelId: string) => partnerName(db, modelOf(modelId).maker)
 export const TERMS = (modelId: string) => (modelOf(modelId).kind === 'car' ? [36, 48, 60] : [24, 36, 48])
 
@@ -134,30 +152,8 @@ export type Promotion = {
   leads: number
 }
 
-export const PROMO_STATUS: Record<Promotion['status'], string> = {
-  review: 'Waiting for Grab review',
-  live: 'Live in driver app',
-  sent_back: 'Sent back',
-  ended: 'Ended',
-}
-
 /* ---------------- New partners: submit → Grab review → Grab uploads contract ---------------- */
-export const ONBOARD_STEPS = [
-  { id: 'submitted', label: 'Application submitted', who: 'You', text: 'Tell us what you offer Grab drivers.' },
-  { id: 'review', label: 'Grab review', who: 'Grab', text: 'We check if you qualify and talk with you directly.' },
-  { id: 'contract', label: 'Contract uploaded', who: 'Grab', text: 'Grab uploads the signed partnership contract.' },
-  { id: 'active', label: 'Active partner', who: 'Grab', text: 'You sign in to the portal and send promotions.' },
-] as const
-
 export type AppStatus = 'pending' | 'qualified' | 'not_qualified' | 'active'
-export const APP_STATUS: Record<AppStatus, string> = {
-  pending: 'Pending review',
-  qualified: 'Qualified, contract next',
-  not_qualified: 'Not qualified',
-  active: 'Active partner',
-}
-/** Which ONBOARD_STEPS index the application is on. */
-export const stepOf = (s: AppStatus) => ({ pending: 1, not_qualified: 1, qualified: 2, active: 4 })[s]
 
 export type Note = { at: string; by: string; text: string }
 
@@ -184,8 +180,6 @@ export const usd = (n: number) => '$' + Math.round(n).toLocaleString('en-US')
 export const usd2 = (n: number) => '$' + n.toFixed(2)
 export const khr = (n: number) => '៛' + Math.round(n).toLocaleString('en-US')
 export const money = (n: number, c: 'USD' | 'KHR') => (c === 'USD' ? usd(n) : khr(n))
-export const fileSize = (b: number) => (b > 1e6 ? (b / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' KB')
-
 /** Monthly payment for an amortised loan. */
 export function monthly(amount: number, ratePct: number, term: number) {
   const r = ratePct / 100 / 12
@@ -234,7 +228,8 @@ function rng(seed: number) {
 }
 
 const NAMES = [
-  'Sokha Chan', 'Dara Kim', 'Sreymom Heng', 'Vibol Touch', 'Piseth Long', 'Chanthy Meas', 'Rithy Sok', 'Bopha Nhem',
+  // the first four still wait for Grab, so they are not in the partner API's demo data yet
+  'Pisey Nuon', 'Rotha Sam', 'Malis Oum', 'Vuthy Eang', 'Piseth Long', 'Chanthy Meas', 'Rithy Sok', 'Bopha Nhem',
   'Sophal Ouk', 'Kosal Prum', 'Nary Yim', 'Vanna Seng', 'Makara Chea', 'Sothea Keo', 'Ratha Lim', 'Kunthea Phan',
   'Visal Hor', 'Leakhena Mao', 'Samnang Pich', 'Channary Ros', 'Bunthoeun Ly', 'Sreyneang Tep', 'Phearum Im', 'Dyna Chhay',
   'Sambath Nov', 'Rachana Sim',
@@ -267,9 +262,57 @@ export type DB = {
   version: number
 }
 
-export const DB_VERSION = 4
+export const DB_VERSION = 6
 /** localStorage key for the portal data. The driver app reads live promotions from it (src/promoFeed.ts). */
 export const DB_KEY = 'gp-db'
+
+/** Partners Grab registered for the API, at different onboarding steps (sample data). */
+function onboardingPartners(): Partner[] {
+  const g = 'Partnership team'
+  const all = (ids: string[], h: number) => Object.fromEntries(ids.map((id, i) => [id, hoursAgo(h - i * 3)]))
+  return [
+    {
+      id: 'p-hattha', name: 'Hattha Bank', type: 'bank', initials: 'HB', since: hoursAgo(260).slice(0, 10), contact: 'Sokha Chan', email: 'sokha@hattha.example', phone: '+855 23 999 101', tin: 'K001-100200300',
+      docs: ['Business registration', 'Patent tax certificate', 'Director ID or passport', 'NBC licence', 'Signed contract'],
+      status: 'golive_requested',
+      invite: { token: 'demo-hattha', sentAt: hoursAgo(250), expires: hoursAgo(82), acceptedAt: hoursAgo(240) },
+      keys: [{ env: 'sandbox', key: 'evp_test_4a91c2e07b3d55f1a8e2', createdAt: hoursAgo(240) }],
+      webhookUrl: 'https://api.hattha.example/grab/webhooks',
+      checks: all(['me', 'offer', 'webhook', 'approve', 'decline', 'disburse'], 200),
+      goLive: { requestedAt: hoursAgo(5) },
+      log: [
+        { at: hoursAgo(260), by: g, text: 'Registered Hattha Bank.' },
+        { at: hoursAgo(250), by: g, text: 'Sent the invite to sokha@hattha.example.' },
+        { at: hoursAgo(240), by: 'Sokha Chan', text: 'Signed in and got a sandbox key.' },
+        { at: hoursAgo(5), by: 'Sokha Chan', text: 'Asked for go-live. All 6 checks passed.' },
+      ],
+    },
+    {
+      id: 'p-wbf', name: 'WB Finance', type: 'bank', initials: 'WB', since: hoursAgo(80).slice(0, 10), contact: 'Dara Mey', email: 'dara@wbfinance.example', phone: '+855 23 888 202',
+      docs: ['Business registration', 'Patent tax certificate', 'NBC licence', 'Signed contract'],
+      status: 'sandbox',
+      invite: { token: 'demo-wbf', sentAt: hoursAgo(78), expires: hoursAgo(-90), acceptedAt: hoursAgo(60) },
+      keys: [{ env: 'sandbox', key: 'evp_test_77b0e4d1c9a2f63e58d0', createdAt: hoursAgo(60) }],
+      webhookUrl: 'https://wbfinance.example/hooks/grab',
+      checks: all(['me', 'offer', 'webhook'], 50),
+      log: [
+        { at: hoursAgo(80), by: g, text: 'Registered WB Finance.' },
+        { at: hoursAgo(78), by: g, text: 'Sent the invite to dara@wbfinance.example.' },
+        { at: hoursAgo(60), by: 'Dara Mey', text: 'Signed in and got a sandbox key.' },
+      ],
+    },
+    {
+      id: 'p-thada', name: 'Thada', type: 'oem', initials: 'TH', since: hoursAgo(6).slice(0, 10), contact: 'Vanna Thach', email: 'vanna@thada.example', phone: '+855 12 777 303',
+      docs: ['Business registration', 'Patent tax certificate', 'Signed contract'],
+      status: 'invited',
+      invite: { token: 'demo-thada', sentAt: hoursAgo(5), expires: hoursAgo(-163) },
+      log: [
+        { at: hoursAgo(6), by: g, text: 'Registered Thada.' },
+        { at: hoursAgo(5), by: g, text: 'Sent the invite to vanna@thada.example.' },
+      ],
+    },
+  ]
+}
 
 export function seed(): DB {
   const r = rng(1042)
@@ -288,9 +331,9 @@ export function seed(): DB {
     const bankId = plan === 'rent' ? undefined : 'p-aba'
     const start = 24 * (2 + (STAGE_PLAN.length - i) * 1.4)
     const d: Driver = {
-      id: 'D-' + (1100 + i * 7),
+      id: 'D-' + (stage === 'lead' ? 2001 + i : 1100 + i * 7),
       name: driverName,
-      phone: '+855 1' + Math.floor(r() * 9) + ' ' + String(100 + Math.floor(r() * 899)) + ' ' + String(100 + Math.floor(r() * 899)),
+      phone: (stage === 'lead' ? '+855 9' : '+855 1') + Math.floor(r() * 9) + ' ' + String(100 + Math.floor(r() * 899)) + ' ' + String(100 + Math.floor(r() * 899)),
       area: pick(AREAS),
       tenure,
       rating,
@@ -364,21 +407,17 @@ export function seed(): DB {
     { id: 'ST-BYD-11', partnerId: 'p-byd', period: 'November 2026', currency: 'USD', direction: 'to_partner', status: 'confirmed', lines: [{ label: 'Rental fleet vehicles (2 × BYD Dolphin)', amount: 49800 }, { label: 'Warranty jobs', amount: 120 }] },
     { id: 'ST-OI-11', partnerId: 'p-oinion', period: 'November 2026', currency: 'USD', direction: 'to_partner', status: 'paid', lines: [{ label: 'Rental fleet vehicles (4 × Oinion EV tuk-tuk)', amount: 19200 }, { label: 'Warranty jobs', amount: 133 }] },
     { id: 'ST-OI-12', partnerId: 'p-oinion', period: 'December 2026 (to date)', currency: 'USD', direction: 'to_partner', status: 'draft', lines: [{ label: 'Rental fleet vehicles (2 × Oinion EV tuk-tuk)', amount: 9600 }, { label: 'Warranty jobs', amount: 60 }] },
-    { id: 'ST-UC-11', partnerId: 'p-uc', period: 'November 2026', currency: 'KHR', direction: 'to_partner', status: 'paid', lines: [{ label: 'Grab share of driver discount (50% of 15%)', amount: 412_875 }] },
-    { id: 'ST-UC-12', partnerId: 'p-uc', period: 'December 2026 (to date)', currency: 'KHR', direction: 'to_partner', status: 'draft', lines: [{ label: 'Grab share of driver discount (50% of 15%)', amount: 131_625 }] },
   ]
 
   const promotions: Promotion[] = [
     { id: 'PR-11', partnerId: 'p-aba', title: 'EV Smart Loan, 5–10% a year', details: ['5–10% interest a year', 'Pay daily from your earnings', 'Approval in 2 days'], img: '/banners/smart_loan.png', status: 'live', start: '2026-11-01', end: '2027-01-31', submittedAt: hoursAgo(1000), rolledOutAt: hoursAgo(960), shown: 48210, taps: 2140, leads: 312 },
     { id: 'PR-12', partnerId: 'p-oinion', title: 'Rent an EV tuk-tuk from $5 a day', details: ['From $5 a day, no deposit', 'Stop anytime', 'Service included'], img: '/banners/pay_as_you_go.png', status: 'live', start: '2026-10-15', end: '2027-01-15', submittedAt: hoursAgo(1400), rolledOutAt: hoursAgo(1370), shown: 52990, taps: 3105, leads: 401 },
-    { id: 'PR-13', partnerId: 'p-uc', title: 'Save 15% on charging', details: ['Link your UnifyCharge account once', 'Pay ៛637.5 instead of ៛750 per kWh', 'Every UnifyCharge station'], img: '/banners/charging.png', status: 'live', start: '2026-11-10', end: '2027-02-10', submittedAt: hoursAgo(800), rolledOutAt: hoursAgo(790), shown: 30120, taps: 1288, leads: 156 },
     { id: 'PR-14', partnerId: 'p-byd', title: 'BYD Dolphin for Grab drivers', details: ['Free first service at 5,000 km', 'Home charger at half price', 'Finance with ABA from 5% a year'], img: '/banners/partners/byd_dolphin.svg', status: 'review', start: '2026-12-20', end: '2027-03-20', submittedAt: hoursAgo(9), shown: 0, taps: 0, leads: 0 },
   ]
 
   const applications: Application[] = [
     { ref: 'GP-24817', company: 'Kampuchea Rural Bank', type: 'bank', contact: 'Sopheap Vong', email: 'sopheap@krb.example', phone: '+855 23 880 120', offer: 'EV loans for drivers outside Phnom Penh, 36–60 months', volume: '200 loans a month', submittedAt: hoursAgo(20), status: 'pending', notes: [] },
     { ref: 'GP-24790', company: 'Rumdoul EV', type: 'oem', contact: 'Kimsan Ear', email: 'kimsan@rumdoul.example', phone: '+855 12 600 440', offer: 'Locally assembled electric tuk-tuks with swappable batteries', volume: '80 vehicles a month', submittedAt: hoursAgo(120), status: 'pending', notes: [{ at: hoursAgo(70), by: 'Partnership team', text: 'Call with Kimsan. Battery swap stations in 3 districts only; asked for their 2027 rollout plan before we decide.' }] },
-    { ref: 'GP-24733', company: 'PowerPoint Charging', type: 'charging', contact: 'Davuth Sar', email: 'davuth@ppcharge.example', phone: '+855 17 330 990', offer: '38 AC chargers at petrol stations along National Road 1 and 4', volume: '38 stations', submittedAt: hoursAgo(400), status: 'qualified', notes: [{ at: hoursAgo(300), by: 'Partnership team', text: 'Site visit at Kandal station: chargers fit tuk-tuks (Type 2). Agreed 12% Grab discount.' }, { at: hoursAgo(200), by: 'Partnership team', text: 'Qualified. Legal is drafting the contract.' }] },
   ]
 
   const members: Member[] = [
@@ -386,12 +425,14 @@ export function seed(): DB {
     { id: 'u2', partnerId: 'p-aba', name: 'Ly Chenda', email: 'chenda@aba.example', role: 'Operator', last: hoursAgo(6) },
     { id: 'u3', partnerId: 'p-byd', name: 'Heng Rotha', email: 'rotha@byd.example', role: 'Admin', last: hoursAgo(2) },
     { id: 'u4', partnerId: 'p-oinion', name: 'Seng Kimly', email: 'kimly@oinion.example', role: 'Admin', last: hoursAgo(9) },
-    { id: 'u5', partnerId: 'p-uc', name: 'Chea Sokun', email: 'sokun@unifycharge.example', role: 'Admin', last: hoursAgo(3) },
     { id: 'u6', partnerId: 'p-grab', name: 'Partnership team', email: 'ev-partners@grab.example', role: 'Admin', last: hoursAgo(0.2) },
+    { id: 'u7', partnerId: 'p-hattha', name: 'Sokha Chan', email: 'sokha@hattha.example', role: 'Admin', last: hoursAgo(2) },
+    { id: 'u8', partnerId: 'p-wbf', name: 'Dara Mey', email: 'dara@wbfinance.example', role: 'Admin', last: hoursAgo(20) },
+    { id: 'u9', partnerId: 'p-thada', name: 'Vanna Thach', email: 'vanna@thada.example', role: 'Admin', last: '' },
   ]
 
   return {
-    partners: PARTNERS.map((p) => ({ ...p })),
+    partners: [...PARTNERS.map((p) => ({ ...p })), ...onboardingPartners()],
     drivers,
     sessions,
     claims,

@@ -1,16 +1,18 @@
 import { useEffect } from 'react'
 import { usePath } from '../router'
 import { PortalProvider } from './store'
-import { SiteApply, SiteHome, SiteLogin, SiteStatus } from './Site'
+import { SiteHome, SiteLogin } from './Site'
 import Console from './Console'
+import { DemoGuide } from './DemoGuide'
+import { DEMO } from './demo'
+import { SiteInvite } from './sections/Developers'
 import './partner.css'
 
 /**
  * Grab EV partner portal, served under /partner.
  *   /partner              public website
- *   /partner/apply        partner application
- *   /partner/status/:ref  application tracker
- *   /partner/login        sign in (demo accounts)
+ *   /partner/login        choose an account
+ *   /partner/invite/:token partner invited by Grab accepts the invite
  *   /partner/app/:section partner console
  */
 export default function PartnerApp() {
@@ -25,14 +27,11 @@ export default function PartnerApp() {
 
   let page
   switch (parts[0]) {
-    case 'apply':
-      page = <SiteApply />
-      break
-    case 'status':
-      page = <SiteStatus key={parts[1] ?? ''} refId={parts[1]} />
-      break
     case 'login':
       page = <SiteLogin />
+      break
+    case 'invite':
+      page = <SiteInvite key={parts[1] ?? ''} token={parts[1]} />
       break
     case 'app':
       page = <Console section={parts[1] ?? 'overview'} />
@@ -40,5 +39,10 @@ export default function PartnerApp() {
     default:
       page = <SiteHome />
   }
-  return <PortalProvider>{page}</PortalProvider>
+  return (
+    <PortalProvider>
+      {page}
+      {DEMO && <DemoGuide />}
+    </PortalProvider>
+  )
 }
