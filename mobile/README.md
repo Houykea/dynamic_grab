@@ -33,8 +33,10 @@ You need Node 22, and the site running on your PC (see the main README). Then us
 | --- | --- |
 | `src/screens/loans.tsx` | Loans, rentals and the driver's request |
 | `src/screens/auth.tsx` | Sign in, sign up, waiting for Grab |
-| `src/screens/updates.tsx` | News about the request |
-| `src/screens/account.tsx` | The driver's account |
+| `src/screens/home.tsx` | Home: the map and the sheet over it |
+| `src/screens/earnings.tsx` | What the driver earned, month by month |
+| `src/screens/inbox.tsx` | The Inbox: news about the request |
+| `src/screens/account.tsx` | The driver's account, details and password |
 | `src/lib/dict.ts` | All Khmer words |
 | `src/lib/api.ts` | Calls to the server |
 | `src/lib/store.tsx` | The driver's data, loaded again every 3 seconds |

@@ -12,6 +12,8 @@ type Ctx = {
   date: (iso: string, how?: Intl.DateTimeFormatOptions) => string
 }
 
+const MONTHS = ['មករា', 'កុម្ភៈ', 'មីនា', 'មេសា', 'ឧសភា', 'មិថុនា', 'កក្កដា', 'សីហា', 'កញ្ញា', 'តុលា', 'វិច្ឆិកា', 'ធ្នូ']
+
 const LangContext = createContext<Ctx | null>(null)
 const STORE = 'lang'
 
@@ -32,7 +34,11 @@ export function LangProvider({ children }: { children: ReactNode }) {
     Object.entries(vars).reduce((s, [k, v]) => s.split(`{${k}}`).join(String(v)), lang === 'km' ? (KM[en] ?? en) : en)
 
   const date = (iso: string, how: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' }) =>
-    new Date(iso).toLocaleString(lang === 'km' ? 'km-KH' : 'en-GB', how)
+    new Intl.DateTimeFormat('en-GB', how)
+      .formatToParts(new Date(iso))
+      // Many browsers have no Khmer dates, so the month names are ours
+      .map((p) => (p.type === 'month' && lang === 'km' ? MONTHS[new Date(iso).getMonth()] : p.value))
+      .join('')
 
   return <LangContext.Provider value={{ lang, setLang, t, date }}>{children}</LangContext.Provider>
 }

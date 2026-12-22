@@ -1,7 +1,7 @@
 import { router } from 'expo-router'
 import type { MakerPlan } from '@/data/loans'
 
-export type Tab = 'index' | 'updates' | 'account'
+export type Tab = 'index' | 'earnings' | 'smartloan' | 'account'
 
 export const nav = {
   back: () => (router.canGoBack() ? router.back() : router.replace('/')),
@@ -9,6 +9,13 @@ export const nav = {
     if (router.canDismiss()) router.dismissAll()
     router.replace(t === 'index' ? '/' : `/${t}`)
   },
+  /** The EV Smart Loan tab, opened on bank loans or on what EV makers rent out. */
+  smartloan: (from: 'bank' | 'maker') => {
+    if (router.canDismiss()) router.dismissAll()
+    router.replace({ pathname: '/smartloan', params: { from } })
+  },
+  inbox: () => router.push('/inbox'),
+  settings: () => router.push('/settings'),
   loan: (id: string, model: string, term: number) => router.push({ pathname: '/loan', params: { id, model, term: String(term) } }),
   makerOffer: (id: string, plan: MakerPlan) => router.push({ pathname: '/makeroffer', params: { id, plan } }),
 }

@@ -99,7 +99,7 @@ function stepsOf(plan: Request['plan']): Step[] {
   return steps
 }
 
-const SAY: Record<Stage, string> = {
+export const SAY: Record<Stage, string> = {
   bank_review: '{p} is checking your request.',
   maker_review: '{p} is checking your request.',
   declined: '{p} said no this time.',
@@ -111,9 +111,9 @@ const SAY: Record<Stage, string> = {
 }
 
 /** The request to show at the top: the newest one, unless the driver cancelled it. */
-const currentOf = (requests: Request[]) => (requests[0] && requests[0].stage !== 'cancelled' ? requests[0] : null)
+export const currentOf = (requests: Request[]) => (requests[0] && requests[0].stage !== 'cancelled' ? requests[0] : null)
 /** Still waiting for an answer or for the EV: only one of these at a time. */
-const inProgress = (r: Request | null) => !!r && r.stage !== 'declined' && r.stage !== 'active'
+export const inProgress = (r: Request | null) => !!r && r.stage !== 'declined' && r.stage !== 'active'
 
 function RequestTracker({ r, onSwitch }: { r: Request; onSwitch: (path: 'bank' | 'maker') => void }) {
   const { products, models, record } = useView()
@@ -415,8 +415,9 @@ export function SmartLoan() {
   const { kinds, kind, setKind, ofKind, model, setModelId } = useDriver()
   const { requests, record } = useView()
   const { t } = useT()
+  const { from } = useLocalSearchParams<{ from?: 'bank' | 'maker' }>()
   const mine = currentOf(requests)
-  const [path, setPath] = useState<'bank' | 'maker'>(mine && mine.plan !== 'loan' ? 'maker' : 'bank')
+  const [path, setPath] = useState<'bank' | 'maker'>(from ?? (mine && mine.plan !== 'loan' ? 'maker' : 'bank'))
   const choice = (id: 'bank' | 'maker', pic: 'money' | 'tuktuk', title: string, sub: string) => {
     const on = path === id
     return (
@@ -442,7 +443,7 @@ export function SmartLoan() {
     )
   }
   return (
-    <GlassPage title="EV Smart Loan" tabs={<BottomNav active="index" />}>
+    <GlassPage title="EV Smart Loan" tabs={<BottomNav active="smartloan" />}>
       {mine && <RequestTracker key={mine.id} r={mine} onSwitch={setPath} />}
       {/* An EV the driver already has stays here while they ask for another one */}
       {requests.filter((r) => r.repayment && r !== mine).map((r) => (
@@ -664,7 +665,7 @@ function Applied({ partner }: { partner: string }) {
       <Text weight="bold" className="text-center text-lg text-primary">
         {t('✓ Sent to {p}', { p: partner })}
       </Text>
-      <BigButton outline label={t('See my request')} onPress={() => nav.tab('index')} />
+      <BigButton outline label={t('See my request')} onPress={() => nav.tab('smartloan')} />
     </View>
   )
 }

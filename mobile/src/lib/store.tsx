@@ -1,10 +1,14 @@
+import AsyncStorage from '@react-native-async-storage/async-storage'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AppState } from 'react-native'
 import type { Kind } from '@/data/loans'
-import { ApiError, api, type DriverView, type SignUp } from './api'
+import { ApiError, api, type DriverView, type SignUp, type Status } from './api'
 import { nav } from './nav'
 
 const EVERY = 3000 // ms between looks for news from Grab, the bank or the maker
+
+/** What the driver did themself is not news. */
+const OWN: Status[] = ['sent_to_bank', 'sent_to_maker', 'cancelled']
 
 const KIND = { tuktuk: 'tuk-tuk', moto: 'moto', car: 'car' } as const
 
@@ -96,7 +100,22 @@ function useAccount() {
   const ofKind = models.filter((m) => m.kind === shown)
   const model = ofKind.find((m) => m.id === modelId) ?? ofKind[0]
 
-  return { view, offline, look, kinds, kind: shown, setKind, ofKind, model, setModelId, ...actions }
+  // The newest thing Grab, the bank or the maker did, and the newest one the driver has seen in the Inbox
+  const news = view?.profile.record ? [view.profile.record.checkedAt, ...view.requests.flatMap((r) => r.events.filter((e) => !OWN.includes(e.status)).map((e) => e.at))] : []
+  const latest = news.reduce((a, b) => (Date.parse(b) > Date.parse(a) ? b : a), news[0] ?? '')
+  const seenKey = view ? `inbox-seen-${view.profile.grabDriverId}` : null
+  const [seen, setSeen] = useState<{ key: string; at: string } | null>(null)
+  useEffect(() => {
+    if (seenKey) AsyncStorage.getItem(seenKey).then((at) => setSeen({ key: seenKey, at: at ?? '' }))
+  }, [seenKey])
+  const hasNews = !!latest && !!seen && seen.key === seenKey && (!seen.at || Date.parse(latest) > Date.parse(seen.at))
+  const sawNews = useCallback(() => {
+    if (!seenKey || !latest) return
+    setSeen({ key: seenKey, at: latest })
+    AsyncStorage.setItem(seenKey, latest)
+  }, [seenKey, latest])
+
+  return { view, offline, look, hasNews, sawNews, kinds, kind: shown, setKind, ofKind, model, setModelId, ...actions }
 }
 
 const Store = createContext<ReturnType<typeof useAccount> | null>(null)

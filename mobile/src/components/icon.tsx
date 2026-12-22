@@ -1,7 +1,7 @@
-import { Bell, ChevronLeft, ChevronRight, FileText, Landmark, User } from 'lucide-react-native'
+import { Bell, ChartColumn, ChevronLeft, ChevronRight, FileText, House, Landmark, MapPin, RefreshCw, Settings, User } from 'lucide-react-native'
 
 // Simple line icons for anything you operate. 3D art (components/asset) is for pictures.
-const ICONS = { back: ChevronLeft, chevron: ChevronRight, bank: Landmark, bell: Bell, user: User, list: FileText }
+const ICONS = { back: ChevronLeft, chevron: ChevronRight, bank: Landmark, bell: Bell, user: User, list: FileText, home: House, chart: ChartColumn, pin: MapPin, gear: Settings, refresh: RefreshCw }
 
 export type IconName = keyof typeof ICONS
 

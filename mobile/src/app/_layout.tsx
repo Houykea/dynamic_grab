@@ -6,8 +6,8 @@ import { KantumruyPro_600SemiBold } from '@expo-google-fonts/kantumruy-pro/600Se
 import { KantumruyPro_700Bold } from '@expo-google-fonts/kantumruy-pro/700Bold'
 import { useFonts } from 'expo-font'
 import { Stack } from 'expo-router'
-import { StatusBar } from 'expo-status-bar'
 import { View } from 'react-native'
+import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { LangProvider } from '@/lib/i18n'
 import { DriverProvider, useDriver } from '@/lib/store'
 import { Loading, SignIn, Waiting } from '@/screens/auth'
@@ -22,7 +22,7 @@ function Pages() {
   return (
     <Stack screenOptions={{ headerShown: false }}>
       {/* Bottom-bar destinations switch without a slide */}
-      {['index', 'updates', 'account'].map((name) => (
+      {['index', 'earnings', 'smartloan', 'account'].map((name) => (
         <Stack.Screen key={name} name={name} options={{ animation: 'none' }} />
       ))}
     </Stack>
@@ -40,14 +40,15 @@ export default function Layout() {
   })
   if (!loaded) return null
   return (
-    <LangProvider>
-      <DriverProvider>
-        <StatusBar style="dark" />
-        {/* On a computer the app stays as wide as a phone */}
-        <View className="mx-auto w-full max-w-[560px] flex-1">
-          <Pages />
-        </View>
-      </DriverProvider>
-    </LangProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <LangProvider>
+        <DriverProvider>
+          {/* On a computer the app stays as wide as a phone */}
+          <View className="mx-auto w-full max-w-[560px] flex-1">
+            <Pages />
+          </View>
+        </DriverProvider>
+      </LangProvider>
+    </GestureHandlerRootView>
   )
 }

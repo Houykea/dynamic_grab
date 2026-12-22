@@ -1,1 +1,1 @@
-export { SmartLoan as default } from '@/screens/loans'
+export { Home as default } from '@/screens/home'

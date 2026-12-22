@@ -35,7 +35,13 @@
           "imageWidth": 76
         }
       ],
-      "expo-font"
+      "expo-font",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Grab EV shows where you are on the map."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

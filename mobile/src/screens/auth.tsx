@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react'
 import { ActivityIndicator, Pressable, View } from 'react-native'
 import { Asset } from '@/components/asset'
 import { Glass, GlassBackdrop } from '@/components/glass'
-import { BigButton, Fact, Field, GREEN, GlassPage, GlassTabs, Problem, Section } from '@/components/page'
+import { BigButton, Fact, Field, GREEN, GlassTabs, LangToggle, Problem, Screen, Section } from '@/components/page'
 import { Text } from '@/components/text'
 import type { Vehicle } from '@/lib/api'
 import { useT } from '@/lib/i18n'
@@ -85,7 +85,7 @@ function SignInForm({ onNew }: { onNew: () => void }) {
   const ready = !!phone.trim() && !!password
   const go = () => ready && send(() => signIn(phone, password))
   return (
-    <GlassPage title="EV Smart Loan">
+    <Screen title="EV Smart Loan" right={<LangToggle />}>
       <Hero title="Own your EV, pay daily" text="Loans and rentals for Grab drivers." />
       <Section title="Sign in">
         <Field label="Phone number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" placeholder="012 345 678" onSubmitEditing={go} />
@@ -105,7 +105,7 @@ function SignInForm({ onNew }: { onNew: () => void }) {
         </Text>
         <BigButton outline label="Create an account" onPress={onNew} />
       </Glass>
-    </GlassPage>
+    </Screen>
   )
 }
 
@@ -137,7 +137,7 @@ function SignUpForm({ onBack }: { onBack: () => void }) {
   const [password, setPassword] = useState('')
   const ready = complete(d) && !!phone.trim() && password.length >= 8
   return (
-    <GlassPage title="Create an account" onBack={onBack}>
+    <Screen title="Create an account" onBack={onBack} right={<LangToggle />}>
       <Section title="About you">
         <DetailFields value={d} onChange={setD} />
       </Section>
@@ -148,7 +148,7 @@ function SignUpForm({ onBack }: { onBack: () => void }) {
       <Text className="px-1 text-sm text-muted">Grab uses your ID to find your trips and earnings. Others see them only if you say yes.</Text>
       {!!problem && <Problem text={problem} />}
       <BigButton label={busy ? 'Sending…' : 'Create account'} disabled={!ready || busy} onPress={() => send(() => signUp({ ...d, phone, password }))} />
-    </GlassPage>
+    </Screen>
   )
 }
 
@@ -160,7 +160,7 @@ export function Waiting() {
   const [d, setD] = useState<Details>({ name: p.name, grabDriverId: p.grabDriverId, area: p.area, vehicle: p.vehicle })
   if (p.status === 'sent_back')
     return (
-      <GlassPage title="Check your details">
+      <Screen title="Check your details" right={<LangToggle />}>
         <View className="gap-1 p-4" style={{ borderRadius: 24, backgroundColor: '#FFF4E0' }}>
           <Text weight="bold">Grab sent this back to you</Text>
           <Text>{p.note}</Text>
@@ -171,10 +171,10 @@ export function Waiting() {
           <BigButton label={busy ? 'Sending…' : 'Send again'} disabled={!complete(d) || busy} onPress={() => send(() => resend(d))} />
         </Section>
         <SignOut />
-      </GlassPage>
+      </Screen>
     )
   return (
-    <GlassPage title="EV Smart Loan">
+    <Screen title="EV Smart Loan" right={<LangToggle />}>
       <Hero title="Grab is checking your account" text="You will see loans and rentals here when Grab is done." />
       <Section title="What you sent">
         <ProfileFacts />
@@ -187,7 +187,7 @@ export function Waiting() {
         ))}
       </Section>
       <SignOut />
-    </GlassPage>
+    </Screen>
   )
 }
 
