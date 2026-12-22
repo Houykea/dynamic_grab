@@ -70,7 +70,7 @@ function NewPassword({ made, onClose }: { made: Made; onClose: () => void }) {
   return (
     <div className="ob-alert" role="status">
       <span>
-        New password for <b>{made.login}</b>: <code className="ob-code">{made.password}</code> It is shown only now. Pass it on, and ask them to change it.
+        New password for <b>{made.login}</b>: <code className="ob-code">{made.password}</code> You see it only once. Copy it and send it to them.
       </span>
       <span className="ob-row">
         <button className="gp-btn small outline" onClick={copy}>
@@ -106,7 +106,7 @@ export function SignUps() {
   }
   return (
     <>
-      <PageHead title="Driver accounts" sub="Check each new driver against Grab’s records. They can apply after that." />
+      <PageHead title="Driver accounts" sub="Check new drivers here. Then they can ask for a loan or EV." />
       {made && <NewPassword made={made} onClose={() => setMade(undefined)} />}
       <ErrorLine>{failed}</ErrorLine>
       {!people && !failed && <TableSkeleton cols={5} />}
@@ -234,7 +234,7 @@ function RecordForm({ d, busy, error, setError, change, onDone }: FormProps) {
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     if (back) {
-      if (!note.trim()) return setError('Write what the driver should correct.')
+      if (!note.trim()) return setError('Write what the driver should fix.')
       if (await change('sendback', { id: d.id, note })) {
         toast(`Sent back to ${d.name}`)
         onDone()
@@ -253,12 +253,12 @@ function RecordForm({ d, busy, error, setError, change, onDone }: FormProps) {
       <h3>{back ? 'Send back to the driver' : 'Grab record'}</h3>
       {back ? (
         <label className="gp-field">
-          <span>What should they correct?</span>
+          <span>What should they fix?</span>
           <textarea rows={3} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} />
         </label>
       ) : (
         <>
-          <p className="gp-fine">Copy these numbers from Grab’s system. The bank reads them as the driver’s income report.</p>
+          <p className="gp-fine">Copy these from Grab’s system. The bank will see them.</p>
           <div className="gp-two">
             <label className="gp-field">
               <span>Months with Grab</span>
@@ -293,7 +293,7 @@ function RecordForm({ d, busy, error, setError, change, onDone }: FormProps) {
           </button>
         )}
         <button className="gp-btn" disabled={busy}>
-          {back ? 'Send back' : d.status === 'verified' ? 'Save record' : 'Approve driver'}
+          {back ? 'Send back' : d.status === 'verified' ? 'Save' : 'Approve driver'}
         </button>
       </div>
     </form>
@@ -321,7 +321,7 @@ export function Accounts() {
     <>
       <PageHead
         title="Portal accounts"
-        sub="Who can sign in to this portal. Each partner sees only its own applications."
+        sub="People who can sign in here."
         actions={
           <button className="gp-btn" onClick={() => (setError(''), setAdding(true))}>
             <Icon name="plus" size={17} /> Add account

@@ -29,6 +29,16 @@ export type Profile = {
 export type Stage = 'bank_review' | 'maker_review' | 'declined' | 'cancelled' | 'ordered' | 'prep' | 'ready' | 'active'
 export type Status = 'sent_to_bank' | 'bank_review' | 'sent_to_maker' | 'approved' | 'ordered' | 'preparing' | 'ready' | 'handed_over' | 'rejected' | 'cancelled'
 
+/** What the driver paid since the handover, as the bank or EV maker entered it. */
+export type Repayment = {
+  daily: number
+  total: number | null // null for rent, which has no end
+  paid: number
+  left: number | null
+  behind: number
+  payments: { id: number; date: string; amount: number; reference: string | null }[]
+}
+
 /** One request to a bank or an EV maker. */
 export type Request = {
   id: string
@@ -43,9 +53,10 @@ export type Request = {
   modelId: string
   model: string
   kind: Kind
-  loan: { amount: number; term: number; rate: number | null; reason: string | null; payoutDate: string | null } | null
+  loan: { amount: number; term: number; rate: number | null; daily: number; reason: string | null; payoutDate: string | null } | null
   offer: { daily: number; months: number | null; trialDays: number; deposit: number; reason: string | null; decided: boolean } | null
   handover: { date: string; plate: string | null } | null
+  repayment: Repayment | null
   canCancel: boolean
   sentAt: string
   updatedAt: string

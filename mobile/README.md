@@ -1,17 +1,51 @@
 # Driver app
 
-Expo (React Native) and TypeScript, in Khmer and English. The server gives it everything it shows.
+The app drivers use, in Khmer and English. Made with Expo (React Native) and TypeScript.
 
-- `src/screens`: `auth` (sign in, sign up, waiting for Grab), `loans` (the main tab and the page of each loan or rental), `updates`, `account`
-- `src/lib`: `api` (calls to the server), `store` (what the driver sees, refreshed every 3 seconds), `dict` (English to Khmer)
+To just use the app, follow the [main README](../README.md). This page is for changing it.
 
-`npm run build` makes the web version in `dist/`, which the server shows at `/`. `npm run typecheck` checks the types.
+## Run it while you work
 
-## On a phone with Expo Go
+You need Node 22, and the site running on your PC (see the main README). Then use a phone with the **Expo Go** app:
 
-Open the server to your Wi-Fi first (see `.env.example`). Then:
+1. Open the site to your phone. See [Open it on a phone](../README.md#open-it-on-a-phone).
+2. In PowerShell, in this folder, with your PC's address:
 
-    npm install
-    EXPO_PUBLIC_SITE_URL=http://192.168.1.10:8090 npm start
+   ```powershell
+   npm install
+   $env:EXPO_PUBLIC_SITE_URL="http://192.168.1.10:8090"
+   npm start
+   ```
 
-Scan the QR code. Use your own computer's address.
+3. Scan the QR code with the phone.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `npm start` | Runs the app for your phone |
+| `npm run typecheck` | Finds type mistakes |
+| `npm run build` | Makes the web version in `dist/`. Docker does this for you |
+
+## Where things are
+
+| Path | What is in it |
+| --- | --- |
+| `src/screens/loans.tsx` | Loans, rentals and the driver's request |
+| `src/screens/auth.tsx` | Sign in, sign up, waiting for Grab |
+| `src/screens/updates.tsx` | News about the request |
+| `src/screens/account.tsx` | The driver's account |
+| `src/lib/dict.ts` | All Khmer words |
+| `src/lib/api.ts` | Calls to the server |
+| `src/lib/store.tsx` | The driver's data, loaded again every 3 seconds |
+
+## Change a word
+
+The English text in the code is the key to its Khmer text in `src/lib/dict.ts`. If you change one, change the other to match. Without a match, the app shows English.
+
+## When something goes wrong
+
+| Problem | What to do |
+| --- | --- |
+| The phone cannot load the app | Check that both are on the same Wi-Fi, and that the address is your PC's |
+| The app opens but shows no data | Open the site's address in the phone's browser. If that fails, the site is not open to your Wi-Fi |

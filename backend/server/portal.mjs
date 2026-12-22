@@ -3,6 +3,7 @@
 //
 // The portal sends its whole copy with the version it started from. The server takes only what that account may change.
 import { Problem, q, transaction } from './db.mjs'
+import { mailReady, sendInvite } from './mail.mjs'
 import { savePartners } from './partners.mjs'
 
 const now = () => new Date().toISOString()
@@ -26,12 +27,13 @@ async function change(work) {
   return after
 }
 
-/** The data this account may see: Grab everything, a partner its own record and the other partners' names. */
+/** The data this account may see: Grab everything, a partner its own record and the names of those it works with, not its rivals. */
 export function visible(db, account) {
   if (account.role === 'grab') return db
+  const type = db.partners.find((p) => p.id === account.partner_id)?.type
   return {
     ...db,
-    partners: db.partners.map((p) => (p.id === account.partner_id ? { ...p, invite: undefined } : { id: p.id, name: p.name, type: p.type, initials: p.initials, since: p.since, contact: '', email: '' })),
+    partners: db.partners.filter((p) => p.id === account.partner_id || p.type !== type).map((p) => (p.id === account.partner_id ? { ...p, invite: undefined } : { id: p.id, name: p.name, type: p.type, initials: p.initials, since: p.since, contact: '', email: '' })),
   }
 }
 
@@ -58,7 +60,8 @@ function partnerChange(mine, sent, account) {
 export async function writePortal(account, { baseRev, db: sent }) {
   if (!Array.isArray(sent?.partners)) throw new Problem('Nothing to save.', { status: 400 })
   let late = false
-  const after = await change((db, rev) => {
+  let invites = []
+  let after = await change((db, rev) => {
     if (baseRev !== rev) {
       late = true
       return null
@@ -68,12 +71,15 @@ export async function writePortal(account, { baseRev, db: sent }) {
       const gone = db.partners.some((p) => !sent.partners.some((x) => x?.id === p.id))
       const odd = sent.partners.some((p) => !/^p-[a-z0-9-]{1,60}$/.test(p?.id) || !['bank', 'oem', 'admin'].includes(p.type) || !p.name)
       if (gone || odd) throw new Problem('This change is not allowed.', { status: 400 })
+      const old = new Set(db.partners.map((p) => p.invite?.token))
+      invites = sent.partners.filter((p) => p.status === 'invited' && p.invite?.token && !old.has(p.invite.token))
       return { ...db, partners: sent.partners }
     }
     const theirs = sent.partners.find((p) => p?.id === account.partner_id)
     if (!theirs) return null
     return { ...db, partners: db.partners.map((p) => (p.id === account.partner_id ? partnerChange(p, theirs, account) : p)) }
   })
+  if (mailReady) for (const p of invites) after = await emailInvite(p)
   return { late, rev: after.rev, db: visible(after.db, account) }
 }
 
@@ -85,12 +91,22 @@ export async function readInvite(token) {
   const state = p.invite.acceptedAt ? 'accepted' : new Date(p.invite.expires) < new Date() ? 'expired' : 'open'
   return state === 'open' ? { state, name: p.name, contact: p.contact, email: p.email, expires: p.invite.expires } : { state }
 }
+/** Emails a new invite, and keeps whether it went out so Grab staff see it. */
+async function emailInvite(p) {
+  const sent = await sendInvite(p)
+  return change((db) => {
+    const now = db.partners.find((x) => x.invite?.token === p.invite.token)
+    if (!now) return null // there is a newer invite already
+    now.invite.email = sent ? 'sent' : 'failed'
+    return db
+  })
+}
 /** The partner opens its account: it joins the sandbox and gets a test key. `open` makes the account. */
 export async function acceptInvite(token, open) {
   let account
   await change(async (db) => {
     const p = invited(db, token)
-    if (!p || p.invite.acceptedAt || new Date(p.invite.expires) < new Date()) throw new Problem('This invite no longer works. Ask Grab for a new one.')
+    if (!p || p.invite.acceptedAt || new Date(p.invite.expires) < new Date()) throw new Problem('This link does not work any more. Ask Grab for a new one.')
     account = await open(p)
     p.invite.acceptedAt = now()
     p.status = 'sandbox'

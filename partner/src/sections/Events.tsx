@@ -18,7 +18,7 @@ const eventLabel = (type: string) => {
 export function EventsPage() {
   return (
     <>
-      <PageHead title="Events and webhooks" sub="Everything that changed for you. A webhook sends the same events to your own system." />
+      <PageHead title="Activity log" sub="Everything that changed. A webhook can send it to your own system." />
       <NeedsApi skeleton={<TableSkeleton cols={4} rows={6} />}>
         <WebhookPanel />
         <Events />

@@ -11,7 +11,6 @@ import { EventsPage } from './sections/Events'
 import { GrabDashboard } from './sections/Dashboard'
 import { AdminDrivers, AdminPartners } from './sections/Admin'
 import { Accounts, Password, SignUps } from './sections/People'
-import { AdminOnboarding } from './sections/Onboard'
 import { GetStarted } from './sections/Developers'
 import { ApiDocs } from './sections/ApiDocs'
 import { STATUS_LABEL, isApiType, statusOf } from './onboard'
@@ -19,16 +18,16 @@ import { STATUS_LABEL, isApiType, statusOf } from './onboard'
 type Item = { id: string; label: string; icon: string; view: () => ReactNode; count?: (db: DB, me: string, signups: number) => number }
 
 /** Every bank and EV maker connects through the API. */
-const START: Item = { id: 'developers', label: 'API connection', icon: 'lock', view: () => <GetStarted /> }
+const START: Item = { id: 'developers', label: 'Connect your system', icon: 'lock', view: () => <GetStarted /> }
 const DOCS: Item = { id: 'docs', label: 'API docs', icon: 'file', view: () => <ApiDocs /> }
-const EVENTS: Item = { id: 'events', label: 'Events and webhooks', icon: 'bolt', view: () => <EventsPage /> }
+const EVENTS: Item = { id: 'events', label: 'Activity log', icon: 'bolt', view: () => <EventsPage /> }
 const MODELS: Item = { id: 'models', label: 'EV models', icon: 'car', view: () => <EvModels /> }
-const PRODUCTS: Item = { id: 'products', label: 'Loan products', icon: 'receipt', view: () => <LoanProducts /> }
+const PRODUCTS: Item = { id: 'products', label: 'Loan offers', icon: 'receipt', view: () => <LoanProducts /> }
 /** The daily work of each account. Every page reads or changes something in the partner API or its database. */
 const NAV: Record<PartnerType, Item[]> = {
   bank: [
     { id: 'dashboard', label: 'Applications', icon: 'inbox', view: () => <BankDashboard />, count: (db) => db.drivers.filter((d) => d.stage === 'bank_review').length },
-    { id: 'portfolio', label: 'Loan portfolio', icon: 'bank', view: () => <BankPortfolio /> },
+    { id: 'portfolio', label: 'Active loans', icon: 'bank', view: () => <BankPortfolio /> },
     PRODUCTS,
     MODELS,
   ],
@@ -39,8 +38,7 @@ const NAV: Record<PartnerType, Item[]> = {
   ],
   admin: [
     { id: 'dashboard', label: 'Dashboard', icon: 'grid', view: () => <GrabDashboard /> },
-    { id: 'onboarding', label: 'Onboarding', icon: 'lock', view: () => <AdminOnboarding />, count: (db) => db.partners.filter((p) => p.status === 'golive_requested').length },
-    { id: 'partners', label: 'Partners', icon: 'bank', view: () => <AdminPartners /> },
+    { id: 'partners', label: 'Partners', icon: 'bank', view: () => <AdminPartners />, count: (db) => db.partners.filter((p) => p.status === 'golive_requested').length },
     { id: 'drivers', label: 'Applications', icon: 'inbox', view: () => <AdminDrivers /> },
     { id: 'signups', label: 'Driver accounts', icon: 'people', view: () => <SignUps />, count: (_db, _me, signups) => signups },
     { id: 'accounts', label: 'Portal accounts', icon: 'lock', view: () => <Accounts /> },
@@ -116,7 +114,7 @@ export default function Console({ section }: { section: string }) {
 
         <div className="sb-foot">
           <p className={'sb-link' + (api.connected ? (api.error ? ' warn' : ' on') : api.loading ? '' : ' warn')} title={api.error} role="status">
-            {api.connected && !api.error ? 'Partner API connected' : api.loading ? 'Connecting' : 'Partner API not answering'}
+            {api.connected && !api.error ? 'Connected' : api.loading ? 'Connecting' : 'Not connected'}
           </p>
           <a {...linkTo('/partner/app/password')} aria-current={item.id === 'password' ? 'page' : undefined}>
             <Icon name="lock" size={17} /> Change password

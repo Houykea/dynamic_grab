@@ -153,7 +153,7 @@ create table drivers (
   updated_at      timestamptz not null default now()
 );
 
--- ID card and licence photos. The file lives in the private storage bucket "driver-documents".
+-- ID card and licence photos. Not used by the apps yet.
 create table driver_documents (
   id            uuid primary key default gen_random_uuid(),
   driver_id     uuid not null references drivers (id) on delete cascade,
@@ -640,18 +640,5 @@ revoke update, delete, truncate on audit_log from authenticated, anon, service_r
 
 -- Anonymous visitors see nothing.
 revoke all on all tables in schema public from anon;
-
--- ---------------------------------------------------------------- private storage for ID photos
-
-insert into storage.buckets (id, name, public)
-values ('driver-documents', 'driver-documents', false)
-on conflict (id) do nothing;
-
-create policy staff_read_driver_docs on storage.objects for select to authenticated
-  using (bucket_id = 'driver-documents' and is_staff());
-create policy staff_upload_driver_docs on storage.objects for insert to authenticated
-  with check (bucket_id = 'driver-documents' and is_staff());
-create policy staff_delete_driver_docs on storage.objects for delete to authenticated
-  using (bucket_id = 'driver-documents' and is_staff());
 
 commit;

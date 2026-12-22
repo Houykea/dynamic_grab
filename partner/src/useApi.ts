@@ -5,7 +5,7 @@ import { ApiCallError } from './api'
 /** The API's own sentence, with its status and code when it gave one. */
 export const sayError = (e: unknown) => {
   if (e instanceof ApiCallError && e.status) return `${e.message} (${[e.status, e.code].filter(Boolean).join(' ')})`
-  return e instanceof Error ? e.message : 'The partner API is not answering.'
+  return e instanceof Error ? e.message : 'No connection right now. Try again soon.'
 }
 
 /** Reads one GET call of the partner API. `path` null = nothing to read yet. `as` = another partner, for Grab's pages. */

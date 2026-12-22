@@ -92,7 +92,7 @@ export function phoneOf(value) {
 }
 export function emailOf(value) {
   const s = String(value ?? '').trim().toLowerCase()
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s) || s.length > 200) throw new Problem('Enter a valid work email.')
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s) || s.length > 200) throw new Problem('Enter a correct email.')
   return s
 }
 
@@ -314,5 +314,5 @@ export async function sendBackDriver({ id, note }, me) {
     `update hosting.driver_profiles set status = 'sent_back', note = $2, checked_by = $3, checked_at = now() where account_id = $1 and status = 'pending' returning account_id`,
     [id, text(note, 'a note for the driver', 300), me.name],
   )
-  if (!row) throw new Problem('This sign-up is not waiting any more.')
+  if (!row) throw new Problem('This driver was already checked.')
 }

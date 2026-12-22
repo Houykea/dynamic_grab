@@ -40,6 +40,13 @@ function wrongStatus(status: string, needs: string) {
   return new ApiError(409, "wrong_status", `Application is ${status}. ${needs}`);
 }
 
+// Equal monthly payments, split into 30 days
+function dailyPayment(amount: number, ratePct: number, months: number) {
+  const r = ratePct / 100 / 12;
+  const monthly = r === 0 ? amount / months : (amount * r) / (1 - (1 + r) ** -months);
+  return (monthly / 30).toFixed(2);
+}
+
 @Injectable()
 export class ApplicationsService {
   constructor(private readonly db: DataSource) {}
@@ -179,6 +186,14 @@ export class ApplicationsService {
         status: body.decision,
         offered_rate_pct: rate,
         payout_date: body.payout_date ?? null,
+        // From now on both sides see what the driver pays at the rate the bank chose
+        ...(body.decision === "approved" && {
+          daily_payment_usd: dailyPayment(
+            Number(application.loan_amount_usd),
+            Number(rate),
+            Number(application.term_months),
+          ),
+        }),
         decision_note: body.note ?? null,
       });
       return findApplication(em, partner, id);
@@ -354,6 +369,8 @@ async function lockApplication(em: EntityManager, partner: AuthPartner, id: stri
     .select("a.id", "id")
     .addSelect("a.plan", "plan")
     .addSelect("a.status", "status")
+    .addSelect("a.loan_amount_usd", "loan_amount_usd")
+    .addSelect("a.term_months", "term_months")
     .addSelect("lp.rate_min_pct", "rate_min_pct")
     .addSelect("lp.rate_max_pct", "rate_max_pct")
     .andWhere("a.id = :id", { id })

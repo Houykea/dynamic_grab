@@ -1,65 +1,116 @@
 # Backend
 
-One Node process serves the driver app, the portal and the partner API. All data is in Postgres.
+One Node server that runs everything: it shows the driver app and the portal, keeps the data in Postgres, and has the API for partners.
 
-| Folder | What it is |
+To just use it, follow the [main README](../README.md). This page is for changing it.
+
+## Where things are
+
+| Path | What is in it |
 | --- | --- |
-| `server/` | Accounts and sign-in, the driver app's and portal's data (`/api`), and the built pages |
-| `api/` | Partner API (NestJS, TypeORM) that banks and EV makers call with their key (`/v1`) |
-| `database/` | The tables and access rules. `prepare.mjs` creates them at the first start |
-| `docs/` | API spec (`openapi.json`) and database diagram ([ERD.md](docs/ERD.md)) |
-| `test/` | Tests of the whole flow against a running server |
+| `server/` | Sign-in, and the data for the driver app and the portal (`/api`) |
+| `server/mail.mjs` | Sends the invite emails |
+| `server/payments.mjs` | The payments banks and EV makers add |
+| `api/` | The partner API (`/v1`), made with NestJS |
+| `database/` | The tables. The server makes them at the first start, on plain Postgres and on Supabase |
+| `database/ev_pathway_lock.sql` | Closes Supabase's public API for all our tables |
+| `docs/` | API file for Postman (`openapi.json`) and a [picture of the database](docs/ERD.md) |
+| `test/` | A test of the whole flow |
 
-The API for partners is described in [API.md](API.md) and at `/v1/docs`.
+Partners who want to connect their own system should read [API.md](API.md).
 
 ## Who sees what
 
-- **Drivers** sign in with their phone number and see only their own requests.
-- **Banks** see a request after the driver agrees to share the income report.
-- **EV makers** see rent requests for their EVs, and loans after the bank approves them, without the driver's earnings.
-- **Grab staff** see everything, check drivers and open accounts. They cannot decide for a bank or EV maker.
-- A new partner practises with test data until Grab sets it live.
+| Account | Sees | Cannot see |
+| --- | --- | --- |
+| Driver | Own requests and payments | Other drivers |
+| Bank | Requests sent to it, with what the driver earns | Other banks' offers and requests |
+| EV maker | Rent requests, and loans the bank approved | What the driver earns, for a loan |
+| Grab staff | Everything | |
 
-Passwords are stored as scrypt hashes. Eight wrong passwords block a login for 15 minutes.
+Grab staff cannot say yes or no for a bank or EV maker. A new partner works with test data until Grab lets them start.
 
-## Sign-in
+## How sign-in works
 
-Signing in sets two HttpOnly cookies:
+After signing in, the browser keeps two cookies. Code in the page cannot read them.
 
-- **JWT**, 15 minutes: who is signed in. It is checked without the database.
-- **Refresh token**, 60 days for drivers, 7 for partners, 1 for Grab staff: gets the next JWT. Only its hash is in `hosting.sessions`.
+| Cookie | Lasts | What it does |
+| --- | --- | --- |
+| JWT | 15 minutes | Says who is signed in |
+| Refresh token | Driver 60 days, partner 7 days, Grab staff 1 day | Gets a new JWT when the old one ends |
 
-A new password, a reset or a switched-off account counts at once. The server remembers this in memory, so run one copy of it.
+- Passwords are saved only as a hash, so nobody can read them.
+- After 8 wrong passwords, that account must wait 15 minutes.
+- Run only one copy of the server. It remembers in memory who must sign in again, for example after a new password.
 
 ## Settings
 
-| Variable | Default | What it does |
+With Docker, these go in `.env`. Most have a value already, see `.env.example`.
+
+| Name | Needed? | What it is |
 | --- | --- | --- |
-| `DATABASE_URL` | required | Postgres 16 |
-| `GRAB_ADMIN_EMAIL`, `GRAB_ADMIN_PASSWORD` | required at the first start | The first Grab staff account |
-| `PORT` | 8080 | Port of the site |
-| `API_PORT` | 3000 | Port of the partner API inside the machine |
-| `PUBLIC_URL` | on Render its own address, else `http://localhost:PORT` | The address people open. With `https://`, sign-in cookies need HTTPS |
-| `SECRET_FILE` | `backend/.data/secret` | Key that unlocks the partners' API keys and signs the JWTs. Keep it with your backups |
-| `SECRET` | none | The same key as text, for a host without a disk. Used instead of `SECRET_FILE`. Never change it |
+| `DATABASE_URL` | Yes | Address of the Postgres database (16 or newer), for example [Supabase](../README.md#use-supabase-for-the-database) |
+| `GRAB_ADMIN_EMAIL`, `GRAB_ADMIN_PASSWORD` | At the first start | The first Grab staff account |
+| `SECRET` | On Render and with Supabase | A long random text. It locks the partners' API keys and signs the JWT. Never change it |
+| `SECRET_FILE` | No | Without `SECRET`, the server makes one and keeps it in this file |
+| `PUBLIC_URL` | No | The address people open. It is used in invite emails. Render sets its own |
+| `BREVO_API_KEY`, `MAIL_FROM` | No | For [invite emails](../README.md#send-invites-by-email) |
+| `PORT` | No | Port of the site. Normally 8080 |
+| `API_PORT` | No | Port of the partner API, inside only. Normally 3000 |
 
-## Run without Docker
+## Run it without Docker
 
-Needs Node 22 and Postgres 16. From the project's main folder:
+You need Node 22 and Postgres 16. In PowerShell, in the `production` folder:
 
-    (cd partner && npm ci && npm run build)
-    (cd mobile && npm ci && npm run build)
-    (cd backend/api && npm ci && npm run build)
-    DATABASE_URL=postgres://... GRAB_ADMIN_EMAIL=... GRAB_ADMIN_PASSWORD=... node backend/server/server.mjs
+```powershell
+npm ci --prefix partner
+npm ci --prefix mobile
+npm ci --prefix backend/api
+npm run build --prefix partner
+npm run build --prefix mobile
+npm run build --prefix backend/api
 
-## Test
+$env:DATABASE_URL="postgres://USER:PASSWORD@localhost:5432/DATABASE"
+$env:GRAB_ADMIN_EMAIL="you@example.com"
+$env:GRAB_ADMIN_PASSWORD="8 characters or more"
+$env:SECRET="a long random text"
+node backend/server/server.mjs
+```
 
-The flow test adds test accounts and requests, so use an empty database, never the real one:
+Open http://localhost:8080.
 
-    BASE=http://localhost:8080 GRAB_ADMIN_EMAIL=... GRAB_ADMIN_PASSWORD=... node --test backend/test/server.test.mjs
+## Test it
 
-The partner API has its own tests. The first line empties the `evp_test` database:
+**Use an empty database, never the real one.** The tests add fake accounts and requests.
 
-    export DATABASE_URL=postgres://postgres:postgres@localhost:5432/evp_test
-    node backend/database/prepare.mjs --test
-    cd backend/api && npm test
+**The whole flow.** Start the server as above with an empty database. Then, in a second PowerShell window, with the same email and password:
+
+```powershell
+$env:BASE="http://localhost:8080"
+$env:GRAB_ADMIN_EMAIL="you@example.com"
+$env:GRAB_ADMIN_PASSWORD="8 characters or more"
+node --test backend/test/server.test.mjs
+```
+
+To test the invite emails too, without sending real ones:
+
+- Set these before you start the server: `BREVO_API_KEY` to `test`, `MAIL_FROM` to `grab@test.example`, `MAIL_URL` to `http://localhost:8099`.
+- Set `MAIL_PORT` to `8099` before you run the test.
+
+**The partner API.** Make a database named `evp_test`. The second line below **deletes everything** in it:
+
+```powershell
+$env:DATABASE_URL="postgres://postgres:postgres@localhost:5432/evp_test"
+node backend/database/prepare.mjs --test
+npm test --prefix backend/api
+```
+
+## When something goes wrong
+
+| Message | What to do |
+| --- | --- |
+| `Set DATABASE_URL to a Postgres database.` | Set `DATABASE_URL` |
+| `First start: set GRAB_ADMIN_EMAIL and GRAB_ADMIN_PASSWORD...` | Set both, then start again |
+| `Emails are off: ...` | This is fine. Set `BREVO_API_KEY` and `MAIL_FROM` if you want emails |
+| `Invite email not sent (401)` | The Brevo key is wrong, or Brevo blocks this server's IP address |
+| Partners cannot see their old API keys | `SECRET` was changed. Put the old one back. If it is lost, new keys are made |

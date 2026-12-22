@@ -29,6 +29,8 @@ type Ctx = {
     newKey: () => Promise<void>
     /** One documented call (backend/API.md) as the signed-in partner, or to read as another one for Grab. Throws ApiCallError. */
     call: <T>(method: Method, path: string, body?: object, as?: string) => Promise<T>
+    /** Enters or removes a payment this partner received. Throws ApiCallError. */
+    payment: (path: '' | '/remove', body: object) => Promise<void>
     /** This partner is approved in the API, so its key works. */
     ready: (partnerId: string) => boolean
   }
@@ -163,7 +165,7 @@ export function PortalProvider({ children }: { children: ReactNode }) {
         if (stop) return
         if (e instanceof ApiCallError && e.status === 401) return forget()
         // Keep showing the last data and say so
-        const error = e instanceof Error ? e.message : 'The partner API is not answering.'
+        const error = e instanceof Error ? e.message : 'No connection right now. Try again soon.'
         setLink((prev) => ({ ...(prev ?? { connected: false }), error }))
       }
     }
@@ -190,11 +192,13 @@ export function PortalProvider({ children }: { children: ReactNode }) {
   const newKey = useCallback(async () => {
     try {
       showLink(await server<Link>('/partner/key', {}))
-      toast('New sandbox key. The old one stops working now.')
+      toast('New test key. The old one stops working now.')
     } catch (e) {
       toast(e instanceof Error ? e.message : 'No new key was made.')
     }
   }, [showLink, toast])
+
+  const payment = useCallback(async (path: '' | '/remove', body: object) => showLink(await server<Link>('/partner/payment' + path, body)), [showLink])
 
   const signOut = async () => {
     await server('/logout', {}).catch(() => {})
@@ -203,7 +207,7 @@ export function PortalProvider({ children }: { children: ReactNode }) {
 
   const shown = useMemo(() => withLink(db, link, meId), [db, link, meId])
   const me = shown.partners.find((p) => p.id === meId) ?? null
-  const api = { loading: !link, connected: !!link?.connected, error: link?.error, busy: acting > 0, newKey, call, ready: (id: string) => !!link?.partners?.[id]?.approved }
+  const api = { loading: !link, connected: !!link?.connected, error: link?.error, busy: acting > 0, newKey, call, payment, ready: (id: string) => !!link?.partners?.[id]?.approved }
 
   return (
     <PortalCtx.Provider value={{ db: shown, mutate, session, me, signIn: setSession, signOut, toast, signups: link?.signups ?? 0, api }}>

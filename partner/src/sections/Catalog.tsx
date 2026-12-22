@@ -1,10 +1,10 @@
-/** Loan products (made by banks) and EV models (made by EV makers). Everyone sees the active ones; a partner changes only its own. */
+/** Loan products (made by banks) and EV models (made by EV makers). A bank sees its own loans and the EVs; an EV maker sees its own EVs and the loans. */
 import { useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { usePortal } from '../store'
 import { usd, usd2 } from '../data'
 import { VEHICLE_LABEL } from '../api'
-import type { ApiMe, EvModel, List, LoanProduct, VehicleType } from '../api'
+import type { EvModel, List, LoanProduct, VehicleType } from '../api'
 import { useApi, useSend } from '../useApi'
 import { Badge, Drawer, Empty, Icon, PageHead, Panel } from '../ui'
 import { ErrorLine, NeedsApi } from './ApiUi'
@@ -44,7 +44,7 @@ const EditCell = ({ name, onClick }: { name: string; onClick: () => void }) => (
 )
 
 export const LoanProductsTable = ({ rows, onEdit }: { rows: LoanProduct[]; onEdit?: (p: LoanProduct) => void }) => (
-  <Table cols={['Product', 'Rate a year', 'Terms', 'Max amount', 'Driver needs', 'Status']} edit={!!onEdit}>
+  <Table cols={['Loan', 'Interest a year', 'Time', 'Biggest loan', 'Driver needs', 'Status']} edit={!!onEdit}>
     {rows.map((p) => (
       <tr key={p.id}>
         <th scope="row">
@@ -60,8 +60,8 @@ export const LoanProductsTable = ({ rows, onEdit }: { rows: LoanProduct[]; onEdi
         <td>{usd(p.max_amount_usd)}</td>
         <td>
           {p.min_months_on_grab} months on Grab, rating {p.min_rating}+
-          <small>Pays {p.down_payment_pct}% first, repayment up to {p.max_share_pct}% of earnings</small>
-          <small>{p.min_monthly_earnings_usd ? usd(p.min_monthly_earnings_usd) + ' a month or more' : 'No minimum earnings'}</small>
+          <small>Pays {p.down_payment_pct}% first, then up to {p.max_share_pct}% of earnings</small>
+          <small>{p.min_monthly_earnings_usd ? usd(p.min_monthly_earnings_usd) + ' a month or more' : 'Any earnings'}</small>
           {p.documents_needed.length > 0 && <small>{p.documents_needed.map((x) => x.replaceAll('_', ' ')).join(', ')}</small>}
         </td>
         <td>
@@ -98,7 +98,7 @@ export const EvModelsTable = ({ rows, onEdit }: { rows: EvModel[]; onEdit?: (m: 
   </Table>
 )
 
-/** The frame both catalog pages share: your own rows first, then everybody else's active ones. */
+/** The frame both catalog pages share. The API sends your own rows, or what the other side offers. */
 function CatalogPage<T extends { id: string }>(p: {
   path: string
   title: string
@@ -106,20 +106,13 @@ function CatalogPage<T extends { id: string }>(p: {
   canEdit: boolean
   add: string
   empty: string
-  others: string
-  ownerOf: (row: T) => string
   table: (rows: T[], onEdit?: (row: T) => void) => ReactNode
   form: (row: T | null, onClose: () => void, onSaved: () => void) => ReactNode
 }) {
   const list = useApi<List<T>>(p.path)
-  const me = useApi<ApiMe>('/v1/me')
   const { loading } = usePortal().api
   const [edit, setEdit] = useState<T | 'new' | null>(null)
-  const myId = me.data?.partner.id
   const rows = list.data?.data ?? []
-  const own = rows.filter((r) => p.ownerOf(r) === myId)
-  const others = rows.filter((r) => p.ownerOf(r) !== myId)
-  const error = list.error ?? me.error
   return (
     <>
       <PageHead
@@ -135,30 +128,17 @@ function CatalogPage<T extends { id: string }>(p: {
         }
       />
       <NeedsApi skeleton={<TableSkeleton cols={6} />}>
-        <ErrorLine>{error}</ErrorLine>
-        {list.data && myId ? (
-          <>
-            {p.canEdit && (
-              <section className="ax-list">
-                <h2 className="px-h2">Yours</h2>
-                {own.length ? (
-                  p.table(own, setEdit)
-                ) : (
-                  <Panel>
-                    <Empty title="Nothing here yet">{p.empty}</Empty>
-                  </Panel>
-                )}
-              </section>
-            )}
-            {others.length > 0 && (
-              <section className="ax-list">
-                {p.canEdit && <h2 className="px-h2">{p.others}</h2>}
-                {p.table(others)}
-              </section>
-            )}
-          </>
+        <ErrorLine>{list.error}</ErrorLine>
+        {list.data ? (
+          rows.length ? (
+            p.table(rows, p.canEdit ? setEdit : undefined)
+          ) : (
+            <Panel>
+              <Empty title="Nothing here yet">{p.empty}</Empty>
+            </Panel>
+          )
         ) : (
-          !error && <TableSkeleton cols={6} />
+          !list.error && <TableSkeleton cols={6} />
         )}
       </NeedsApi>
       {edit && p.form(edit === 'new' ? null : edit, () => setEdit(null), list.reload)}
@@ -171,13 +151,11 @@ export function LoanProducts() {
   return (
     <CatalogPage<LoanProduct>
       path="/v1/loan-products"
-      title="Loan products"
-      sub={bank ? 'The loans Grab drivers can apply for. You change only your own.' : 'Loans drivers can use to buy your EVs.'}
+      title="Loan offers"
+      sub={bank ? 'The loans drivers can ask for.' : 'Loans that help drivers buy your EVs.'}
       canEdit={bank}
-      add="Add loan product"
-      empty="Drivers can apply once you add a loan product."
-      others="Other banks"
-      ownerOf={(r) => r.bank_id}
+      add="Add loan offer"
+      empty="Drivers can apply after you add a loan offer."
       table={(rows, onEdit) => <LoanProductsTable rows={rows} onEdit={onEdit} />}
       form={(row, onClose, onSaved) => <LoanProductForm p={row} onClose={onClose} onSaved={onSaved} />}
     />
@@ -190,12 +168,10 @@ export function EvModels() {
     <CatalogPage<EvModel>
       path="/v1/ev-models"
       title="EV models"
-      sub={maker ? 'Your price, rent and stock, as Grab drivers see them.' : 'The EVs drivers can buy with your loans.'}
+      sub={maker ? 'The EVs drivers can choose.' : 'The EVs drivers can buy with your loans.'}
       canEdit={maker}
       add="Add EV model"
       empty="Drivers can choose your EVs once you add a model."
-      others="Other EV makers"
-      ownerOf={(r) => r.maker_id}
       table={(rows, onEdit) => <EvModelsTable rows={rows} onEdit={onEdit} />}
       form={(row, onClose, onSaved) => <EvModelForm m={row} onClose={onClose} onSaved={onSaved} />}
     />
@@ -244,7 +220,7 @@ function LoanProductForm({ p, ...props }: { p: LoanProduct | null } & FormProps)
       .filter(Boolean)
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    if (![f.name, f.min, f.max, f.terms, f.amount].every((x) => x.trim())) return setError('Fill in the name, both rates, the terms and the maximum amount.')
+    if (![f.name, f.min, f.max, f.terms, f.amount].every((x) => x.trim())) return setError('Fill in the name, interest, months and biggest loan.')
     const body = {
       name: f.name.trim(),
       rate_min_pct: Number(f.min),
@@ -261,12 +237,12 @@ function LoanProductForm({ p, ...props }: { p: LoanProduct | null } & FormProps)
       vehicle_types: f.types,
       is_active: f.active,
     }
-    if (bad([...body.term_months, body.rate_min_pct, body.rate_max_pct, body.max_amount_usd])) return setError('Use numbers for the rates, terms and amount.')
+    if (bad([...body.term_months, body.rate_min_pct, body.rate_max_pct, body.max_amount_usd])) return setError('Use numbers only.')
     if (!f.types.length) return setError('Choose at least one vehicle type.')
-    save(body, p ? 'Loan product saved' : 'Loan product added')
+    save(body, p ? 'Loan offer saved' : 'Loan offer added')
   }
   return (
-    <Drawer title={p ? 'Edit loan product' : 'Add a loan product'} onClose={props.onClose}>
+    <Drawer title={p ? 'Edit loan offer' : 'Add a loan offer'} onClose={props.onClose}>
       <form className="gp-form plain" onSubmit={submit} noValidate>
         <label className="gp-field">
           <span>Name</span>
@@ -274,21 +250,21 @@ function LoanProductForm({ p, ...props }: { p: LoanProduct | null } & FormProps)
         </label>
         <div className="gp-two">
           <label className="gp-field">
-            <span>Lowest rate, % a year</span>
+            <span>Lowest interest, % a year</span>
             <input type="number" step={0.1} min={0} max={100} value={f.min} onChange={set('min')} />
           </label>
           <label className="gp-field">
-            <span>Highest rate, % a year</span>
+            <span>Highest interest, % a year</span>
             <input type="number" step={0.1} min={0} max={100} value={f.max} onChange={set('max')} />
           </label>
         </div>
         <label className="gp-field">
-          <span>Terms in months</span>
+          <span>Months to pay back</span>
           <input value={f.terms} onChange={set('terms')} />
           <small>Separate with commas, for example 12, 24, 36</small>
         </label>
         <label className="gp-field">
-          <span>Maximum amount, USD</span>
+          <span>Biggest loan, USD</span>
           <input type="number" min={1} value={f.amount} onChange={set('amount')} />
         </label>
         <div className="gp-two">
@@ -311,26 +287,26 @@ function LoanProductForm({ p, ...props }: { p: LoanProduct | null } & FormProps)
         </fieldset>
         <div className="gp-two">
           <label className="gp-field">
-            <span>Minimum rating</span>
+            <span>Lowest rating</span>
             <input type="number" min={0} max={5} step={0.1} value={f.rating} onChange={set('rating')} />
           </label>
           <label className="gp-field">
-            <span>Highest repayment, % of earnings</span>
+            <span>Most the driver pays, % of earnings</span>
             <input type="number" min={1} max={100} value={f.share} onChange={set('share')} />
           </label>
         </div>
         <div className="gp-two">
           <label className="gp-field">
-            <span>Minimum months on Grab</span>
+            <span>Months on Grab needed</span>
             <input type="number" min={0} value={f.months} onChange={set('months')} />
           </label>
           <label className="gp-field">
-            <span>Minimum monthly earnings, USD</span>
+            <span>Earnings a month needed, USD</span>
             <input type="number" min={0} value={f.earn} onChange={set('earn')} />
           </label>
         </div>
         <label className="gp-field">
-          <span>Documents needed (optional)</span>
+          <span>Papers needed (optional)</span>
           <input value={f.docs} onChange={set('docs')} />
           <small>Separate with commas</small>
         </label>
@@ -339,7 +315,7 @@ function LoanProductForm({ p, ...props }: { p: LoanProduct | null } & FormProps)
         </label>
         <ErrorLine>{error}</ErrorLine>
         <button className="gp-btn" disabled={busy}>
-          {p ? 'Save changes' : 'Add loan product'}
+          {p ? 'Save changes' : 'Add loan offer'}
         </button>
       </form>
     </Drawer>
@@ -383,7 +359,7 @@ function EvModelForm({ m, ...props }: { m: EvModel | null } & FormProps) {
       stock: Number(f.stock),
       is_active: f.active,
     }
-    if (bad([body.price_usd, body.stock, body.battery_warranty_months, body.rent_per_day_usd])) return setError('Use numbers for the price, rent, stock and warranty.')
+    if (bad([body.price_usd, body.stock, body.battery_warranty_months, body.rent_per_day_usd])) return setError('Use numbers only.')
     if ((body.rtb_per_day_usd === null) !== (body.rtb_months === null)) return setError('Rent to buy needs both a daily price and a number of months.')
     save(body, m ? 'EV model saved' : 'EV model added')
   }

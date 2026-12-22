@@ -15,7 +15,7 @@ export function Account() {
       <Section title="About you">
         <ProfileFacts />
       </Section>
-      <Section title="Your Grab record">
+      <Section title="Your work with Grab">
         <StatRow
           items={[
             [t('Months with Grab'), String(record.grabMonths)],
@@ -27,7 +27,7 @@ export function Account() {
           <Fact key={m.month} name={date(m.month + '-01', { month: 'long', year: 'numeric' })} value={usd(m.earnings_usd)} />
         ))}
         <Fact strong name="Average a month" value={usd(record.avgMonthly)} />
-        <Text className="text-xs text-muted">{t('Checked by Grab on {date}. A bank or EV maker sees this only when you apply and agree.', { date: date(record.checkedAt) })}</Text>
+        <Text className="text-xs text-muted">{t('Grab checked this on {date}. Others see it only if you say yes.', { date: date(record.checkedAt) })}</Text>
       </Section>
       <Section title="Language">
         <GlassTabs items={['ខ្មែរ', 'English']} value={lang === 'km' ? 'ខ្មែរ' : 'English'} onChange={(l) => setLang(l === 'English' ? 'en' : 'km')} />

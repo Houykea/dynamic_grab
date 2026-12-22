@@ -28,9 +28,12 @@ services:
     build: .
     image: grabev-production
     environment:
-      DATABASE_URL: postgres://postgres:postgres@db:5432/evp
+      DATABASE_URL: ${DATABASE_URL:-postgres://postgres:postgres@db:5432/evp}
+      SECRET: ${SECRET:-}
       PORT: 8080
       PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8090}
+      BREVO_API_KEY: ${BREVO_API_KEY:-}
+      MAIL_FROM: ${MAIL_FROM:-}
       GRAB_ADMIN_EMAIL: ${GRAB_ADMIN_EMAIL:?Copy .env.example to .env and fill it in}
       GRAB_ADMIN_PASSWORD: ${GRAB_ADMIN_PASSWORD:?Copy .env.example to .env and fill it in}
     volumes:

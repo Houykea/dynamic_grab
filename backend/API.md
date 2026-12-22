@@ -27,10 +27,10 @@ Interactive page: `/v1/docs` on the same address. Spec for Postman: [`docs/opena
 | | Endpoint | Who | What it does |
 |---|---|---|---|
 | **GET** | [`/v1/me`](#get-v1me) | 🏦 🛵 Both | Your company, keys and webhooks |
-| **GET** | [`/v1/loan-products`](#get-v1loan-products) | 🏦 🛵 Both | List loan products (all active ones, plus your own) |
+| **GET** | [`/v1/loan-products`](#get-v1loan-products) | 🏦 🛵 Both | List loan products (a bank: its own; an EV maker: all active ones) |
 | **POST** | [`/v1/loan-products`](#post-v1loan-products) | 🏦 Bank | Add a loan product |
 | **PATCH** | [`/v1/loan-products/{id}`](#patch-v1loan-productsid) | 🏦 Bank | Change your loan product |
-| **GET** | [`/v1/ev-models`](#get-v1ev-models) | 🏦 🛵 Both | List EV models (all active ones, plus your own) |
+| **GET** | [`/v1/ev-models`](#get-v1ev-models) | 🏦 🛵 Both | List EV models (an EV maker: its own; a bank: all active ones) |
 | **POST** | [`/v1/ev-models`](#post-v1ev-models) | 🛵 EV maker | Add an EV model |
 | **PATCH** | [`/v1/ev-models/{id}`](#patch-v1ev-modelsid) | 🛵 EV maker | Change price, stock or rent of your model |
 | **GET** | [`/v1/applications`](#get-v1applications) | 🏦 🛵 Both | List applications you may see |
@@ -66,7 +66,7 @@ Errors: `401` wrong, missing or revoked key, `403` partner suspended, live not e
 
 ### GET /v1/loan-products
 
-**List loan products (all active ones, plus your own)**  
+**List loan products (a bank: its own; an EV maker: all active ones)**  
 Who: 🏦 🛵 Both
 
 Success: `200` Loan products
@@ -116,7 +116,7 @@ Errors: `401` wrong, missing or revoked key, `403` partner suspended, live not e
 
 ### GET /v1/ev-models
 
-**List EV models (all active ones, plus your own)**  
+**List EV models (an EV maker: its own; a bank: all active ones)**  
 Who: 🏦 🛵 Both
 
 Success: `200` EV models

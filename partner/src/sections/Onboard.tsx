@@ -1,19 +1,18 @@
 /**
- * Grab staff: partner onboarding.
- *   /partner/app/onboarding       board: Invited → In sandbox → Go-live requested → Live
- *   /partner/app/onboarding/new   register a partner and get the invite link (one step)
- *   /partner/app/onboarding/:id   one partner; go-live review when they asked for it
+ * Grab staff: the pages under Partners (the list itself is in Admin.tsx).
+ *   /partner/app/partners/new   register a partner and get the invite link (one step)
+ *   /partner/app/partners/:id   one partner; go-live review when they asked for it
  */
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { linkTo, navigate, usePath } from '../router'
+import { linkTo, navigate } from '../router'
 import { usePortal } from '../store'
 import { TYPE_LABEL, day, initialsOf } from '../data'
 import type { Partner } from '../data'
 import {
-  REG_DOCS, STATUS_LABEL, STATUS_TONE, allPassed, checksOf, inviteLink, isApiType, logTo, newInvite, passedCount, statusOf,
+  REG_DOCS, STATUS_LABEL, STATUS_TONE, allPassed, checksOf, inviteLink, logTo, newInvite, passedCount, statusOf,
 } from '../onboard'
-import type { ApiPartnerType, PartnerStatus } from '../onboard'
+import type { ApiPartnerType } from '../onboard'
 import { Badge, Icon } from '../ui'
 import { useApi } from '../useApi'
 import type { ApiMe, EvModel, List, LoanProduct } from '../api'
@@ -21,16 +20,7 @@ import { EvModelsTable, LoanProductsTable } from './Catalog'
 import { ErrorLine } from './ApiUi'
 import { TableSkeleton } from './Skeleton'
 
-const BASE = '/partner/app/onboarding'
-
-export function AdminOnboarding() {
-  const { db } = usePortal()
-  const sub = usePath().split('/')[4]
-  if (sub === 'new') return <RegisterPartner />
-  const p = sub && db.partners.find((x) => x.id === sub)
-  if (p) return <PartnerReview p={p} />
-  return <OnboardingBoard />
-}
+const BASE = '/partner/app/partners'
 
 export const StatusPill = ({ p }: { p: Partner }) => {
   const s = statusOf(p)
@@ -41,7 +31,7 @@ export const Progress = ({ p }: { p: Partner }) => {
   const n = passedCount(p)
   const all = checksOf(p).length
   return (
-    <div className="ob-bar" role="img" aria-label={`${n} of ${all} checks passed`}>
+    <div className="ob-bar" role="img" aria-label={`${n} of ${all} tests passed`}>
       <span style={{ width: `${all ? Math.round((100 * n) / all) : 0}%` }} />
     </div>
   )
@@ -49,88 +39,12 @@ export const Progress = ({ p }: { p: Partner }) => {
 
 const Back = () => (
   <a className="ob-back" {...linkTo(BASE)}>
-    ← Onboarding
+    ← Partners
   </a>
 )
 
-/* ---------------- board ---------------- */
-const COLUMNS: { id: PartnerStatus; title: string; sub: string }[] = [
-  { id: 'invited', title: 'Invited', sub: 'Waiting for the partner to sign in' },
-  { id: 'sandbox', title: 'In sandbox', sub: 'Testing with a test key' },
-  { id: 'golive_requested', title: 'Go-live requested', sub: 'Needs your review' },
-  { id: 'live', title: 'Live', sub: 'Production key issued' },
-]
-
-function OnboardingBoard() {
-  const { db } = usePortal()
-  const partners = db.partners.filter((p) => isApiType(p.type))
-  const waiting = partners.filter((p) => statusOf(p) === 'golive_requested')
-
-  const line = (p: Partner) => {
-    const s = statusOf(p)
-    if (s === 'invited') return `Invited ${day(p.invite?.sentAt ?? p.since)}, not accepted yet`
-    if (s === 'sandbox') return `${passedCount(p)} of ${checksOf(p).length} checks passed`
-    if (s === 'golive_requested') return `${passedCount(p)} of ${checksOf(p).length} checks passed · asked ${day(p.goLive?.requestedAt ?? p.since)}`
-    return `Live since ${day(p.goLive?.decidedAt ?? p.since)}`
-  }
-
-  return (
-    <>
-      <div className="ob-head">
-        <div>
-          <h1>Partner onboarding</h1>
-          <p>Grab registers each bank and EV maker. They connect through the API.</p>
-        </div>
-        <a className="gp-btn" {...linkTo(BASE + '/new')}>
-          <Icon name="plus" size={17} /> Register partner
-        </a>
-      </div>
-
-      {waiting.length > 0 && (
-        <div className="ob-alert" role="status">
-          <span>
-            <b>{waiting[0].name}</b> passed all sandbox checks and wants to go live.
-            {waiting.length > 1 && ` ${waiting.length - 1} more waiting.`}
-          </span>
-          <a className="gp-btn outline" {...linkTo(BASE + '/' + waiting[0].id)}>
-            Review request
-          </a>
-        </div>
-      )}
-
-      <div className="ob-board">
-        {COLUMNS.map((c) => {
-          const list = partners.filter((p) => statusOf(p) === c.id)
-          return (
-            <section key={c.id} className={'ob-col' + (c.id === 'golive_requested' ? ' hot' : '')} aria-label={c.title}>
-              <header>
-                <h2>
-                  {c.title} <span>{list.length}</span>
-                </h2>
-                <p>{c.sub}</p>
-              </header>
-              {list.map((p) => (
-                <a key={p.id} className="ob-card" {...linkTo(BASE + '/' + p.id)}>
-                  <span className="ob-card-top">
-                    <b>{p.name}</b>
-                    <small>{TYPE_LABEL[p.type]}</small>
-                  </span>
-                  <span className="ob-card-line">{line(p)}</span>
-                  {(c.id === 'sandbox' || c.id === 'golive_requested') && <Progress p={p} />}
-                  {c.id === 'golive_requested' && <span className="gp-btn small ob-card-btn">Review</span>}
-                </a>
-              ))}
-              {!list.length && <p className="ob-empty">None</p>}
-            </section>
-          )
-        })}
-      </div>
-    </>
-  )
-}
-
 /* ---------------- register (one step) ---------------- */
-function RegisterPartner() {
+export function RegisterPartner() {
   const { mutate, me } = usePortal()
   const [type, setType] = useState<ApiPartnerType>('bank')
   const [f, setF] = useState({ company: '', contact: '', email: '', phone: '' })
@@ -139,7 +53,7 @@ function RegisterPartner() {
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    if (!f.company.trim() || !f.contact.trim() || !/^\S+@\S+\.\S+$/.test(f.email.trim())) return setErr('Fill in the company name, contact person and a valid work email.')
+    if (!f.company.trim() || !f.contact.trim() || !/^\S+@\S+\.\S+$/.test(f.email.trim())) return setErr('Fill in the company name, contact person and email.')
     const now = new Date()
     const invite = newInvite(now)
     const name = f.company.trim()
@@ -151,7 +65,7 @@ function RegisterPartner() {
       }
       logTo(p, me!.name, `Registered ${name} and created an invite for ${p.email}.`)
       db.partners.push(p)
-    }, `${name} registered. Send them the invite link.`)
+    }, `${name} added`)
     navigate(BASE + '/' + id)
   }
 
@@ -160,8 +74,8 @@ function RegisterPartner() {
       <Back />
       <form className="ob-card-lg" onSubmit={submit} noValidate>
         <div>
-          <h1>Register a partner</h1>
-          <p className="ob-sub">You get an invite link to send. The partner does the rest in the portal.</p>
+          <h1>Add a partner</h1>
+          <p className="ob-sub">They get a link to join.</p>
         </div>
         <fieldset className="ob-seg">
           <legend>Partner type</legend>
@@ -185,7 +99,7 @@ function RegisterPartner() {
         <label className="gp-field">
           <span>Work email</span>
           <input type="email" value={f.email} onChange={set('email')} placeholder="name@company.com" />
-          <small>Send the invite link to this address. It works for 7 days.</small>
+          <small>The link is for this address. It works for 7 days.</small>
         </label>
         <label className="gp-field">
           <span>Phone (optional)</span>
@@ -193,12 +107,12 @@ function RegisterPartner() {
         </label>
         <details className="ob-details">
           <summary>
-            Documents and contract <span>· optional now, needed before go-live</span>
+            Papers needed <span>· needed before they start</span>
           </summary>
           <p>{REG_DOCS[type].join(', ')}.</p>
         </details>
         {err && <p className="gp-error">{err}</p>}
-        <button className="gp-btn ob-wide">Register partner</button>
+        <button className="gp-btn ob-wide">Add partner</button>
       </form>
     </div>
   )
@@ -216,14 +130,14 @@ function ApiOffer({ p }: { p: Partner }) {
     <div className="ax-stack">
       <ErrorLine>{list.error ?? me.error}</ErrorLine>
       {(list.loading || me.loading) && <TableSkeleton rows={1} />}
-      {id && own && !own.length && <p className="ob-empty">{bank ? 'No loan products yet.' : 'No EV models yet.'}</p>}
+      {id && own && !own.length && <p className="ob-empty">{bank ? 'No loan offers yet.' : 'No EV models yet.'}</p>}
       {id && !!own?.length && (bank ? <LoanProductsTable rows={own as LoanProduct[]} /> : <EvModelsTable rows={own as EvModel[]} />)}
     </div>
   )
 }
 
 /* ---------------- one partner / go-live review ---------------- */
-function PartnerReview({ p }: { p: Partner }) {
+export function PartnerReview({ p }: { p: Partner }) {
   const { mutate, me, toast, api } = usePortal()
   const [note, setNote] = useState('')
   const s = statusOf(p)
@@ -233,8 +147,8 @@ function PartnerReview({ p }: { p: Partner }) {
     upd((x) => {
       x.status = 'live'
       x.goLive = { ...x.goLive, decidedAt: new Date().toISOString(), note: undefined }
-      logTo(x, me!.name, 'Approved go-live and issued a production key.')
-    }, `${p.name} is live. Production key issued.`)
+      logTo(x, me!.name, 'Let them start.')
+    }, `${p.name} can start now.`)
 
   const sendBack = () => {
     if (!note.trim()) return
@@ -250,10 +164,10 @@ function PartnerReview({ p }: { p: Partner }) {
     upd((x) => {
       x.invite = newInvite()
       logTo(x, me!.name, `Created a new invite for ${x.email}.`)
-    }, 'New invite link ready. The old one stops working.')
+    }, 'New link made. The old one stops working.')
 
-  const copy = (t: string) => navigator.clipboard?.writeText(t).then(() => toast('Invite link copied'), () => toast(t))
-  const title = s === 'golive_requested' ? `${p.name} wants to go live` : s === 'invited' ? `${p.name} is invited` : s === 'live' ? `${p.name} is live` : `${p.name} is testing`
+  const copy = (t: string) => navigator.clipboard?.writeText(t).then(() => toast('Link copied'), () => toast(t))
+  const title = s === 'golive_requested' ? `${p.name} wants to start` : s === 'invited' ? `${p.name} is invited` : s === 'live' ? `${p.name} is working with Grab` : `${p.name} is testing`
 
   return (
     <>
@@ -272,9 +186,12 @@ function PartnerReview({ p }: { p: Partner }) {
         <div className="ob-stack">
           {s === 'invited' && p.invite ? (
             <section className="ob-panel">
-              <h2>Invite</h2>
+              <div className="ob-panel-head">
+                <h2>Invite</h2>
+                {p.invite.email && <Badge tone={p.invite.email === 'sent' ? 'green' : 'red'}>{p.invite.email === 'sent' ? 'Email sent' : 'Email not sent'}</Badge>}
+              </div>
               <p className="ob-sub">
-                Copy this link and send it to {p.email}. It works until {day(p.invite.expires)}.
+                {p.invite.email === 'sent' ? `We sent this link to ${p.email}.` : `Copy this link and send it to ${p.email}.`} It works until {day(p.invite.expires)}.
               </p>
               <code className="ob-code">{inviteLink(p.invite.token)}</code>
               <div className="ob-row">
@@ -282,7 +199,7 @@ function PartnerReview({ p }: { p: Partner }) {
                   <Icon name="copy" size={15} /> Copy link
                 </button>
                 <button className="gp-btn small outline" onClick={resend}>
-                  New link
+                  {p.invite.email ? 'Send a new link' : 'New link'}
                 </button>
                 <a className="gp-btn small" href={'/partner/invite/' + p.invite.token} target="_blank" rel="noopener">
                   Open invite
@@ -293,7 +210,7 @@ function PartnerReview({ p }: { p: Partner }) {
             <>
               <section className="ob-panel">
                 <div className="ob-panel-head">
-                  <h2>Sandbox checks</h2>
+                  <h2>Tests</h2>
                   <Badge tone={allPassed(p) ? 'green' : 'grey'}>
                     {passedCount(p)} of {checksOf(p).length} passed
                   </Badge>
@@ -308,12 +225,11 @@ function PartnerReview({ p }: { p: Partner }) {
                 </ul>
               </section>
               <section className="ob-panel">
-                <h2>Offer drivers will see</h2>
-                <p className="ob-sub">Sent through the API</p>
+                <h2>What drivers will see</h2>
                 {api.ready(p.id) ? (
                   <ApiOffer p={p} />
                 ) : (
-                  <p className="ob-empty">Shown when the partner API is answering.</p>
+                  <p className="ob-empty">Not available right now.</p>
                 )}
               </section>
             </>
@@ -325,12 +241,12 @@ function PartnerReview({ p }: { p: Partner }) {
             <section className="ob-panel">
               <h2>Decision</h2>
               <button className="gp-btn ob-wide" disabled={!allPassed(p)} onClick={approve}>
-                Issue production key
+                Let them start
               </button>
-              <p className="ob-sub">Real drivers who give consent start reaching {p.name}'s system.</p>
+              <p className="ob-sub">Drivers will see {p.name} and can send requests.</p>
               <hr />
               <label className="gp-field">
-                <span>Not ready? Send back with a note</span>
+                <span>Something to fix? Write it here</span>
                 <textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Please add the fee for car loans" />
               </label>
               <button className="gp-btn outline ob-wide" disabled={!note.trim()} onClick={sendBack}>
@@ -342,14 +258,14 @@ function PartnerReview({ p }: { p: Partner }) {
             <section className="ob-panel">
               <h2>Waiting for the partner</h2>
               <Progress p={p} />
-              <p className="ob-sub">They ask for go-live when every check passes. You'll see it on the board.</p>
+              <p className="ob-sub">They ask you when all tests are done.</p>
               {p.goLive?.note && <p className="ob-sub">Last sent back: “{p.goLive.note}”</p>}
             </section>
           )}
           {s === 'live' && (
             <section className="ob-panel">
               <h2>Live</h2>
-              <p className="ob-sub">Production key issued {day(p.goLive?.decidedAt ?? p.since)}. The offer is in the driver app.</p>
+              <p className="ob-sub">Since {day(p.goLive?.decidedAt ?? p.since)}. Drivers can see their offers.</p>
               {p.type === 'bank' ? (
                 <a className="gp-btn ob-wide" {...linkTo('/partner/app/drivers?leg=bank')}>
                   See {p.name}'s loan requests
@@ -365,9 +281,9 @@ function PartnerReview({ p }: { p: Partner }) {
             <section className="ob-panel">
               <h2>What happens next</h2>
               <ol className="ob-list">
-                <li>Partner opens the link and accepts</li>
-                <li>Partner gets a sandbox key and tests the API</li>
-                <li>Partner asks for go-live; you review it here</li>
+                <li>They open the link</li>
+                <li>They run the tests</li>
+                <li>They ask to start, and you check</li>
               </ol>
             </section>
           )}

@@ -1,6 +1,7 @@
 // The whole flow against a running server with a fresh database: sign-up, check, apply, approve, hand over.
 // Run: BASE=http://localhost:8090 GRAB_ADMIN_EMAIL=... GRAB_ADMIN_PASSWORD=... node --test backend/test/server.test.mjs
 import assert from 'node:assert/strict'
+import { createServer } from 'node:http'
 import { test } from 'node:test'
 
 const BASE = process.env.BASE ?? 'http://localhost:8090'
@@ -26,6 +27,7 @@ const bank = browser()
 const maker = browser()
 const driver = browser()
 const driver2 = browser()
+const rival = browser()
 const nobody = browser()
 const call = (who, method, path, body, as) => who('POST', '/partner/call', { method, path, body, as })
 const ok = (r) => {
@@ -42,9 +44,20 @@ test('nothing is open without a sign-in', async () => {
   assert.equal((await nobody('POST', '/logout', {}, { origin: 'https://other.example' })).status, 403)
 })
 
-test('accounts: Grab adds sign-ins for a bank and an EV maker', async () => {
+test('partners: a new database has none; each one brings its own offers', async () => {
   ok(await grab('POST', '/login', { login: process.env.GRAB_ADMIN_EMAIL, password: process.env.GRAB_ADMIN_PASSWORD }))
-  for (const [who, partnerId] of [[bank, 'p-aba'], [maker, 'p-oinion']]) {
+  const { rev, db } = ok(await grab('GET', '/portal'))
+  assert.deepEqual(db.partners.map((p) => p.id), ['p-grab'])
+  const add = (id, name, type) => db.partners.push({ id, name, type, initials: name.slice(0, 3), since: '2026-12-22', contact: 'Team', email: `${id}@test.example`, status: 'live' })
+  add('p-aba', 'Test Bank', 'bank')
+  add('p-other', 'Other Bank', 'bank')
+  add('p-byd', 'Other Maker', 'oem')
+  add('p-oinion', 'Test Maker', 'oem')
+  ok(await grab('POST', '/portal', { baseRev: rev, db }))
+})
+
+test('accounts: Grab adds sign-ins for a bank and an EV maker', async () => {
+  for (const [who, partnerId] of [[bank, 'p-aba'], [maker, 'p-oinion'], [rival, 'p-other']]) {
     const email = `${partnerId}-${run}@test.example`
     const { made } = ok(await grab('POST', '/people/add', { partnerId, name: 'Team', email }))
     ok(await who('POST', '/login', { login: email.toUpperCase(), password: made.password }))
@@ -54,13 +67,25 @@ test('accounts: Grab adds sign-ins for a bank and an EV maker', async () => {
   }
 })
 
+test('a bank and an EV maker add their offers, and rivals do not see them', async () => {
+  const loan = { rate_min_pct: 7, rate_max_pct: 9, term_months: [24, 36, 48], max_amount_usd: 6000, min_months_on_grab: 6, min_rating: 4.6, vehicle_types: ['tuktuk'] }
+  ok(await call(bank, 'POST', '/v1/loan-products', { name: 'Test loan', ...loan }))
+  ok(await call(rival, 'POST', '/v1/loan-products', { name: 'Rival loan', ...loan, min_months_on_grab: 200 }))
+  ok(await call(maker, 'POST', '/v1/ev-models', { model_name: 'Test tuk-tuk', vehicle_type: 'tuktuk', price_usd: 4800, rent_per_day_usd: 5, rtb_per_day_usd: 6.2, rtb_months: 30, stock: 14, battery_warranty_months: 96 }))
+  const names = async (who, path, key) => ok(await call(who, 'GET', path)).result.data.map((x) => x[key])
+  assert.deepEqual(await names(bank, '/v1/loan-products', 'name'), ['Test loan'])
+  assert.deepEqual(await names(maker, '/v1/loan-products', 'name'), ['Rival loan', 'Test loan'])
+  assert.deepEqual(await names(bank, '/v1/ev-models', 'model_name'), ['Test tuk-tuk'])
+  assert.deepEqual(ok(await bank('GET', '/portal')).db.partners.map((p) => p.id), ['p-grab', 'p-aba', 'p-byd', 'p-oinion'])
+})
+
 test('a new driver waits for Grab, then can apply', async () => {
   ok(await driver('POST', '/driver/signup', signUp(1)))
   assert.equal((await nobody('POST', '/driver/signup', { ...signUp(1), grabDriverId: 'KH-X' + run })).status, 422, 'same phone')
   assert.equal((await nobody('POST', '/driver/signup', { ...signUp(9), grabDriverId: signUp(1).grabDriverId })).status, 422, 'same driver ID')
   let v = ok(await driver('GET', '/driver'))
   assert.equal(v.profile.status, 'pending')
-  const ask = { plan: 'loan', productId: v.products[0].id, modelId: v.models.find((m) => m.kind === 'tuk-tuk').id, term: 36, consent: true }
+  const ask = { plan: 'loan', productId: v.products.find((p) => p.name === 'Test loan').id, modelId: v.models.find((m) => m.kind === 'tuk-tuk').id, term: 36, consent: true }
   assert.equal((await driver('POST', '/driver/apply', ask)).status, 422, 'not checked yet')
   const id = ok(await grab('GET', '/people')).drivers.find((d) => d.grab_driver_id === signUp(1).grabDriverId).id
   ok(await grab('POST', '/people/sendback', { id, note: 'Check your area' }))
@@ -98,7 +123,7 @@ test('each side sees only its own', async () => {
   const { rev, db: before } = ok(await bank('GET', '/portal'))
   const hacked = before.partners.map((p) => ({ ...p, name: 'Changed', status: 'sandbox' }))
   ok(await bank('POST', '/portal', { baseRev: rev, db: { partners: hacked } }))
-  assert.ok(ok(await grab('GET', '/portal')).db.partners.every((p) => p.name !== 'Changed' && !p.status))
+  assert.ok(ok(await grab('GET', '/portal')).db.partners.every((p) => p.name !== 'Changed' && p.status !== 'sandbox'))
 })
 
 test('approval to handover, and the driver sees every step', async () => {
@@ -115,12 +140,44 @@ test('approval to handover, and the driver sees every step', async () => {
   const stock = async () => (ok(await call(maker, 'GET', '/v1/ev-models')).result.data.find((m) => m.id === forMaker.ev_model.id).stock)
   const had = await stock()
   ok(await call(maker, 'POST', `/v1/applications/${id}/handover`, { handover_date: '2026-12-22', plate_number: '2AB-1234' }))
-  const [r] = ok(await driver('GET', '/driver')).requests
+  const v = ok(await driver('GET', '/driver'))
+  const [r] = v.requests
   assert.equal(r.stage, 'active')
   assert.equal(r.loan.rate, 8)
+  assert.equal(r.loan.daily, 4.51)
+  assert.equal(ok(await bank('GET', '/partner')).applications.find((a) => a.id === id).loan.daily_payment_usd, 4.51, 'the bank sees the same daily payment')
+  assert.equal(v.models[0].warranty, 96)
   assert.equal(r.handover.plate, '2AB-1234')
   assert.equal(r.events.at(-1).status, 'handed_over')
   assert.equal(await stock(), had - 1)
+})
+
+test('payments: only the bank enters them, and both sides see the same', async () => {
+  const view = async (who) => ok(await who('GET', '/partner')).applications.find((a) => a.portal.driverId === signUp(1).grabDriverId && a.plan === 'loan')
+  const { id, repayment } = await view(bank)
+  assert.equal(repayment.total, 4870.8) // 4.51 a day, 36 months of 30 days
+  assert.equal(repayment.paid, 0)
+  const pay = (who, m) => who('POST', '/partner/payment', { id, amount: 4.51, date: repayment.today, ...m })
+  assert.equal((await pay(driver)).status, 401)
+  for (const who of [rival, maker]) assert.equal((await pay(who)).status, 422)
+  assert.equal((await pay(grab)).status, 403)
+  for (const wrong of [{ amount: 0 }, { amount: 'x' }, { amount: 5000 }, { date: '2099-01-01' }, { date: '2020-01-01' }, { date: 'today' }]) assert.equal((await pay(bank, wrong)).status, 422, JSON.stringify(wrong))
+  ok(await pay(bank, { reference: 'TRX-1' }))
+  ok(await pay(bank, { amount: 10 }))
+  const mine = async () => ok(await driver('GET', '/driver')).requests.find((r) => r.id === id).repayment
+  let seen = await mine()
+  assert.equal(seen.paid, 14.51)
+  assert.equal(seen.left, 4856.29)
+  assert.deepEqual(seen, (await view(bank)).repayment)
+  assert.equal((await view(maker)).repayment, null, 'the EV maker does not see the loan being paid')
+  assert.equal((await view(grab)).repayment.paid, 14.51)
+  const paymentId = seen.payments.find((p) => p.amount === 10).id
+  assert.equal((await rival('POST', '/partner/payment/remove', { id, paymentId })).status, 422)
+  ok(await bank('POST', '/partner/payment/remove', { id, paymentId }))
+  assert.equal((await bank('POST', '/partner/payment/remove', { id, paymentId })).status, 422)
+  seen = await mine()
+  assert.equal(seen.paid, 4.51)
+  assert.equal(seen.payments.length, 1)
 })
 
 test('rent to buy goes to the maker, and the driver can cancel', async () => {
@@ -163,6 +220,42 @@ test('a new bank: invite, password, sandbox, and live only after Grab says so', 
   assert.match(link.keys.production, /^evp_live_/)
   assert.equal(link.applications.length, 0, 'no practice applications once live')
   assert.ok(ok(await driver('GET', '/driver')).products.some((p) => p.name === 'New loan'))
+})
+
+test('invites are emailed, once each, and staff see if one failed', { skip: !process.env.MAIL_PORT }, async () => {
+  const emails = []
+  const brevo = createServer(async (req, res) => {
+    let body = ''
+    for await (const part of req) body += part
+    emails.push(JSON.parse(body))
+    res.writeHead(emails.at(-1).to[0].email.startsWith('bad') ? 400 : 201).end('{}')
+  }).listen(Number(process.env.MAIL_PORT))
+  try {
+    const add = async (id, email, token) => {
+      const { rev, db } = ok(await grab('GET', '/portal'))
+      const old = db.partners.find((p) => p.id === id)
+      const invite = { token, sentAt: new Date().toISOString(), expires: new Date(Date.now() + 864e5).toISOString() }
+      if (old) old.invite = invite
+      else db.partners.push({ id, name: 'Mail & <b>Co', type: 'bank', initials: 'MC', since: '2026-12-22', contact: 'Dara', email, status: 'invited', invite })
+      const saved = ok(await grab('POST', '/portal', { baseRev: rev, db }))
+      return saved.db.partners.find((p) => p.id === id).invite
+    }
+    const id = 'p-mail-' + run
+    assert.equal((await add(id, `mail-${run}@test.example`, 'mail1-' + run)).email, 'sent')
+    assert.equal(emails[0].to[0].email, `mail-${run}@test.example`)
+    assert.ok(emails[0].textContent.includes('/partner/invite/mail1-' + run))
+    assert.ok(!emails[0].htmlContent.includes('<b>Co'), 'names are not read as HTML')
+    // Any other save sends nothing; a new link sends again
+    const { rev, db } = ok(await grab('GET', '/portal'))
+    ok(await grab('POST', '/portal', { baseRev: rev, db }))
+    assert.equal(emails.length, 1)
+    assert.equal((await add(id, '', 'mail2-' + run)).email, 'sent')
+    assert.equal(emails.length, 2)
+    assert.equal((await add('p-bad-' + run, `bad-${run}@test.example`, 'mail3-' + run)).email, 'failed')
+    assert.equal(ok(await nobody('GET', '/invite?token=mail3-' + run)).state, 'open', 'the link works anyway')
+  } finally {
+    brevo.close()
+  }
 })
 
 test('sign-in: the refresh token gets a new JWT, and only our JWTs count', async () => {

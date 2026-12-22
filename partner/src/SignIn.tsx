@@ -42,7 +42,7 @@ export function SiteLogin() {
           <button className="gp-btn" disabled={busy}>
             {busy ? 'Signing in' : 'Sign in'}
           </button>
-          <p className="gp-fine">First time here? Open the invite link from Grab. Forgot your password? Ask your Grab contact for a new one.</p>
+          <p className="gp-fine">First time? Open the link from Grab. Forgot your password? Ask Grab.</p>
         </form>
       </section>
     </SitePage>
@@ -89,7 +89,7 @@ export function SiteInvite({ token = '' }: { token?: string }) {
           </>
         ) : invite.state === 'accepted' ? (
           <>
-            <h1>This invite was already accepted</h1>
+            <h1>You already used this link</h1>
             <p className="gp-fine">Sign in to continue.</p>
             <a className="gp-btn" {...linkTo('/partner/login')}>
               Go to sign in
@@ -97,13 +97,13 @@ export function SiteInvite({ token = '' }: { token?: string }) {
           </>
         ) : invite.state !== 'open' ? (
           <>
-            <h1>{invite.state === 'expired' ? 'This invite has expired' : 'Invite not found'}</h1>
-            <p className="gp-fine">Ask your Grab partnership contact to send a new invite.</p>
+            <h1>{invite.state === 'expired' ? 'This link is too old' : 'Invite not found'}</h1>
+            <p className="gp-fine">Ask Grab for a new link.</p>
           </>
         ) : (
           <>
             <h1>Welcome, {invite.name}</h1>
-            <p className="gp-fine">Grab has registered your company. Choose a password to open your account.</p>
+            <p className="gp-fine">Choose a password to start.</p>
             <form className="gp-form plain" onSubmit={submit}>
               <label className="gp-field">
                 <span>Work email</span>
@@ -124,7 +124,7 @@ export function SiteInvite({ token = '' }: { token?: string }) {
               </label>
               <ErrorLine>{error}</ErrorLine>
               <button className="gp-btn" disabled={busy}>
-                Accept and open the portal
+                Start
               </button>
             </form>
           </>

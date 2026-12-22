@@ -20,13 +20,20 @@ if (!process.env.DATABASE_URL) {
 }
 process.env.PUBLIC_URL ??= process.env.RENDER_EXTERNAL_URL ?? `http://localhost:${PORT}`
 
-const { prepareDatabase } = await import('../database/prepare.mjs')
+const { prepareDatabase, withCertificate } = await import('../database/prepare.mjs')
+try {
+  process.env.DATABASE_URL = withCertificate(process.env.DATABASE_URL)
+} catch {
+  console.error('DATABASE_URL is not a correct link. If the password has signs like @ or #, use one with only letters and numbers.')
+  process.exit(1)
+}
 await prepareDatabase(process.env.DATABASE_URL)
 const { Problem, q } = await import('./db.mjs')
 const accounts = await import('./accounts.mjs')
 const { createKeyTable, newTestKey, partnerCall, partnerView, savePartners } = await import('./partners.mjs')
 const portal = await import('./portal.mjs')
 const drivers = await import('./drivers.mjs')
+const payments = await import('./payments.mjs')
 const seed = await import('./seed.mjs')
 
 /* ---------------- first start ---------------- */
@@ -35,7 +42,6 @@ await createKeyTable()
 await seed.ensureStaff()
 await portal.createPortalTable(seed.firstPortal())
 await savePartners((await portal.readPortal()).db.partners)
-await seed.seedCatalog()
 if (!(await accounts.anyGrabAccount())) {
   const { GRAB_ADMIN_EMAIL: login, GRAB_ADMIN_PASSWORD: password } = process.env
   if (!login || !password) {
@@ -126,6 +132,15 @@ const ROUTES = {
     return viewOf(me)
   }],
 
+  'POST /api/partner/payment': [['partner'], async ({ me, body }) => {
+    await payments.addPayment(me, body)
+    return viewOf(me)
+  }],
+  'POST /api/partner/payment/remove': [['partner'], async ({ me, body }) => {
+    await payments.removePayment(me, body)
+    return viewOf(me)
+  }],
+
   // Grab staff only: people
   'GET /api/people': [['grab'], people],
   'POST /api/people/add': [['grab'], async ({ body }) => ({ made: await accounts.addAccount(body, await partnersNow()), ...(await people()) })],
@@ -184,7 +199,7 @@ async function apiRoute(path, req, res) {
   try {
     const route = ROUTES[`${req.method} ${path}`]
     if (!route) throw new Problem('Not found.', { status: 404 })
-    if (req.method !== 'GET' && !fromOurPage(req)) throw new Problem('Open the page at its own address.', { status: 403 })
+    if (req.method !== 'GET' && !fromOurPage(req)) throw new Problem('Open the page again and retry.', { status: 403 })
     const [roles, work] = route
     const me = await accounts.whoIs(req, res)
     if (roles.length && !me) throw new Problem('Sign in first.', { status: 401, code: 'signed_out' })

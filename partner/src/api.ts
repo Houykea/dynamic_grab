@@ -10,13 +10,13 @@ export const API_STATUSES: Exclude<ApiStatus, 'draft'>[] = ['sent_to_bank', 'ban
 export const API_STATUS_LABEL: Record<ApiStatus, string> = {
   draft: 'Draft',
   sent_to_bank: 'Sent to bank',
-  bank_review: 'Bank review',
+  bank_review: 'Bank is checking',
   sent_to_maker: 'Sent to EV maker',
   approved: 'Approved',
   ordered: 'Ordered',
-  preparing: 'Preparing',
+  preparing: 'Getting ready',
   ready: 'Ready',
-  handed_over: 'Handed over',
+  handed_over: 'Given to driver',
   rejected: 'Rejected',
   cancelled: 'Cancelled',
 }
@@ -50,11 +50,24 @@ export type ApiApplication = {
   ev_model: { id: string; model_name: string; vehicle_type: VehicleType; price_usd: number; maker_id: string; maker_name: string }
   decision_note: string | null
   handover: { handover_date: string; plate_number: string | null } | null
+  /** What the driver paid since the handover. The portal adds it; it is not in the partner API. */
+  repayment: Repayment | null
   created_at: string
   sent_at: string | null
   decided_at: string | null
   updated_at: string
   portal: { driverId: string; bankId?: string; makerId: string; steps: { status: ApiStatus; at: string }[] }
+}
+
+export type Repayment = {
+  daily: number
+  total: number | null // null for rent, which has no end
+  paid: number
+  left: number | null
+  behind: number
+  from: string // the handover
+  today: string // in Cambodia
+  payments: { id: number; date: string; amount: number; reference: string | null }[]
 }
 
 export type IncomeReport = {
@@ -193,14 +206,14 @@ function history(a: ApiApplication, db: DB): Note[] {
   const bank = partnerName(db, a.portal.bankId)
   const maker = partnerName(db, a.portal.makerId)
   const first = a.plan === 'loan' ? bank : maker
-  const out: Note[] = [{ at: a.sent_at ?? a.created_at, by: 'Driver app', text: `Sent the Grab income report to ${first}` }]
+  const out: Note[] = [{ at: a.sent_at ?? a.created_at, by: 'Driver app', text: `Sent the request to ${first}` }]
   if (a.decided_at) {
-    const said = a.status === 'rejected' ? 'Declined' + (a.decision_note ? ': ' + a.decision_note : '') : a.loan ? `Approved at ${a.loan.offered_rate_pct}% a year` : 'Accepted the request'
+    const said = a.status === 'rejected' ? 'Rejected' + (a.decision_note ? ': ' + a.decision_note : '') : a.loan ? `Approved at ${a.loan.offered_rate_pct}% a year` : 'Said yes'
     out.push({ at: a.decided_at, by: first, text: said })
   }
   const seen = new Set<string>()
   for (const s of a.portal.steps) {
-    const text = { bank_review: 'Started the review', preparing: 'Vehicle in preparation', ready: 'Ready for pickup', handed_over: 'Handed over', cancelled: 'Cancelled the request' }[s.status as string]
+    const text = { bank_review: 'Started checking', preparing: 'Getting the EV ready', ready: 'EV is ready', handed_over: 'Given to driver', cancelled: 'Cancelled the request' }[s.status as string]
     if (!text || seen.has(s.status)) continue
     seen.add(s.status)
     out.push({ at: s.at, by: s.status === 'bank_review' ? bank : s.status === 'cancelled' ? 'Driver app' : maker, text })

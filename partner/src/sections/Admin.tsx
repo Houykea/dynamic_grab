@@ -3,8 +3,8 @@ import { usePortal } from '../store'
 import { PLAN_LABEL, TYPE_LABEL, ago, day, partnerName } from '../data'
 import type { Driver } from '../data'
 import { Drawer, DriverCell, Empty, Icon, PageHead, Panel } from '../ui'
-import { navigate } from '../router'
-import { StatusPill } from './Onboard'
+import { linkTo, navigate, usePath } from '../router'
+import { PartnerReview, RegisterPartner, StatusPill } from './Onboard'
 import { Journey } from './Dashboard'
 import { ApplicationFacts } from './Applications'
 import { NeedsApi, Pill } from './ApiUi'
@@ -20,30 +20,50 @@ const PARTNER_FILTERS: { id: string; label: string; match: (t: string, s: Partne
   { id: 'bank', label: 'Banks', match: (t) => t === 'bank' },
   { id: 'oem', label: 'EV makers', match: (t) => t === 'oem' },
   { id: 'invited', label: 'Invited', match: (_, s) => s === 'invited' },
-  { id: 'sandbox', label: 'In sandbox', match: (_, s) => s === 'sandbox' },
-  { id: 'golive_requested', label: 'Go-live requested', match: (_, s) => s === 'golive_requested' },
+  { id: 'sandbox', label: 'Testing', match: (_, s) => s === 'sandbox' },
+  { id: 'golive_requested', label: 'Ready for Grab to check', match: (_, s) => s === 'golive_requested' },
 ]
 
-/** Directory of every bank and EV maker. Onboarding itself lives on the Onboarding board. */
+/** Every bank and EV maker, from invite to live. */
 export function AdminPartners() {
+  const { db } = usePortal()
+  const sub = usePath().split('/')[4]
+  if (sub === 'new') return <RegisterPartner />
+  const p = sub && db.partners.find((x) => x.id === sub)
+  return p ? <PartnerReview key={p.id} p={p} /> : <PartnerList />
+}
+
+function PartnerList() {
   const { db } = usePortal()
   const [filter, setFilter] = useState('all')
   const existing = db.partners.filter((p) => p.type !== 'admin')
   const f = PARTNER_FILTERS.find((x) => x.id === filter)!
   const shown = existing.filter((p) => f.match(p.type, statusOf(p))).sort((a, b) => Number(b.status === 'golive_requested') - Number(a.status === 'golive_requested'))
-  const open1 = (id: string) => navigate('/partner/app/onboarding/' + id)
+  const waiting = existing.filter((p) => p.status === 'golive_requested')
+  const open1 = (id: string) => navigate('/partner/app/partners/' + id)
 
   return (
     <>
       <PageHead
         title="Partners"
-        sub="Grab registers every bank and EV maker. They connect through the API."
+        sub="Banks and EV makers that work with Grab."
         actions={
-          <button className="gp-btn" onClick={() => navigate('/partner/app/onboarding/new')}>
-            <Icon name="plus" size={17} /> Register partner
+          <button className="gp-btn" onClick={() => navigate('/partner/app/partners/new')}>
+            <Icon name="plus" size={17} /> Add partner
           </button>
         }
       />
+        {waiting.length > 0 && (
+          <div className="ob-alert" role="status">
+            <span>
+              <b>{waiting[0].name}</b> finished all tests and wants to start.
+              {waiting.length > 1 && ` ${waiting.length - 1} more waiting.`}
+            </span>
+            <a className="gp-btn outline" {...linkTo('/partner/app/partners/' + waiting[0].id)}>
+              Check
+            </a>
+          </div>
+        )}
         <div className="gp-filterbar">
           <div className="gp-chips" role="group" aria-label="Filter partners">
             {PARTNER_FILTERS.map((x) => (
@@ -61,12 +81,17 @@ export function AdminPartners() {
                   <th>Partner</th>
                   <th>Type</th>
                   <th>Status</th>
-                  <th>API access</th>
+                  <th>Connection</th>
                   <th>Contact</th>
                   <th>Partner since</th>
                 </tr>
               </thead>
               <tbody>
+                {!shown.length && (
+                  <tr>
+                    <td colSpan={6}>{existing.length ? 'No partners here.' : 'No partners yet. Add a bank or an EV maker to start.'}</td>
+                  </tr>
+                )}
                 {shown.map((p) => (
                   <tr key={p.id} onClick={() => open1(p.id)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && open1(p.id)}>
                     <td>
@@ -121,7 +146,7 @@ export function AdminDrivers() {
 
   return (
     <>
-      <PageHead title="Applications" sub="Every request drivers sent to a bank or EV maker, with the status they see in the API." />
+      <PageHead title="Applications" sub="Every request from drivers." />
       <NeedsApi skeleton={<DriversSkeleton />}>
       <div className="gp-filterbar">
         <div className="gp-chips" role="group" aria-label="Filter by status">

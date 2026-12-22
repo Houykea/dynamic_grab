@@ -97,7 +97,7 @@ function SignInForm({ onNew }: { onNew: () => void }) {
             Forgot your password?
           </Text>
         </Pressable>
-        {forgot && <Text className="text-center text-sm text-muted">Call or visit Grab driver support. They check who you are and give you a new password.</Text>}
+        {forgot && <Text className="text-center text-sm text-muted">Call or visit Grab. They give you a new password.</Text>}
       </Section>
       <Glass style={{ padding: 16, gap: 10 }}>
         <Text weight="semibold" className="text-center">
@@ -145,7 +145,7 @@ function SignUpForm({ onBack }: { onBack: () => void }) {
         <Field label="Phone number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" placeholder="012 345 678" />
         <Field label="Password" hint="8 characters or more" value={password} onChangeText={setPassword} secret autoComplete="new-password" />
       </Section>
-      <Text className="px-1 text-sm text-muted">Grab uses your driver ID to look up your trips, rating and earnings. A bank or EV maker sees them only when you apply and agree.</Text>
+      <Text className="px-1 text-sm text-muted">Grab uses your ID to find your trips and earnings. Others see them only if you say yes.</Text>
       {!!problem && <Problem text={problem} />}
       <BigButton label={busy ? 'Sending…' : 'Create account'} disabled={!ready || busy} onPress={() => send(() => signUp({ ...d, phone, password }))} />
     </GlassPage>
@@ -175,12 +175,12 @@ export function Waiting() {
     )
   return (
     <GlassPage title="EV Smart Loan">
-      <Hero title="Grab is checking your account" text="This page opens your loans and rentals as soon as Grab is done." />
+      <Hero title="Grab is checking your account" text="You will see loans and rentals here when Grab is done." />
       <Section title="What you sent">
         <ProfileFacts />
       </Section>
       <Section title="What happens next">
-        {['Grab looks up your trips, rating and earnings.', 'You see the loans and rentals that fit you.', 'You pick one and apply in the app.'].map((x, i) => (
+        {['Grab checks your trips and earnings.', 'You see the loans and rentals that fit you.', 'You pick one and apply in the app.'].map((x, i) => (
           <Step key={x} n={i + 1}>
             {x}
           </Step>

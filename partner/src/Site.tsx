@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { LEG_ART, PART_ART, STEP_ART } from './art'
 import { linkTo, navigate } from './router'
 import { usePortal } from './store'
-import { LEGS, LOAN_RATES } from './data'
+import { LEGS } from './data'
 import { Art, Icon, Logo } from './ui'
 import { DRIVER_APP_URL } from './onboard'
 
@@ -52,7 +52,7 @@ function SiteFoot() {
       <div className="gp-wrap gp-foot-grid">
         <div>
           <Logo light />
-          <p>The partner side of Grab's EV programme for drivers in Cambodia.</p>
+          <p>For banks and EV makers that work with Grab in Cambodia.</p>
         </div>
         <div>
           <b>Partners</b>
@@ -88,30 +88,30 @@ export function SitePage({ children }: { children: ReactNode }) {
 const PARTS = [
   {
     id: 'banks',
-    title: 'Banks and microfinance',
+    title: 'Banks',
     img: import.meta.env.BASE_URL + 'banners/smart_loan.png',
     alt: 'EV Smart Loan banner in the Grab driver app',
-    lead: 'Lend to drivers you can see earning.',
-    body: `A driver who buys an EV can ask for a loan in the Grab app. Grab sends you the application with their trip history, rating and average daily earnings, with the driver's consent. You set the rate, from about ${LOAN_RATES.min} to ${LOAN_RATES.max}% a year, decide, and pay the seller.`,
-    manage: ['Your loan products, sent to Grab through the API', 'Loan applications with the driver\'s Grab record', 'Approve or decline from your own system', 'The payout date of every loan you approve'],
+    lead: 'Lend to drivers with real earnings.',
+    body: 'Drivers ask for a loan in the Grab app. You see their trips, rating and earnings, then say yes or no.',
+    manage: ['The loans you offer', 'Loan requests, with what the driver earns', 'Your answer: yes or no', 'Payments from drivers'],
   },
   {
     id: 'makers',
     title: 'EV makers',
     img: import.meta.env.BASE_URL + 'banners/pay_as_you_go.png',
     alt: 'Rent an EV from 5 dollars a day banner in the Grab driver app',
-    lead: 'Orders arrive already financed.',
-    body: 'Drivers rent or buy your EVs in the Grab app, paying cash or with a bank loan. Every order reaches you with the payment settled or the loan paid out. Prepare the vehicle and record the handover. The driver follows each step in the app.',
-    manage: ['Your models, prices and rent, sent to Grab through the API', 'Rental requests, to approve or decline', 'Orders, from bank approval to handover', 'Stock by model'],
+    lead: 'Get orders that are ready to go.',
+    body: 'Drivers rent or buy your EVs in the Grab app. You get the EV ready and give it to the driver.',
+    manage: ['Your EVs, prices and rent', 'Rent requests: yes or no', 'Orders, until the driver gets the EV', 'How many EVs you have'],
   },
 ]
 
 /** How a bank or EV maker joins: Grab registers them, they connect through the API. */
 const JOIN = [
-  { id: 'talk', label: 'Sign the contract', who: 'You', text: 'Agree your offer for drivers with Grab’s partnerships team.' },
-  { id: 'register', label: 'Grab registers you', who: 'Grab', text: 'Grab registers your company and sends your team an invite link.' },
-  { id: 'sandbox', label: 'Test in the sandbox', who: 'You', text: 'Accept the invite, take your test API key, read the docs and pass the sandbox checks.' },
-  { id: 'live', label: 'Go live', who: 'Grab', text: 'Grab reviews your tests and offer, then issues your production key.' },
+  { id: 'talk', label: 'Sign the contract', who: 'You', text: 'Agree with Grab what you will offer drivers.' },
+  { id: 'register', label: 'Grab adds you', who: 'Grab', text: 'Grab sends you a link to join.' },
+  { id: 'sandbox', label: 'Test it', who: 'You', text: 'Open the link and run the tests.' },
+  { id: 'live', label: 'Start', who: 'Grab', text: 'Grab checks, and drivers can see your offers.' },
 ]
 
 export function SiteHome() {
@@ -122,15 +122,15 @@ export function SiteHome() {
       <section className="gp-hero">
         <div className="gp-wrap">
           <h1 className="gp-hero-title">
-            Every Grab driver who goes electric passes through three hands.
+            Three partners help every driver get an EV.
           </h1>
           <div className="gp-hero-row">
             <p className="gp-hero-lede">
-              Grab finds the driver. A bank finances the EV. A maker hands it over.
-              Banks and EV makers connect to Grab through one API, and see the whole driver journey here.
+              Grab finds the driver. A bank gives the loan. An EV maker gives the EV.
+              You can follow every step here.
             </p>
             <p className="gp-hero-scope">
-              We start with tuk-tuks, the drivers who spend most on fuel. Then motos and cars, with the same steps.
+              We start with tuk-tuks, then motos and cars.
             </p>
             <div className="gp-hero-cta">
               <a className="gp-btn mango" {...linkTo(enter.to)}>
@@ -141,7 +141,7 @@ export function SiteHome() {
               </a>
             </div>
           </div>
-          <ol className="gp-hero-legs" aria-label="The driver's journey">
+          <ol className="gp-hero-legs" aria-label="How it works">
             {LEGS.map((l) => (
               <li key={l.id}>
                 <Art name={LEG_ART[l.id]} size={44} />
@@ -201,7 +201,7 @@ export function SiteHome() {
       <section className="gp-cta-band">
         <div className="gp-wrap">
           <h2>Already invited by Grab?</h2>
-          <p>Open the link in your invite the first time. After that, sign in here.</p>
+          <p>First time? Open the link Grab sent you.</p>
           <a className="gp-btn dark" {...linkTo(enter.to)}>
             {enter.label}
           </a>

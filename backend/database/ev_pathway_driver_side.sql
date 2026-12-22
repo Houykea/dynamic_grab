@@ -4,7 +4,7 @@
 --
 --   maker_offers     an EV maker's prices for rent and rent to buy (rtb)
 --   trade_in_checks  the EV maker's check of the driver's old vehicle
---   payments         daily payments taken from the driver's Grab earnings
+--   payments         what the driver paid (see ev_pathway_payments.sql)
 --   income_reports   earnings for each of the last 6 full months (monthly_earnings)
 --
 -- Plans: loan (bank), and rent, rtb, trade_in (EV maker).
@@ -48,7 +48,7 @@ create table if not exists trade_in_checks (
   checked_at       timestamptz not null default now()
 );
 
--- ---------------------------------------------------------------- daily payments
+-- ---------------------------------------------------------------- payments
 create table if not exists payments (
   id               bigint generated always as identity primary key,
   application_id   uuid not null references applications (id) on delete cascade,

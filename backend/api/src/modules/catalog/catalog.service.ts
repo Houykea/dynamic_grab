@@ -1,5 +1,6 @@
 // Loan products (made by banks) and EV models (made by EV makers).
-// Everyone can see the active ones. A partner can only change its own.
+// A bank sees its own loans and every active EV. An EV maker sees its own EVs and every active loan.
+// Rivals never see each other's offers. A partner can only change its own.
 
 import { Injectable } from "@nestjs/common";
 import { DataSource } from "typeorm";
@@ -50,9 +51,12 @@ export class CatalogService {
       .addSelect("lp.vehicle_types", "vehicle_types")
       .addSelect("lp.is_active", "is_active")
       .addSelect("lp.updated_at", "updated_at")
-      .where("(lp.is_active and p.status = 'approved') or lp.bank_id = :partnerId", {
-        partnerId: partner.id,
-      })
+      .where(
+        partner.type === "bank"
+          ? "lp.bank_id = :partnerId"
+          : "lp.is_active and p.status = 'approved'",
+        { partnerId: partner.id },
+      )
       .orderBy("p.legal_name")
       .addOrderBy("lp.name")
       .getRawMany();
@@ -124,9 +128,12 @@ export class CatalogService {
       .addSelect("m.stock", "stock")
       .addSelect("m.is_active", "is_active")
       .addSelect("m.updated_at", "updated_at")
-      .where("(m.is_active and p.status = 'approved') or m.maker_id = :partnerId", {
-        partnerId: partner.id,
-      })
+      .where(
+        partner.type === "ev_maker"
+          ? "m.maker_id = :partnerId"
+          : "m.is_active and p.status = 'approved'",
+        { partnerId: partner.id },
+      )
       .orderBy("p.legal_name")
       .addOrderBy("m.model_name")
       .getRawMany();

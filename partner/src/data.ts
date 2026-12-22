@@ -16,7 +16,7 @@ export type Partner = {
   phone?: string
   /* API onboarding: Grab registers the partner, the partner connects through the API. */
   status?: PartnerStatus // none = live from the start
-  invite?: { token: string; sentAt: string; expires: string; acceptedAt?: string }
+  invite?: { token: string; sentAt: string; expires: string; acceptedAt?: string; email?: 'sent' | 'failed' } // email: none = the server does not send emails
   keys?: ApiKey[]
   webhookUrl?: string
   checks?: Record<string, string> // go-live check id -> when it passed in the sandbox
@@ -34,10 +34,10 @@ export type Stage = 'bank_review' | 'maker_review' | 'declined' | 'ordered' | 'p
 
 /** The four legs of the journey and who carries each. */
 export const LEGS = [
-  { id: 'grab', label: 'Grab', verb: 'Checks the driver’s record' },
-  { id: 'bank', label: 'Bank', verb: 'Approves the financing' },
-  { id: 'maker', label: 'EV maker', verb: 'Prepares and hands over the EV' },
-  { id: 'charge', label: 'On the road', verb: 'Drives electric with Grab' },
+  { id: 'grab', label: 'Grab', verb: 'Checks the driver' },
+  { id: 'bank', label: 'Bank', verb: 'Gives the loan' },
+  { id: 'maker', label: 'EV maker', verb: 'Gives the EV to the driver' },
+  { id: 'charge', label: 'Driving', verb: 'The driver works with the EV' },
 ] as const
 
 /** One request of one driver. */
@@ -63,7 +63,7 @@ export const EMPTY: DB = { version: 0, partners: [], drivers: [] }
 /* ---------------- helpers ---------------- */
 export const partnerName = (db: Pick<DB, 'partners'>, id?: string) => db.partners.find((p) => p.id === id)?.name ?? '–'
 export const usd = (n: number) => '$' + Math.round(n).toLocaleString('en-US')
-export const usd2 = (n: number) => '$' + n.toFixed(2)
+export const usd2 = (n: number) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 export const ago = (iso: string) => {
   const s = (Date.now() - new Date(iso).getTime()) / 1000

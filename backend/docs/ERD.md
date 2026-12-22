@@ -156,6 +156,9 @@ erDiagram
         uuid application_id FK
         date paid_on
         numeric amount_usd
-        text source "Grab earnings"
+        text source "partner"
+        text reference
+        text recorded_by
+        timestamptz removed_at
     }
 ```

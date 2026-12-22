@@ -8,8 +8,8 @@ import { Icon } from '@/components/icon'
 import { Logo } from '@/components/logo'
 import { BigButton, BottomNav, Chip, Confirm, Fact, GREEN, GlassPage, GlassTabs, Problem, RED, Section, StatRow } from '@/components/page'
 import { Text } from '@/components/text'
-import { KIND_LABEL, daily, docOf, makerDaily, packageOf, rankPackages, rateText, usd, usd2, type MakerPlan, type Model, type Offer, type Package } from '@/data/loans'
-import type { Request, Stage } from '@/lib/api'
+import { KIND_LABEL, docOf, makerDaily, packageOf, rankPackages, rateText, usd, usd2, type MakerPlan, type Model, type Offer, type Package } from '@/data/loans'
+import type { Repayment, Request, Stage } from '@/lib/api'
 import { useT } from '@/lib/i18n'
 import { nav } from '@/lib/nav'
 import { useDriver, useView } from '@/lib/store'
@@ -62,7 +62,7 @@ function PackageCard({ k, rank }: { k: Package; rank?: number }) {
         </View>
         <StatRow
           items={[
-            [t('Up front'), usd(k.down)],
+            [t('Pay first'), usd(k.down)],
             [t('Loan'), usd(k.loan)],
             [t('Months'), String(k.term)],
           ]}
@@ -91,8 +91,8 @@ const PLAN_PIC = { rent: 'calendar', rtb: 'crown' } as const
 type Step = { label: string; stages: Stage[] }
 function stepsOf(plan: Request['plan']): Step[] {
   const steps: Step[] = [
-    { label: 'Applied', stages: [] },
-    { label: plan === 'loan' ? 'Bank review' : 'Maker review', stages: ['bank_review', 'maker_review'] },
+    { label: 'Sent', stages: [] },
+    { label: plan === 'loan' ? 'Bank checks' : 'EV maker checks', stages: ['bank_review', 'maker_review'] },
   ]
   // each step lists the stages that wait for it: once approved, the next thing to happen is the EV getting ready
   steps.push({ label: 'Approved', stages: [] }, { label: 'EV ready', stages: ['ordered', 'prep'] }, { label: 'Picked up', stages: ['ready'] })
@@ -194,8 +194,8 @@ function RequestTracker({ r, onSwitch }: { r: Request; onSwitch: (path: 'bank' |
       {!declined && loan?.rate != null && (
         <StatRow
           items={[
-            [t('A day'), usd2(daily(loan.amount, loan.rate, loan.term))],
-            [t('Rate'), `${loan.rate}%`],
+            [t('A day'), usd2(loan.daily)],
+            [t('Interest'), `${loan.rate}%`],
             [t('Months'), String(loan.term)],
           ]}
         />
@@ -209,13 +209,14 @@ function RequestTracker({ r, onSwitch }: { r: Request; onSwitch: (path: 'bank' |
         />
       )}
 
-      {!declined && r.stage !== 'active' && loan?.payoutDate && <Text className="text-sm text-muted">{t('The bank pays the maker on {date}', { date: date(loan.payoutDate) })}</Text>}
+      {!declined && r.stage !== 'active' && loan?.payoutDate && <Text className="text-sm text-muted">{t('The bank pays for your EV on {date}', { date: date(loan.payoutDate) })}</Text>}
       {r.handover && (
         <View className="rounded-2xl bg-white p-3">
           {r.handover.plate && <Fact name="Plate number" value={r.handover.plate} />}
           <Fact name="Picked up on" value={date(r.handover.date)} />
         </View>
       )}
+      {r.repayment && <Payments r={r.repayment} partner={r.partner} />}
       {r.canCancel && (
         <View>
           <Confirm label="Cancel my request" question="Cancel this request?" yes="Yes, cancel" busy={busy} onYes={() => send(() => cancel(r.id))} />
@@ -227,10 +228,45 @@ function RequestTracker({ r, onSwitch }: { r: Request; onSwitch: (path: 'bank' |
         <View className="gap-2">
           {reason && <Text className="text-muted">{t('Reason: {r}', { r: reason })}</Text>}
           {next && <BigButton label={t('Try {bank}: {amt} a day', { bank: next.product.bank, amt: usd2(next.high) })} onPress={() => nav.loan(next.product.id, next.model.id, next.term)} />}
-          <BigButton outline label={bankPath ? 'Try the maker instead' : 'Try a bank loan instead'} onPress={() => onSwitch(bankPath ? 'maker' : 'bank')} />
+          <BigButton outline label={bankPath ? 'Try the EV maker' : 'Try a bank loan'} onPress={() => onSwitch(bankPath ? 'maker' : 'bank')} />
         </View>
       )}
     </Glass>
+  )
+}
+
+/** What the driver paid so far. The bank or maker enters each payment when it has the money. */
+function Payments({ r, partner }: { r: Repayment; partner: string }) {
+  const { t, date } = useT()
+  const [open, setOpen] = useState(false)
+  const done = r.left !== null && r.left <= 0
+  const last = r.payments[0]
+  return (
+    <View className="gap-3 rounded-2xl bg-white p-3">
+      <View className="flex-row items-center justify-between gap-3">
+        <Text weight="bold">Your payments</Text>
+        <Text weight="bold" className="text-sm" style={{ color: r.behind > 0 ? '#9A5B00' : GREEN }}>
+          {done ? t('All paid') : r.behind > 0 ? t('{amt} to pay now', { amt: usd2(r.behind) }) : t('Up to date')}
+        </Text>
+      </View>
+      {r.total !== null && (
+        <View style={{ height: 8, borderRadius: 4, backgroundColor: '#E3E6EA', overflow: 'hidden' }}>
+          <View style={{ height: 8, borderRadius: 4, backgroundColor: GREEN, width: `${Math.min(100, (100 * r.paid) / r.total)}%` }} />
+        </View>
+      )}
+      <StatRow items={[[t('Paid'), usd2(r.paid)], ...(r.left === null ? [] : [[t('Left to pay'), usd2(r.left)] as [string, string]])]} />
+      <Text className="text-xs text-muted">{last ? t('{p} adds each payment here.', { p: partner }) : t('Pay {p}. They add each payment here.', { p: partner })}</Text>
+      {(open ? r.payments : r.payments.slice(0, 3)).map((p) => (
+        <Fact key={p.id} name={date(p.date)} value={usd2(p.amount)} />
+      ))}
+      {r.payments.length > 3 && (
+        <Pressable accessibilityRole="button" onPress={() => setOpen(!open)} className="min-h-11 justify-center">
+          <Text weight="semibold" className="text-primary">
+            {open ? t('Show less') : t('See all {n} payments', { n: r.payments.length })}
+          </Text>
+        </Pressable>
+      )}
+    </View>
   )
 }
 
@@ -246,8 +282,8 @@ function SentByGrab({ r }: { r: Request }) {
           <Icon name="list" size={20} color={GREEN} />
         </View>
         <View className="flex-1">
-          <Text weight="bold">Grab income report</Text>
-          <Text className="text-xs text-muted">{t('Issued by Grab · sent to {p} on {date}', { p: r.partner, date: date(r.sentAt, { day: 'numeric', month: 'short' }) })}</Text>
+          <Text weight="bold">Grab earnings report</Text>
+          <Text className="text-xs text-muted">{t('Sent to {p} on {date}', { p: r.partner, date: date(r.sentAt, { day: 'numeric', month: 'short' }) })}</Text>
         </View>
         <Text weight="semibold" className="text-primary">
           {open ? 'Hide' : 'View'}
@@ -259,7 +295,7 @@ function SentByGrab({ r }: { r: Request }) {
           <Fact name="Trips a month" value={String(record.tripsPerMonth)} />
           <Fact name="Rating" value={record.rating.toFixed(1)} />
           <Fact name="Average a month" value={usd(record.avgMonthly)} />
-          <Text className="pt-1 text-xs text-muted">{t('Only {p} sees it, because you agreed to share it.', { p: r.partner })}</Text>
+          <Text className="pt-1 text-xs text-muted">{t('Only {p} can see it, because you said yes.', { p: r.partner })}</Text>
         </View>
       )}
     </View>
@@ -277,7 +313,7 @@ function LoanRecommendations({ model }: { model: Model }) {
   return (
     <View className="gap-3">
       <View className="gap-2">
-        <Text weight="semibold">How much can you pay before pickup?</Text>
+        <Text weight="semibold">How much can you pay first?</Text>
         <GlassTabs items={CASH.map(([l]) => t(l))} value={t(CASH.find(([, v]) => v === cash)![0])} onChange={(l) => setCash(CASH.find(([x]) => t(x) === l)![1])} />
       </View>
       <View className="flex-row items-end justify-between pt-1">
@@ -290,21 +326,21 @@ function LoanRecommendations({ model }: { model: Model }) {
         fit.slice(0, 3).map((k, i) => <PackageCard key={k.product.id} k={k} rank={i + 1} />)
       ) : (
         <Glass style={{ padding: 16, gap: 6 }}>
-          <Text weight="bold">No package fits yet</Text>
-          <Text className="text-muted">{other.length ? 'See below what each lender needs. Paying more up front or renting first can help.' : 'No lender offers a loan for this vehicle yet. Try renting instead.'}</Text>
+          <Text weight="bold">No loan fits you yet</Text>
+          <Text className="text-muted">{other.length ? 'See below what each bank asks for. You can also rent first.' : 'No bank has a loan for this EV yet. Try renting.'}</Text>
         </Glass>
       )}
       {fit.length > 3 || other.length ? (
         <Pressable accessibilityRole="button" onPress={() => setMore(!more)}>
           <Glass radius={999} style={{ minHeight: 48, alignItems: 'center', justifyContent: 'center' }}>
             <Text weight="semibold" className="text-primary">
-              {more ? t('Show less') : t('See all {n} packages', { n: fit.length + other.length })}
+              {more ? t('Show less') : t('See all {n} loans', { n: fit.length + other.length })}
             </Text>
           </Glass>
         </Pressable>
       ) : null}
       {more && fit.slice(3).map((k) => <PackageCard key={k.product.id} k={k} />)}
-      {more && other.length > 0 && <Text weight="bold">Not a fit right now</Text>}
+      {more && other.length > 0 && <Text weight="bold">You cannot get these yet</Text>}
       {more && other.map((k) => <PackageCard key={k.product.id} k={k} />)}
     </View>
   )
@@ -347,7 +383,7 @@ function MakerOptions({ model }: { model: Model }) {
   if (!o) {
     return (
       <Glass style={{ padding: 16 }}>
-        <Text weight="bold">This maker does not rent out this EV. Try a bank loan.</Text>
+        <Text weight="bold">You cannot rent this EV. Try a bank loan.</Text>
       </Glass>
     )
   }
@@ -408,12 +444,16 @@ export function SmartLoan() {
   return (
     <GlassPage title="EV Smart Loan" tabs={<BottomNav active="index" />}>
       {mine && <RequestTracker key={mine.id} r={mine} onSwitch={setPath} />}
+      {/* An EV the driver already has stays here while they ask for another one */}
+      {requests.filter((r) => r.repayment && r !== mine).map((r) => (
+        <RequestTracker key={r.id} r={r} onSwitch={setPath} />
+      ))}
       <View style={{ borderRadius: 26, padding: 18, backgroundColor: GREEN, flexDirection: 'row', alignItems: 'center', gap: 10, overflow: 'hidden' }}>
         <View className="flex-1 gap-1.5">
           <Text weight="bold" className="text-2xl leading-8" style={{ color: '#fff' }}>
             Own your EV, pay daily
           </Text>
-          <Text style={{ color: 'rgba(255, 255, 255, 0.85)' }}>Loans and rentals that fit your Grab record.</Text>
+          <Text style={{ color: 'rgba(255, 255, 255, 0.85)' }}>Loans and rentals that fit you.</Text>
           <View className="flex-row flex-wrap gap-1.5 pt-1.5">
             {[t('{n} months with Grab', { n: record.grabMonths }), t('Rating {n}', { n: record.rating.toFixed(1) }), t('About {amt} a day', { amt: usd(record.avgDaily) })].map((l) => (
               <View key={l} className="rounded-full px-2.5 py-1" style={{ backgroundColor: 'rgba(255, 255, 255, 0.2)' }}>
@@ -428,7 +468,7 @@ export function SmartLoan() {
       </View>
       {!model && (
         <Glass style={{ padding: 16 }}>
-          <Text weight="bold">No EVs are offered right now. Come back soon.</Text>
+          <Text weight="bold">No EVs yet. Come back soon.</Text>
         </Glass>
       )}
       {model && (
@@ -493,7 +533,7 @@ export function LoanDetail() {
   if (!product || !model) {
     return (
       <GlassPage title="EV loan" onBack={nav.back}>
-        <Text>This loan is no longer offered.</Text>
+        <Text>This loan is not available now.</Text>
       </GlassPage>
     )
   }
@@ -504,7 +544,7 @@ export function LoanDetail() {
   const checks: Check[] = [
     [record.grabMonths >= r.grabMonths, t('Driving with Grab {n}+ months', { n: r.grabMonths }), t('You: {n} months', { n: record.grabMonths })],
     [record.rating >= r.minRating, t('Rating {n}+', { n: r.minRating.toFixed(1) }), t('You: {n}', { n: record.rating.toFixed(1) })],
-    [k.share <= r.maxShare, t('Repayment under {n}% of your earnings', { n: Math.round(r.maxShare * 100) }), t('You: about {n}% of {amt} a day', { n: Math.round(k.share * 100), amt: usd(record.avgDaily) })],
+    [k.share <= r.maxShare, t('It costs less than {n}% of what you earn', { n: Math.round(r.maxShare * 100) }), t('You: about {n}% of {amt} a day', { n: Math.round(k.share * 100), amt: usd(record.avgDaily) })],
     ...(r.minEarnings ? [[record.avgMonthly >= r.minEarnings, t('Earning {amt}+ a month with Grab', { amt: usd(r.minEarnings) }), t('You: {n}', { n: usd(record.avgMonthly) })] as Check] : []),
   ]
   const canApply = k.fails.length === 0
@@ -523,7 +563,7 @@ export function LoanDetail() {
               <View className="h-7 w-7 items-center justify-center rounded-lg border-2" style={{ backgroundColor: ok ? GREEN : '#fff', borderColor: ok ? GREEN : '#9CA3AF' }}>
                 {ok && <Text weight="bold" className="text-white">✓</Text>}
               </View>
-              <Text className="flex-1 text-sm">{t('Grab may send my income report to {bank}', { bank: product.bank })}</Text>
+              <Text className="flex-1 text-sm">{t('Grab can show {bank} how much I earn', { bank: product.bank })}</Text>
             </Pressable>
             {!!problem && <Problem text={problem} />}
             <BigButton label={busy ? 'Sending…' : t('Apply with {bank}', { bank: product.bank })} disabled={!ok || !canApply || busy} onPress={apply} />
@@ -539,7 +579,7 @@ export function LoanDetail() {
             <Text weight="bold" className="text-lg">
               {product.bank}
             </Text>
-            <Text className="text-sm text-muted">{`${rateText(product)} ${t('a year')} · ${t('decision in {n} days', { n: product.approvalDays })}`}</Text>
+            <Text className="text-sm text-muted">{`${rateText(product)} ${t('a year')} · ${t('answer in {n} days', { n: product.approvalDays })}`}</Text>
           </View>
         </View>
         <View className="rounded-2xl p-3" style={{ backgroundColor: '#F6F7F8' }}>
@@ -548,7 +588,8 @@ export function LoanDetail() {
           </Text>
           <Text className="mb-2 text-sm text-muted">{specs(model)}</Text>
           <Fact name="Vehicle price" value={usd(model.price)} />
-          <Fact name="You pay before pickup" value={usd(k.down)} />
+          {!!model.warranty && <Fact name="Battery warranty" value={t('{n} months', { n: model.warranty })} />}
+          <Fact name="You pay first" value={usd(k.down)} />
           <Fact name="Loan" value={usd(k.loan)} strong />
         </View>
       </Glass>
@@ -560,13 +601,13 @@ export function LoanDetail() {
           {dailyText(k)}
         </Text>
         <Text className="text-sm text-muted">
-          {t('Total interest {a}', { a: k.interest[0].toFixed(0) === k.interest[1].toFixed(0) ? usd(k.interest[0]) : `${usd(k.interest[0])}–${usd(k.interest[1])}` })}
+          {t('Interest in total: {a}', { a: k.interest[0].toFixed(0) === k.interest[1].toFixed(0) ? usd(k.interest[0]) : `${usd(k.interest[0])}–${usd(k.interest[1])}` })}
         </Text>
       </Section>
 
       {/* 3. Do I qualify? */}
       <Section
-        title="Do you qualify?"
+        title="Can you get it?"
         right={
           <View className={cn('rounded-full px-3 py-1', canApply ? 'bg-primary' : 'bg-reward-soft')}>
             <Text weight="bold" className={cn('text-xs', canApply ? 'text-white' : 'text-reward')}>
@@ -588,11 +629,11 @@ export function LoanDetail() {
             </View>
           </View>
         ))}
-        {k.share > r.maxShare && <Text className="text-sm text-reward">Pick a longer term to bring the daily payment down.</Text>}
+        {k.share > r.maxShare && <Text className="text-sm text-reward">Pick more months to pay less each day.</Text>}
       </Section>
 
       {/* 4. Documents */}
-      <Section title="Documents to prepare">
+      <Section title="Papers to bring">
         {product.docs.map((d) => {
           const [label, who] = docOf(d)
           return (
@@ -609,7 +650,7 @@ export function LoanDetail() {
 
       {/* 5. Fine print */}
       <Text className="text-center text-xs text-muted">
-        The bank makes the final decision and sets your rate.
+        The bank decides and sets the interest.
       </Text>
     </GlassPage>
   )
@@ -642,7 +683,7 @@ export function OfferDetail() {
   if (!o || !model) {
     return (
       <GlassPage title="Offer" onBack={nav.back}>
-        <Text>This offer has ended.</Text>
+        <Text>This offer is not available now.</Text>
       </GlassPage>
     )
   }
@@ -652,6 +693,7 @@ export function OfferDetail() {
     ...(plan !== 'rent' ? [[t('Yours after'), t('{n} months', { n: o.rtb!.months })] as [string, string]] : []),
     [t('Free trial'), o.trialDays ? t('{n} days', { n: o.trialDays }) : t('None')],
     [t('Deposit'), o.deposit ? usd(o.deposit) : t('None')],
+    ...(model.warranty ? [[t('Battery warranty'), t('{n} months', { n: model.warranty })] as [string, string]] : []),
   ]
   const bring = ['National ID card or passport', 'Driving licence']
   const note = plan === 'rent' ? 'Give it back any time.' : 'The EV is yours after the last payment.'
@@ -669,7 +711,7 @@ export function OfferDetail() {
               <View className="h-8 w-8 items-center justify-center rounded-lg border-2" style={{ backgroundColor: ok ? GREEN : '#fff', borderColor: ok ? GREEN : '#9CA3AF' }}>
                 {ok && <Text weight="bold" className="text-white">✓</Text>}
               </View>
-              <Text className="flex-1">{t('Grab may send my income report to {p}', { p: o.maker })}</Text>
+              <Text className="flex-1">{t('Grab can show {p} how much I earn', { p: o.maker })}</Text>
             </Pressable>
             {!!problem && <Problem text={problem} />}
             <BigButton label={busy ? 'Sending…' : t('Ask {p}', { p: o.maker })} disabled={!ok || busy} onPress={() => send(() => applyOffer(plan, model.id))} />
@@ -694,7 +736,7 @@ export function OfferDetail() {
         <Text>{t(note, { maker: o.maker })}</Text>
       </Glass>
 
-      <Section title="The deal">
+      <Section title="What you get">
         {facts.map(([k, v]) => (
           <Fact key={k} name={k} value={v} />
         ))}

@@ -108,8 +108,8 @@ function SandboxReset() {
     })
   return (
     <section className="ob-panel">
-      <h2>Practice applications</h2>
-      <p className="ob-sub">Get fresh fake applications where it is your turn. This removes all your current test applications and events.</p>
+      <h2>Test requests</h2>
+      <p className="ob-sub">Make new test requests. Your old test data is removed.</p>
       <ErrorLine>{error}</ErrorLine>
       <div className="ob-row">
         {sure ? (
@@ -123,7 +123,7 @@ function SandboxReset() {
           </>
         ) : (
           <button className="gp-btn small outline" onClick={() => setSure(true)}>
-            Reset the sandbox
+            Make new test data
           </button>
         )}
       </div>
@@ -167,7 +167,7 @@ export function GetStarted() {
       return false
     }
     if (!api.ready(p.id)) {
-      setError(api.connected ? 'Your test key is still being set up. Try again in a few seconds.' : 'The partner API is not answering. Try again when it is back.')
+      setError(api.connected ? 'Your test key is still being set up. Try again in a few seconds.' : 'No connection right now. Try again soon.')
       return false
     }
     const ctx = {
@@ -188,7 +188,7 @@ export function GetStarted() {
   }
   const runAll = async () => {
     if (!(await runChecks(checks.filter((c) => !p.checks?.[c.id])))) return
-    toast('All sandbox checks passed. You can ask to go live.')
+    toast('All tests passed. You can ask to start.')
     // Bring the next thing to click into view
     setTimeout(() => document.querySelector('.ob-step:last-child')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 100)
   }
@@ -196,8 +196,8 @@ export function GetStarted() {
     upd((x) => {
       x.status = 'golive_requested'
       x.goLive = { requestedAt: new Date().toISOString() }
-      logTo(x, p.contact, `Asked for go-live. ${checks.length} of ${checks.length} checks passed.`)
-    }, 'Go-live requested. Grab replies within 2 working days.')
+      logTo(x, p.contact, `Asked to start. ${checks.length} of ${checks.length} tests passed.`)
+    }, 'Sent. Grab replies within 2 working days.')
 
   const step2: StepState = s === 'sandbox' && !passed ? 'now' : passed || s !== 'sandbox' ? 'done' : 'next'
   const step3: StepState = s === 'live' ? 'done' : passed ? 'now' : 'next'
@@ -207,8 +207,8 @@ export function GetStarted() {
     <>
       <div className="ob-head">
         <div>
-          <h1>{s === 'live' ? 'Your integration is live' : 'Get your integration live'}</h1>
-          <p>{s === 'live' ? 'Your keys, your account in the API, and practice applications.' : `Three steps. ${at}`}</p>
+          <h1>{s === 'live' ? 'You are connected' : 'Connect in three steps'}</h1>
+          <p>{s === 'live' ? 'Your keys and test data.' : `Three steps. ${at}`}</p>
         </div>
         {s === 'live' && (
           <a className="gp-btn" {...linkTo('/partner/app/dashboard')}>
@@ -224,7 +224,7 @@ export function GetStarted() {
       {secret && <SecretNote secret={secret} onClose={() => setSecret('')} />}
       <div className={connected ? 'ax-split' : 'ob-narrow wide'}>
       <ol className="ob-steps">
-        <Step n={1} title={prod ? 'Your API keys' : 'Copy your sandbox key'} state="done">
+        <Step n={1} title={prod ? 'Your API keys' : 'Copy your test key'} state="done">
           {sandbox && (
             <div className="ob-row">
               <code className="ob-code grow">{shown ? sandbox.key : maskKey(sandbox.key)}</code>
@@ -237,23 +237,23 @@ export function GetStarted() {
             <div className="ob-row">
               <code className="ob-code grow">{shown ? prod.key : maskKey(prod.key)}</code>
               <button className="gp-btn small" onClick={() => copyKey(prod.key)}>
-                <Icon name="copy" size={15} /> Copy production key
+                <Icon name="copy" size={15} /> Copy live key
               </button>
             </div>
           )}
           <p className="ob-sub">
-            API address: {API_URL}. {prod && 'The test key sees sandbox data, the live key sees real data. '}Keep keys on your server.{' '}
+            API address: {API_URL}. {prod && 'The test key shows test data. The live key shows real data. '}Keep keys on your server.{' '}
             <button className="ob-linkbtn" onClick={() => setShown(!shown)}>
               {shown ? 'Hide' : 'Show'}
             </button>{' '}
             ·{' '}
             <button className="ob-linkbtn" onClick={api.newKey}>
-              New sandbox key
+              New test key
             </button>
           </p>
         </Step>
 
-        <Step n={2} title="Pass the sandbox checks" state={step2}>
+        <Step n={2} title="Run the tests" state={step2}>
           <div className="ob-row between">
             <span>
               {s === 'live' && !passed ? 'Done before you went live' : `${passedCount(p)} of ${checks.length} passed`}
@@ -296,20 +296,20 @@ export function GetStarted() {
               )
             })}
           </ul>
-          {s !== 'live' && <p className="ob-sub">Each test makes the real call with your test key. A check passes only when the API accepts it.</p>}
+          {s !== 'live' && <p className="ob-sub">Each test uses your test key.</p>}
         </Step>
 
-        <Step n={3} title="Request go-live" state={step3}>
+        <Step n={3} title="Ask to start" state={step3}>
           {s === 'live' ? (
-            <p className="ob-sub">Approved {day(p.goLive?.decidedAt ?? p.since)}. Real Grab drivers who give consent now reach your system with the production key.</p>
+            <p className="ob-sub">Approved {day(p.goLive?.decidedAt ?? p.since)}. Drivers can now send you requests.</p>
           ) : s === 'golive_requested' ? (
-            <p className="ob-alert amber">Sent {day(p.goLive?.requestedAt ?? p.since)}. Grab is checking your tests and offer; your production key appears in step 1.</p>
+            <p className="ob-alert amber">Sent {day(p.goLive?.requestedAt ?? p.since)}. Grab is checking. Your live key will show in step 1.</p>
           ) : (
             <>
-              <p className="ob-sub">Opens when all checks pass. Grab reviews your tests and offer, usually within 2 working days, and your production key appears here.</p>
+              <p className="ob-sub">Finish all tests first. Grab replies within 2 working days.</p>
               <div>
                 <button className="gp-btn" disabled={!passed} onClick={requestGoLive}>
-                  Request go-live
+                  Ask to start
                 </button>
               </div>
             </>

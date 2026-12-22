@@ -39,7 +39,7 @@ const RUN: Record<string, (c: Ctx, bank: boolean) => Promise<unknown>> = {
     if (bank) {
       const { data } = await call<List<LoanProduct>>('GET', '/v1/loan-products')
       if (data.some((p) => p.bank_id === partner.id && p.is_active)) return
-      throw new ApiCallError('Add a loan product first, on the Loan products page.')
+      throw new ApiCallError('Add a loan offer first, on the Loan offers page.')
     }
     const { data } = await call<List<EvModel>>('GET', '/v1/ev-models')
     if (data.some((m) => m.maker_id === partner.id && m.is_active)) return

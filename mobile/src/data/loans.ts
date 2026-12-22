@@ -10,12 +10,12 @@ const DOCS: Record<LoanDoc, [label: string, who: 'you' | 'grab' | 'maker']> = {
   id: ['National ID card or passport', 'you'],
   family: ['Family book or residence book', 'you'],
   licence: ['Driving licence', 'you'],
-  earnings: ['Grab earnings record', 'grab'],
+  earnings: ['Grab earnings report', 'grab'],
   statement: ['Bank statement, last 6 months', 'you'],
-  quote: ['Vehicle quote or purchase contract', 'maker'],
+  quote: ['Price paper for the EV', 'maker'],
   insurance: ['Vehicle insurance', 'you'],
-  guarantor: ['Guarantor ID card and signed letter', 'you'],
-  collateral: ['Collateral title (land or house)', 'you'],
+  guarantor: ['ID card and signed letter from someone who backs you', 'you'],
+  collateral: ['Land or house title', 'you'],
 }
 
 /** The documents a bank asks for. One the app has no words for is shown as the bank wrote it. */
@@ -38,7 +38,7 @@ export type Product = {
   docs: string[]
 }
 
-export type Model = { id: string; makerId: string; maker: string; kind: Kind; name: string; range: number | null; battery: number | null; price: number }
+export type Model = { id: string; makerId: string; maker: string; kind: Kind; name: string; range: number | null; battery: number | null; warranty: number | null; price: number }
 
 /** What an EV maker offers for one model besides selling it. */
 export type Offer = {
@@ -60,7 +60,7 @@ function monthly(amount: number, ratePct: number, term: number) {
   const r = ratePct / 100 / 12
   return r === 0 ? amount / term : (amount * r) / (1 - (1 + r) ** -term)
 }
-export const daily = (amount: number, ratePct: number, term: number) => monthly(amount, ratePct, term) / 30
+const daily = (amount: number, ratePct: number, term: number) => monthly(amount, ratePct, term) / 30
 
 export type Package = {
   product: Product
@@ -88,11 +88,11 @@ export function packageOf(product: Product, model: Model, term: number, cash: nu
   const share = high / me.avgDaily
   const r = product.rules
   const fails: Package['fails'] = []
-  if (me.grabMonths < r.grabMonths) fails.push(['Drive with Grab {n} months first', { n: r.grabMonths }])
-  if (me.rating < r.minRating) fails.push(['Needs a rating of {n}', { n: r.minRating.toFixed(1) }])
-  if (me.avgMonthly < r.minEarnings) fails.push(['Needs {amt} a month from Grab', { amt: usd(r.minEarnings) }])
-  if (share > r.maxShare) fails.push(['Repayment above {n}% of your earnings', { n: Math.round(r.maxShare * 100) }])
-  if (cash !== null && down > cash) fails.push(['Needs {amt} up front', { amt: usd(down) }])
+  if (me.grabMonths < r.grabMonths) fails.push(['You need {n} months with Grab first', { n: r.grabMonths }])
+  if (me.rating < r.minRating) fails.push(['You need a rating of {n}', { n: r.minRating.toFixed(1) }])
+  if (me.avgMonthly < r.minEarnings) fails.push(['You need to earn {amt} a month with Grab', { amt: usd(r.minEarnings) }])
+  if (share > r.maxShare) fails.push(['It costs more than {n}% of what you earn', { n: Math.round(r.maxShare * 100) }])
+  if (cash !== null && down > cash) fails.push(['You need {amt} first', { amt: usd(down) }])
   return { product, model, term, loan, down, low, high, interest, total: down + monthly(loan, mid, term) * term, share, fails, why: [] }
 }
 
@@ -119,17 +119,17 @@ export function rankPackages(products: Product[], model: Model, cash: number | n
   for (const x of top) {
     // "Lowest" and "fastest" only mean something next to another package
     if (top.length > 1) {
-      if (x.total === cheapest) x.why.push('Lowest total cost')
-      if (x.low === lowestDay) x.why.push('Lowest daily payment')
-      if (x.down === leastDown && x.down) x.why.push('Least to pay up front')
-      if (x.product.approvalDays === fastest) x.why.push('Fastest decision')
+      if (x.total === cheapest) x.why.push('Cheapest in total')
+      if (x.low === lowestDay) x.why.push('Cheapest each day')
+      if (x.down === leastDown && x.down) x.why.push('Pay the least first')
+      if (x.product.approvalDays === fastest) x.why.push('Fastest answer')
     }
-    if (!x.down) x.why.push('Nothing to pay up front')
-    if (!x.product.docs.includes('guarantor')) x.why.push('No guarantor needed')
+    if (!x.down) x.why.push('Nothing to pay first')
+    if (!x.product.docs.includes('guarantor')) x.why.push('No one has to sign for you')
   }
   return { fit, other }
 }
 
 export const usd = (n: number) => '$' + Math.round(n).toLocaleString('en-US')
-export const usd2 = (n: number) => '$' + n.toFixed(2)
+export const usd2 = (n: number) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 export const rateText = (p: Product) => (p.rateMin === p.rateMax ? `${p.rateMin}%` : `${p.rateMin}–${p.rateMax}%`)

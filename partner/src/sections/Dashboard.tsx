@@ -10,17 +10,17 @@ import { DashboardSkeleton } from './Skeleton'
 const AFTER_ORDER: Stage[] = ['ordered', 'prep', 'ready', 'active']
 const HANDED: Stage[] = ['active']
 const within = (iso: string | undefined, days: number) => !!iso && Date.now() - new Date(iso).getTime() < days * 86400_000
-const handoverAt = (d: Driver) => [...d.events].reverse().find((e) => e.text.startsWith('Handed over'))?.at
+const handoverAt = (d: Driver) => [...d.events].reverse().find((e) => e.text.startsWith('Given to driver'))?.at
 
 type Tone = 'blue' | 'green' | 'grey'
 const Pill = ({ tone, children }: { tone: Tone | 'amber'; children: ReactNode }) => <span className={'px-pill ' + tone}>{children}</span>
 
 /** Where one driver is in the whole story, so each account sees the steps before and after its own. */
 const JOURNEY: { label: string; done: Stage[]; now: Stage[] }[] = [
-  { label: 'Driver applied', done: ['bank_review', 'maker_review', 'declined', 'ordered', 'prep', 'ready', 'active'], now: [] },
-  { label: 'Approval', done: ['ordered', 'prep', 'ready', 'active'], now: ['bank_review', 'maker_review', 'declined'] },
-  { label: 'Maker handover', done: ['active'], now: ['ordered', 'prep', 'ready'] },
-  { label: 'On the road', done: ['active'], now: [] },
+  { label: 'Asked', done: ['bank_review', 'maker_review', 'declined', 'ordered', 'prep', 'ready', 'active'], now: [] },
+  { label: 'Approved', done: ['ordered', 'prep', 'ready', 'active'], now: ['bank_review', 'maker_review', 'declined'] },
+  { label: 'Gets the EV', done: ['active'], now: ['ordered', 'prep', 'ready'] },
+  { label: 'Driving', done: ['active'], now: [] },
 ]
 export function Journey({ d }: { d: Driver }) {
   return (
@@ -46,8 +46,8 @@ const LEG_OF: Record<string, Stage[]> = {
 }
 const STATUS_PILL: Record<string, { label: string; tone: Tone | 'amber' }> = {
   invited: { label: 'Invited', tone: 'grey' },
-  sandbox: { label: 'In sandbox', tone: 'blue' },
-  golive_requested: { label: 'Go-live requested', tone: 'amber' },
+  sandbox: { label: 'Testing', tone: 'blue' },
+  golive_requested: { label: 'Ready for Grab to check', tone: 'amber' },
   live: { label: 'Live', tone: 'green' },
 }
 
@@ -66,7 +66,7 @@ export function GrabDashboard() {
   const goLive = partners.filter((p) => statusOfP(p) === 'golive_requested')
   const pl = (n: number, one: string, many: string) => (n === 1 ? one : many)
   const todo = [
-    { n: goLive.length, label: goLive.length === 1 ? 'go-live request to review' : 'go-live requests to review', to: '/partner/app/onboarding' + (goLive.length === 1 ? '/' + goLive[0].id : ''), act: 'Review' },
+    { n: goLive.length, label: goLive.length === 1 ? 'partner to check' : 'partners to check', to: '/partner/app/partners' + (goLive.length === 1 ? '/' + goLive[0].id : ''), act: 'Check' },
     { n: signups, label: pl(signups, 'new driver to check', 'new drivers to check'), to: '/partner/app/signups', act: 'Check' },
   ].filter((t) => t.n > 0)
   const count = (s: (typeof API_STATUSES)[number]) => db.drivers.filter((d) => d.status === s).length
@@ -78,35 +78,35 @@ export function GrabDashboard() {
       return { a: mine.filter((d) => d.stage === 'bank_review').length, b: mine.filter((d) => AFTER_ORDER.includes(d.stage)).length, aL: 'waiting', bL: 'approved' }
     }
     const mine = db.drivers.filter((d) => d.makerId === p.id)
-    return { a: mine.filter((d) => LEG_OF.maker.includes(d.stage)).length, b: mine.filter((d) => HANDED.includes(d.stage)).length, aL: 'in progress', bL: 'handed over' }
+    return { a: mine.filter((d) => LEG_OF.maker.includes(d.stage)).length, b: mine.filter((d) => HANDED.includes(d.stage)).length, aL: 'in progress', bL: 'given to drivers' }
   }
 
   return (
     <>
       <div className="ob-head">
         <div>
-          <h1>Grab EV partnerships</h1>
-          <p>Banks and EV makers on the partner API, and the drivers moving to electric.</p>
+          <h1>Dashboard</h1>
+          <p>What is happening today.</p>
         </div>
-        <a className="gp-btn" {...linkTo('/partner/app/onboarding/new')}>
-          + Register partner
+        <a className="gp-btn" {...linkTo('/partner/app/partners/new')}>
+          + Add partner
         </a>
       </div>
 
       <NeedsApi skeleton={<DashboardSkeleton />}>
       <div className="gd-tiles">
         <a className="gd-tile" {...linkTo('/partner/app/partners')}>
-          <span>Live partners</span>
+          <span>Partners working</span>
           <b>{live.length}</b>
-          <small>{onboarding ? `${onboarding} more onboarding` : 'none onboarding'}</small>
+          <small>{onboarding ? `${onboarding} not started yet` : 'all have started'}</small>
         </a>
         <a className={'gd-tile' + (signups ? ' warn' : '')} {...linkTo('/partner/app/signups')}>
-          <span>Drivers waiting for Grab</span>
+          <span>New drivers</span>
           <b>{signups}</b>
-          <small>new accounts to check</small>
+          <small>waiting for you to check</small>
         </a>
         <a className="gd-tile" {...linkTo('/partner/app/drivers')}>
-          <span>With banks and EV makers</span>
+          <span>Waiting for an answer or EV</span>
           <b>{at('bank').length + at('maker').length}</b>
           <small>{at('bank').length} at a bank, {at('maker').length} at a maker</small>
         </a>
@@ -119,7 +119,7 @@ export function GrabDashboard() {
 
       <div className="gd-cols">
         <section className="gd-card">
-          <h2>Needs you</h2>
+          <h2>To do</h2>
           {todo.length ? (
             <ul className="gd-todo">
               {todo.map((t) => (
@@ -133,7 +133,7 @@ export function GrabDashboard() {
               ))}
             </ul>
           ) : (
-            <p className="gd-muted">Nothing waiting. New requests from partners and drivers appear here.</p>
+            <p className="gd-muted">Nothing to do right now.</p>
           )}
         </section>
 
@@ -183,7 +183,7 @@ export function GrabDashboard() {
                 const r = rowsOf(p)
                 const st = STATUS_PILL[statusOfP(p)]
                 const isLive = statusOfP(p) === 'live'
-                const open = () => navigate('/partner/app/onboarding/' + p.id)
+                const open = () => navigate('/partner/app/partners/' + p.id)
                 return (
                   <tr key={p.id} onClick={open} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && open()}>
                     <th scope="row">

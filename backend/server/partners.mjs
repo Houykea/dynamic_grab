@@ -6,6 +6,7 @@
 // Keys stay on the server. Postgres has their hash for the API, and a sealed copy so the partner can read its own.
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto'
 import { Problem, q, transaction } from './db.mjs'
+import { repaymentsOf } from './payments.mjs'
 import { SECRET } from './secret.mjs'
 
 const API = `http://127.0.0.1:${process.env.API_PORT ?? 3000}`
@@ -80,7 +81,7 @@ async function api(partner, method, path, body) {
       signal: AbortSignal.timeout(8000),
     })
   } catch (e) {
-    if (e instanceof TypeError || e.name === 'TimeoutError') throw new Problem('The partner API is not answering. Try again in a moment.', { status: 503 })
+    if (e instanceof TypeError || e.name === 'TimeoutError') throw new Problem('No connection right now. Try again soon.', { status: 503 })
     throw e
   }
   const answer = await r.json().catch(() => null)
@@ -136,6 +137,13 @@ async function applicationsFor(as, list) {
   return applications
 }
 
+/** Adds what the driver paid. An EV maker does not see the repayments of a bank's loan. */
+async function withRepayments(applications, p) {
+  const seen = applications.filter((a) => a.status === 'handed_over' && !(p?.type === 'ev_maker' && a.plan === 'loan'))
+  const repaid = seen.length ? await repaymentsOf(seen.map((a) => a.id)) : new Map()
+  return applications.map((a) => ({ ...a, repayment: (seen.includes(a) && repaid.get(a.id)) || null }))
+}
+
 /** What the portal shows this account. `as`: the partner's portal id, or "" for Grab staff. */
 export async function partnerView(as) {
   const list = await partners()
@@ -144,7 +152,7 @@ export async function partnerView(as) {
   return {
     connected: true,
     partners: Object.fromEntries(shown.map((x) => [portalId(x.licence_no), { approved: x.status === 'approved', live: !!x.live_enabled_at }])),
-    applications: await applicationsFor(as, list),
+    applications: await withRepayments(await applicationsFor(as, list), p),
     // Only the signed-in partner gets to see its own keys
     ...(p?.status === 'approved' && { keys: { sandbox: await keyFor(p.id, 'test'), ...(p.live_enabled_at && { production: await keyFor(p.id, 'live') }) } }),
   }

@@ -34,7 +34,7 @@ export function Updates() {
           <Text weight="bold" className="text-lg">
             Nothing yet
           </Text>
-          <Text className="text-muted">When you apply, you follow every step here.</Text>
+          <Text className="text-muted">Your news shows here after you send a request.</Text>
           <BigButton label="See loans and rentals" onPress={() => nav.tab('index')} />
         </Glass>
       )}

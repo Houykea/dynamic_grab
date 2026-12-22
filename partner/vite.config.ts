@@ -7,5 +7,6 @@ const BACKEND = process.env.BACKEND_URL ?? 'http://localhost:8090'
 export default defineConfig({
   base: '/partner/',
   plugins: [react()],
-  server: { proxy: { '/api': BACKEND, '/v1': BACKEND } },
+  // The server only takes changes from its own pages, so it must see this page's address
+  server: { proxy: { '/api': { target: BACKEND, changeOrigin: false }, '/v1': BACKEND } },
 })

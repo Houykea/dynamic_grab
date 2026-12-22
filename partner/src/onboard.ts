@@ -1,7 +1,7 @@
 /**
  * Partner onboarding through the API.
  * Grab registers a bank or EV maker and invites it. The partner signs in to the portal,
- * gets a sandbox key, passes the go-live checks with test calls, and asks for go-live. Grab then issues a production key.
+ * gets a test key, passes the go-live checks with test calls, and asks for go-live. Grab then issues a production key.
  * The API itself is in backend/api.
  */
 import type { Note, Partner, PartnerType } from './data'
@@ -12,8 +12,8 @@ export type ApiKey = { env: 'sandbox' | 'production'; key: string }
 
 export const STATUS_LABEL: Record<PartnerStatus, string> = {
   invited: 'Invited',
-  sandbox: 'In sandbox',
-  golive_requested: 'Go-live requested',
+  sandbox: 'Testing',
+  golive_requested: 'Ready for Grab to check',
   live: 'Live',
 }
 export const STATUS_TONE: Record<PartnerStatus, 'grey' | 'blue' | 'amber' | 'green'> = {
@@ -42,11 +42,11 @@ export type Check = { id: string; label: string; call: string }
 export const CHECKS: Record<ApiPartnerType, Check[]> = {
   bank: [
     { id: 'me', label: 'Key works', call: 'GET /v1/me' },
-    { id: 'offer', label: 'Loan product added', call: 'POST /v1/loan-products' },
+    { id: 'offer', label: 'Loan offer added', call: 'POST /v1/loan-products' },
     { id: 'webhook', label: 'Webhook added', call: 'POST /v1/webhooks' },
-    { id: 'approve', label: 'One test application approved', call: 'POST /v1/applications/{id}/decision' },
-    { id: 'decline', label: 'One declined, with a reason', call: 'POST /v1/applications/{id}/decision' },
-    { id: 'disburse', label: 'Payout date sent with the approval', call: 'POST /v1/applications/{id}/decision' },
+    { id: 'approve', label: 'One test request approved', call: 'POST /v1/applications/{id}/decision' },
+    { id: 'decline', label: 'One test request rejected, with a reason', call: 'POST /v1/applications/{id}/decision' },
+    { id: 'disburse', label: 'Payment date sent', call: 'POST /v1/applications/{id}/decision' },
   ],
   oem: [
     { id: 'me', label: 'Key works', call: 'GET /v1/me' },
@@ -78,8 +78,8 @@ export const logTo = (p: Partner, by: string, text: string) => {
 export function apiAccess(p: Partner) {
   if (!isApiType(p.type)) return '–'
   const s = statusOf(p)
-  if (s === 'invited') return 'Has not signed in'
-  if (s === 'sandbox') return `Testing, ${passedCount(p)} of ${checksOf(p).length} checks`
-  if (s === 'golive_requested') return 'Waiting for your review'
-  return keyOf(p, 'production') || !p.status ? 'Production key' : '–'
+  if (s === 'invited') return 'Not signed in yet'
+  if (s === 'sandbox') return `Testing, ${passedCount(p)} of ${checksOf(p).length} tests`
+  if (s === 'golive_requested') return 'Waiting for you'
+  return 'Live'
 }

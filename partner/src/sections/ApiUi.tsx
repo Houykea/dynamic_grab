@@ -22,8 +22,8 @@ export function NeedsApi({ children, skeleton }: { children: ReactNode; skeleton
   if (ready) return <>{children}</>
   return (
     <Panel>
-      <Empty title={api.connected ? 'Setting up your account' : 'The partner API is not answering'}>
-        {api.connected ? 'This takes a few seconds.' : 'This page fills in by itself as soon as the API is back.'}
+      <Empty title={api.connected ? 'Setting up your account' : 'No connection right now'}>
+        {api.connected ? 'This takes a few seconds.' : 'This page will load by itself.'}
       </Empty>
     </Panel>
   )

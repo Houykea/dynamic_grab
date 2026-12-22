@@ -13,12 +13,13 @@ import type { ApiApplication, ApiStatus, IncomeReport, List, LoanProduct } from 
 import { useApi, useSend } from '../useApi'
 import { Drawer, Empty, PageHead, Panel, Stat, Timeline } from '../ui'
 import { ErrorLine, Facts, NeedsApi, Pill } from './ApiUi'
+import { Paying, Payments } from './Payments'
 import { GrabDocs } from './GrabDocs'
 import type { FactRow } from './ApiUi'
 import { ApplicationsSkeleton, BoardSkeleton, Bone, PortfolioSkeleton } from './Skeleton'
 
 type Row = { d: Driver; a: ApiApplication }
-const REJECT_NOTES = ['Repayment is too high for the driver’s earnings', 'Not enough months on Grab', 'Existing loan with another lender', 'Could not verify identity']
+const REJECT_NOTES = ['Too expensive for what the driver earns', 'Not enough months on Grab', 'Has another loan', 'Could not check the ID']
 /** After the bank's yes: the part of a loan an EV maker sees. */
 const APPROVED: ApiStatus[] = ['approved', 'ordered', 'preparing', 'ready', 'handed_over']
 const localDate = (plus = 0) => {
@@ -42,10 +43,10 @@ function useChanges() {
     toast(said)
   }
   return {
-    review: (d: Driver) => change(d, 'review', undefined, `Review of ${d.name} started`),
+    review: (d: Driver) => change(d, 'review', undefined, `Started checking ${d.name}`),
     decide: (d: Driver, body: Decision) => change(d, 'decision', body, `${d.name} ${body.decision}`),
     progress: (d: Driver, step: 'ordered' | 'preparing' | 'ready') => change(d, 'progress', { step }, `${d.name}: ${API_STATUS_LABEL[step].toLowerCase()}`),
-    handover: (d: Driver, body: { handover_date: string; plate_number?: string }) => change(d, 'handover', body, `Handed over to ${d.name}`),
+    handover: (d: Driver, body: { handover_date: string; plate_number?: string }) => change(d, 'handover', body, `EV given to ${d.name}`),
   }
 }
 
@@ -62,18 +63,19 @@ export function ApplicationFacts({ a, d }: Row) {
     ['Trips a month', r.trips_per_month],
     ['Rating', r.rating?.toFixed(1)],
   ]
-  if (mayRead) report.push(['Average monthly earnings', earn == null ? '–' : usd(earn)])
-  if (loading) report.push(['Period ends', <Bone key="p" w={64} />])
-  else if (full?.period_end) report.push(['Period ends', day(full.period_end)])
+  if (mayRead) report.push(['Earns a month', earn == null ? '–' : usd(earn)])
+  if (loading) report.push(['Up to', <Bone key="p" w={64} />])
+  else if (full?.period_end) report.push(['Up to', day(full.period_end)])
   const ev: FactRow[] = [
     ['Model', a.ev_model.model_name],
     ['Type', VEHICLE_LABEL[a.ev_model.vehicle_type]],
     ['Price', usd(a.ev_model.price_usd)],
     ['EV maker', a.ev_model.maker_name],
   ]
-  if (a.handover) ev.push(['Handover date', day(a.handover.handover_date)], ['Plate number', a.handover.plate_number])
+  if (a.handover) ev.push(['Given on', day(a.handover.handover_date)], ['Plate number', a.handover.plate_number])
   return (
     <div className="ax-stack">
+      {a.repayment && <Payments id={a.id} r={a.repayment} canEnter={me!.type === (a.plan === 'loan' ? 'bank' : 'oem')} />}
       <h3 className="gp-dh">Driver</h3>
       <Facts
         rows={[
@@ -82,13 +84,13 @@ export function ApplicationFacts({ a, d }: Row) {
           ['Province', a.driver.province],
         ]}
       />
-      <h3 className="gp-dh">Grab income report</h3>
+      <h3 className="gp-dh">Work with Grab</h3>
       <Facts rows={report} />
-      {!mayRead && <p className="gp-fine">For a loan, only the bank sees the driver's earnings.</p>}
+      {!mayRead && <p className="gp-fine">Only the bank sees what the driver earns.</p>}
       <ErrorLine>{error}</ErrorLine>
       {mayRead && (
         <>
-          <h3 className="gp-dh">Documents from Grab</h3>
+          <h3 className="gp-dh">Papers from Grab</h3>
           <GrabDocs a={a} report={full ?? null} showEarnings={mayRead} />
         </>
       )}
@@ -97,13 +99,13 @@ export function ApplicationFacts({ a, d }: Row) {
           <h3 className="gp-dh">Loan</h3>
           <Facts
             rows={[
-              ['Product', a.loan.product_name],
+              ['Loan', a.loan.product_name],
               ['Bank', a.loan.bank_name],
               ['Amount', usd(a.loan.amount_usd)],
-              ['Term', a.loan.term_months + ' months'],
+              ['Time to pay back', a.loan.term_months + ' months'],
               ['Daily payment', a.loan.daily_payment_usd == null ? '–' : usd2(a.loan.daily_payment_usd)],
-              ['Offered rate', a.loan.offered_rate_pct == null ? '–' : a.loan.offered_rate_pct + '% a year'],
-              ['Payout date', a.loan.payout_date ? day(a.loan.payout_date) : '–'],
+              ['Interest', a.loan.offered_rate_pct == null ? '–' : a.loan.offered_rate_pct + '% a year'],
+              ['Pays the seller on', a.loan.payout_date ? day(a.loan.payout_date) : '–'],
             ]}
           />
         </>
@@ -114,14 +116,14 @@ export function ApplicationFacts({ a, d }: Row) {
           <Facts
             rows={[
               ['Rent', a.rent.per_day_usd == null ? '–' : usd2(a.rent.per_day_usd) + ' a day'],
-              ['Length', a.rent.days == null ? '–' : a.rent.days + ' days'],
+              ['How long', a.rent.days == null ? '–' : a.rent.days + ' days'],
             ]}
           />
         </>
       )}
       <h3 className="gp-dh">EV</h3>
       <Facts rows={ev} />
-      {a.decision_note && <p className="gp-note">Decision note: {a.decision_note}</p>}
+      {a.decision_note && <p className="gp-note">Note: {a.decision_note}</p>}
       <h3 className="gp-dh">History</h3>
       <Timeline events={d.events} />
       <p className="gp-fine ax-id">
@@ -154,8 +156,8 @@ function DecideForm({ row: { d, a }, onDone }: { row: Row; onDone?: () => void }
     e.preventDefault()
     const n = Number(shownRate)
     const terms = loan && !rejecting
-    if (terms && !(shownRate.trim() && n >= min && n <= max)) return setError(`The offered rate must be within the product range, ${min} to ${max}%.`)
-    if (terms && !date) return setError('An approval needs a payout date.')
+    if (terms && !(shownRate.trim() && n >= min && n <= max)) return setError(`The interest must be from ${min} to ${max}%.`)
+    if (terms && !date) return setError('Choose the date you pay the seller.')
     const text = rejecting ? why : note.trim()
     const body: Decision = { decision: rejecting ? 'rejected' : 'approved', ...(terms && { offered_rate_pct: n, payout_date: date }), ...(text && { note: text }) }
     if (await send(() => decide(d, body))) onDone?.()
@@ -163,10 +165,10 @@ function DecideForm({ row: { d, a }, onDone }: { row: Row; onDone?: () => void }
 
   return (
     <form className="ax-act" onSubmit={submit} noValidate>
-      <h3>Your decision</h3>
+      <h3>Your answer</h3>
       {rejecting ? (
         <label className="gp-field">
-          <span>Decision note</span>
+          <span>Why?</span>
           <select value={why} onChange={(e) => setWhy(e.target.value)}>
             {REJECT_NOTES.map((r) => (
               <option key={r}>{r}</option>
@@ -178,20 +180,20 @@ function DecideForm({ row: { d, a }, onDone }: { row: Row; onDone?: () => void }
           {loan && (
             <div className="gp-two">
               <label className="gp-field">
-                <span>Offered rate, % a year</span>
+                <span>Interest, % a year</span>
                 <input type="number" min={min} max={max} step={0.1} value={shownRate} onChange={(e) => setRate(e.target.value)} />
                 <small>
-                  {min} to {max}% for this product
+                  {min} to {max}%
                 </small>
               </label>
               <label className="gp-field">
-                <span>Payout date</span>
+                <span>You pay the seller on</span>
                 <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
               </label>
             </div>
           )}
           <label className="gp-field">
-            <span>Decision note (optional)</span>
+            <span>Note (optional)</span>
             <input value={note} maxLength={1000} onChange={(e) => setNote(e.target.value)} />
           </label>
         </>
@@ -209,13 +211,13 @@ function DecideForm({ row: { d, a }, onDone }: { row: Row; onDone?: () => void }
             </button>
             {a.status === 'sent_to_bank' && (
               <button type="button" className="gp-btn outline" disabled={busy || api.busy} onClick={() => send(() => review(d))}>
-                Start review
+                Start checking
               </button>
             )}
           </>
         )}
         <button className="gp-btn" disabled={busy || api.busy}>
-          {rejecting ? 'Reject application' : 'Approve'}
+          {rejecting ? 'Reject' : 'Approve'}
         </button>
       </div>
     </form>
@@ -223,9 +225,9 @@ function DecideForm({ row: { d, a }, onDone }: { row: Row; onDone?: () => void }
 }
 
 const NEXT: Partial<Record<ApiStatus, { step: 'ordered' | 'preparing' | 'ready'; label: string }>> = {
-  approved: { step: 'ordered', label: 'Mark ordered' },
-  ordered: { step: 'preparing', label: 'Start preparing' },
-  preparing: { step: 'ready', label: 'Mark ready' },
+  approved: { step: 'ordered', label: 'EV ordered' },
+  ordered: { step: 'preparing', label: 'Getting it ready' },
+  preparing: { step: 'ready', label: 'EV is ready' },
 }
 
 function HandoverForm({ d, onDone }: { d: Driver; onDone: () => void }) {
@@ -235,15 +237,15 @@ function HandoverForm({ d, onDone }: { d: Driver; onDone: () => void }) {
   const [plate, setPlate] = useState('')
   const submit = async (e: FormEvent) => {
     e.preventDefault()
-    if (!date) return setError('Enter the handover date.')
+    if (!date) return setError('Choose the date.')
     if (await send(() => handover(d, { handover_date: date, ...(plate.trim() && { plate_number: plate.trim() }) }))) onDone()
   }
   return (
     <form className="ax-act" onSubmit={submit} noValidate>
-      <h3>Record the handover</h3>
+      <h3>Give the EV to the driver</h3>
       <div className="gp-two">
         <label className="gp-field">
-          <span>Handover date</span>
+          <span>Date</span>
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
         </label>
         <label className="gp-field">
@@ -254,7 +256,7 @@ function HandoverForm({ d, onDone }: { d: Driver; onDone: () => void }) {
       <ErrorLine>{error}</ErrorLine>
       <div className="px-actions">
         <button className="gp-btn" disabled={busy}>
-          Record handover
+          EV given to driver
         </button>
       </div>
     </form>
@@ -273,13 +275,13 @@ export function BankDashboard() {
   const sel = rows.find((r) => r.d.id === pick) ?? list[0]
   return (
     <>
-      <PageHead title="Applications" sub="Grab drivers who asked for your loan and agreed to share their income report." />
+      <PageHead title="Applications" sub="Drivers who asked you for a loan." />
       <NeedsApi skeleton={<ApplicationsSkeleton />}>
       <div className="gp-stats">
-        <Stat label="Sent to you" value={at('sent_to_bank').length} note="review not started" />
-        <Stat label="In review" value={at('bank_review').length} note="waiting for your decision" />
+        <Stat label="Sent to you" value={at('sent_to_bank').length} note="not checked yet" />
+        <Stat label="You are checking" value={at('bank_review').length} note="waiting for your answer" />
         <Stat label="Approved" value={approved.length} note={`${usd(sum(approved))} in loans`} />
-        <Stat label="EVs handed over" value={at('handed_over').length} note="driver has the EV" />
+        <Stat label="EVs given to drivers" value={at('handed_over').length} note="driver has the EV" />
       </div>
       <div className="gp-filterbar">
         <div className="gp-chips" role="group" aria-label="Filter by status">
@@ -327,7 +329,7 @@ export function BankDashboard() {
             </div>
           ) : (
             <Panel>
-              <Empty title={status ? 'No applications with this status' : 'No applications yet'}>They arrive when a Grab driver applies for your loan product.</Empty>
+              <Empty title={status ? 'No applications with this status' : 'No applications yet'}>They arrive when a Grab driver asks for your loan.</Empty>
             </Panel>
           )}
         </section>
@@ -370,13 +372,13 @@ export function MakerDashboard() {
   const close = () => setOpenId(null)
   return (
     <>
-      <PageHead title="Applications" sub="Rent and rent to buy requests for your EVs, and loans a bank has approved." />
+      <PageHead title="Applications" sub="Drivers who want your EVs." />
       <NeedsApi skeleton={<BoardSkeleton />}>
       <div className="gp-stats">
-        <Stat label="Requests to decide" value={at('sent_to_maker')} note="approve or reject" />
-        <Stat label="Approved" value={at('approved')} note="order the EV next" />
-        <Stat label="Getting ready" value={at('ordered', 'preparing', 'ready')} note="ordered, preparing or ready" />
-        <Stat label="EVs handed over" value={at('handed_over')} note="driver has the EV" />
+        <Stat label="To answer" value={at('sent_to_maker')} note="say yes or no" />
+        <Stat label="Approved" value={at('approved')} note="order the EV now" />
+        <Stat label="Getting ready" value={at('ordered', 'preparing', 'ready')} note="not picked up yet" />
+        <Stat label="EVs given to drivers" value={at('handed_over')} note="driver has the EV" />
       </div>
       <div className="gp-filterbar">
         <div className="gp-chips" role="group" aria-label="Filter by plan">
@@ -418,7 +420,7 @@ export function MakerDashboard() {
                   )}
                   {(s === 'sent_to_maker' || s === 'ready') && (
                     <button type="button" className="gp-btn small ob-card-btn" onClick={() => setOpenId(d.id)}>
-                      {s === 'ready' ? 'Record handover' : 'Decide'}
+                      {s === 'ready' ? 'EV given to driver' : 'Decide'}
                     </button>
                   )}
                 </div>
@@ -456,51 +458,56 @@ export function MakerDashboard() {
   )
 }
 
-/* ---------------- loan portfolio: the approved applications ---------------- */
+/* ---------------- loan portfolio: the approved loans and what drivers paid back ---------------- */
 export function BankPortfolio() {
   const rows = useApplications().filter((r) => APPROVED.includes(r.a.status))
-  const today = localDate()
-  const paid = rows.filter((r) => r.a.loan!.payout_date && r.a.loan!.payout_date <= today)
+  const [openId, setOpenId] = useState<string | null>(null)
+  const open = rows.find((r) => r.a.id === openId)
+  const running = rows.flatMap((r) => r.a.repayment ?? [])
+  const late = running.filter((r) => r.behind > 0)
+  const add = (ns: (number | null)[]) => ns.reduce<number>((s, n) => s + (n ?? 0), 0)
   return (
     <>
-      <PageHead title="Loan portfolio" sub="Every loan you approved, and where its EV is." />
+      <PageHead title="Active loans" sub="The loans you approved. Click one to add a payment." />
       <NeedsApi skeleton={<PortfolioSkeleton />}>
       <div className="gp-stats">
-        <Stat label="Approved loans" value={rows.length} />
-        <Stat label="Total amount" value={usd(sum(rows))} />
-        <Stat label="Payout date reached" value={paid.length} note={usd(sum(paid))} />
-        <Stat label="EVs handed over" value={rows.filter((r) => r.a.status === 'handed_over').length} />
+        <Stat label="Approved loans" value={rows.length} note={usd(sum(rows))} />
+        <Stat label="Paid back" value={usd2(add(running.map((r) => r.paid)))} note={`${running.length} ${running.length === 1 ? 'driver has' : 'drivers have'} the EV`} />
+        <Stat label="Still to pay" value={usd2(add(running.map((r) => r.left)))} note="interest included" />
+        <Stat label="Late" value={late.length} note={late.length ? usd2(add(late.map((r) => r.behind))) : 'nobody is late'} tone={late.length ? 'warn' : undefined} />
       </div>
       {rows.length ? (
         <div className="px-scroll">
-          <table className="px-table ax-static">
+          <table className="px-table">
             <thead>
               <tr>
                 <th scope="col">Driver</th>
-                <th scope="col">Product</th>
-                <th scope="col">Amount</th>
-                <th scope="col">Offered rate</th>
+                <th scope="col">Loan</th>
+                <th scope="col">You pay the seller</th>
                 <th scope="col">Daily payment</th>
-                <th scope="col">Payout date</th>
-                <th scope="col">EV</th>
+                <th scope="col">Paid back</th>
+                <th scope="col">Still to pay</th>
+                <th scope="col">Status</th>
               </tr>
             </thead>
             <tbody>
               {rows.map(({ a }) => (
-                <tr key={a.id}>
-                  <th scope="row">{a.driver.full_name}</th>
-                  <td>{a.loan!.product_name}</td>
+                <tr key={a.id} tabIndex={0} onClick={() => setOpenId(a.id)} onKeyDown={(e) => e.key === 'Enter' && setOpenId(a.id)}>
+                  <th scope="row">
+                    {a.driver.full_name}
+                    <small>{a.ev_model.model_name}</small>
+                  </th>
                   <td>
                     {usd(a.loan!.amount_usd)}
-                    <small>{a.loan!.term_months} months</small>
+                    <small>
+                      {a.loan!.term_months} months at {a.loan!.offered_rate_pct}%
+                    </small>
                   </td>
-                  <td>{a.loan!.offered_rate_pct == null ? '–' : a.loan!.offered_rate_pct + '%'}</td>
-                  <td>{a.loan!.daily_payment_usd == null ? '–' : usd2(a.loan!.daily_payment_usd)}</td>
                   <td>{a.loan!.payout_date ? day(a.loan!.payout_date) : '–'}</td>
-                  <td>
-                    <Pill s={a.status} />
-                    <small>{a.ev_model.model_name}</small>
-                  </td>
+                  <td>{a.loan!.daily_payment_usd == null ? '–' : usd2(a.loan!.daily_payment_usd)}</td>
+                  <td>{a.repayment ? usd2(a.repayment.paid) : '–'}</td>
+                  <td>{a.repayment?.left == null ? '–' : usd2(a.repayment.left)}</td>
+                  <td>{a.repayment ? <Paying r={a.repayment} /> : <Pill s={a.status} />}</td>
                 </tr>
               ))}
             </tbody>
@@ -508,11 +515,15 @@ export function BankPortfolio() {
         </div>
       ) : (
         <Panel>
-          <Empty title="No approved loans yet">Applications you approve appear here.</Empty>
+          <Empty title="No approved loans yet">Loans you approve show here.</Empty>
         </Panel>
       )}
-      <p className="gp-fine">Repayments are not recorded here yet.</p>
       </NeedsApi>
+      {open && (
+        <Drawer title={open.a.driver.full_name} sub={`${open.a.loan!.product_name}, ${open.a.driver.phone}`} onClose={() => setOpenId(null)}>
+          <ApplicationFacts {...open} />
+        </Drawer>
+      )}
     </>
   )
 }
