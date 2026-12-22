@@ -55,6 +55,28 @@ When you host this on a server, remove the 5435 line so the database stays priva
 Grab staff open accounts for a bank or EV maker under **Portal accounts**, or invite a new one with **Register partner**.
 At the first start the database has ABA Bank, BYD and Oinion with starting prices and loan terms. Each partner changes its own in the portal.
 
+## Put it on Render
+
+One image runs everything. Render adds the HTTPS address, and the database is a Render Postgres.
+
+1. Build the image and push it to a **private** Docker Hub repository:
+
+       docker build --platform linux/amd64 -t YOUR_DOCKER_NAME/grabev:1 .
+       docker push YOUR_DOCKER_NAME/grabev:1
+
+2. On Render, create a **Postgres** database: version 16, region Singapore. Copy its internal URL.
+3. Create a **Web Service** from **Existing Image**, same region, with a Docker Hub access token as the credential.
+4. Set the health check path to `/healthz` and add these variables:
+
+| Variable | Value |
+| --- | --- |
+| `DATABASE_URL` | The database's internal URL |
+| `GRAB_ADMIN_EMAIL`, `GRAB_ADMIN_PASSWORD` | The first Grab staff account, with a new strong password |
+| `SECRET` | A long random text. Keep a copy and never change it |
+
+On the free plan the site sleeps after 15 minutes without visitors, and the database expires after 30 days.
+To update, push a new tag and choose it in the service's settings.
+
 ## Not connected yet
 
 - Grab's own systems: staff type in the driver's record.

@@ -30,8 +30,9 @@ Passwords are stored as scrypt hashes. Eight wrong passwords block a login for 1
 | `GRAB_ADMIN_EMAIL`, `GRAB_ADMIN_PASSWORD` | required at the first start | The first Grab staff account |
 | `PORT` | 8080 | Port of the site |
 | `API_PORT` | 3000 | Port of the partner API inside the machine |
-| `PUBLIC_URL` | `http://localhost:PORT` | The address people open. With `https://`, sign-in cookies need HTTPS |
+| `PUBLIC_URL` | on Render its own address, else `http://localhost:PORT` | The address people open. With `https://`, sign-in cookies need HTTPS |
 | `SECRET_FILE` | `backend/.data/secret` | Key that unlocks the partners' API keys. Keep it with your backups |
+| `SECRET` | none | The same key as text, for a host without a disk. Used instead of `SECRET_FILE`. Never change it |
 
 ## Run without Docker
 

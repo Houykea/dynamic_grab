@@ -35,8 +35,9 @@ export async function createKeyTable() {
     primary key (partner_id, mode)
   )`)
 }
-/** Made once and kept outside the database, so a copy of the database alone opens no key. */
+/** Kept outside the database, so a copy of the database alone opens no key. SECRET is for hosts that lose files on a restart. */
 function secret() {
+  if (process.env.SECRET) return createHash('sha256').update(process.env.SECRET).digest()
   if (!existsSync(SECRET_FILE)) {
     mkdirSync(dirname(SECRET_FILE), { recursive: true })
     writeFileSync(SECRET_FILE, randomBytes(32).toString('hex'), { mode: 0o600 })

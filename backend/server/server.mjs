@@ -18,7 +18,7 @@ if (!process.env.DATABASE_URL) {
   console.error('Set DATABASE_URL to a Postgres database.')
   process.exit(1)
 }
-process.env.PUBLIC_URL ??= `http://localhost:${PORT}`
+process.env.PUBLIC_URL ??= process.env.RENDER_EXTERNAL_URL ?? `http://localhost:${PORT}`
 
 const { prepareDatabase } = await import('../database/prepare.mjs')
 await prepareDatabase(process.env.DATABASE_URL)
