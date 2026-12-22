@@ -104,7 +104,7 @@ function useAccount() {
   const checkedAt = view?.profile.record?.checkedAt
   const news = [...(checkedAt ? [checkedAt] : []), ...(view?.requests ?? []).flatMap((r) => r.events.filter((e) => !OWN.includes(e.status)).map((e) => e.at))]
   const latest = news.reduce((a, b) => (Date.parse(b) > Date.parse(a) ? b : a), news[0] ?? '')
-  const seenKey = view ? `inbox-seen-${view.profile.grabDriverId}` : null
+  const seenKey = view?.profile.grabDriverId ? `inbox-seen-${view.profile.grabDriverId}` : null
   const [seen, setSeen] = useState<{ key: string; at: string } | null>(null)
   useEffect(() => {
     if (seenKey) AsyncStorage.getItem(seenKey).then((at) => setSeen({ key: seenKey, at: at ?? '' }))

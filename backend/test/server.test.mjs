@@ -34,7 +34,9 @@ const ok = (r) => {
   assert.equal(r.status, 200, JSON.stringify(r.json).slice(0, 300))
   return r.json
 }
-const signUp = (n) => ({ name: 'Test Driver ' + n, phone: `0${n}${run}`, password: 'driver-pass-1', area: 'Toul Kork', vehicle: 'tuktuk', grabDriverId: `KH-${n}-${run}` })
+const signUp = (n) => ({ name: 'Test Driver ' + n, phone: `0${n}${run}`, password: 'driver-pass-1', area: 'Toul Kork', vehicle: 'tuktuk' })
+const driverId = (n) => `KH-${n}-${run}`
+const idOf = async (n) => ok(await grab('GET', '/people')).drivers.find((d) => d.phone === `+855${n}${run}`).id
 const months = ['2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11'].map((month) => ({ month, earnings_usd: 720 }))
 
 test('nothing is open without a sign-in', async () => {
@@ -81,10 +83,10 @@ test('a bank and an EV maker add their offers, and rivals do not see them', asyn
 
 test('a new driver waits for Grab, then can apply', async () => {
   ok(await driver('POST', '/driver/signup', signUp(1)))
-  assert.equal((await nobody('POST', '/driver/signup', { ...signUp(1), grabDriverId: 'KH-X' + run })).status, 422, 'same phone')
-  assert.equal((await nobody('POST', '/driver/signup', { ...signUp(9), grabDriverId: signUp(1).grabDriverId })).status, 422, 'same driver ID')
+  assert.equal((await nobody('POST', '/driver/signup', signUp(1))).status, 422, 'same phone')
   let v = ok(await driver('GET', '/driver'))
   assert.equal(v.profile.status, 'pending')
+  assert.equal(v.profile.grabDriverId, null, 'Grab staff fill it in')
   const ask = { plan: 'loan', productId: v.products.find((p) => p.name === 'Test loan').id, modelId: v.models.find((m) => m.kind === 'tuk-tuk').id, term: 36, consent: true }
   for (const x of [ask, { ...ask, plan: 'rent' }, { ...ask, plan: 'rtb' }]) {
     const no = await driver('POST', '/driver/apply', x)
@@ -92,13 +94,20 @@ test('a new driver waits for Grab, then can apply', async () => {
     assert.equal(no.json.error, 'Grab is still checking your account.')
   }
   assert.equal(ok(await driver('GET', '/driver')).requests.length, 0)
-  const id = ok(await grab('GET', '/people')).drivers.find((d) => d.grab_driver_id === signUp(1).grabDriverId).id
+  const id = await idOf(1)
   ok(await grab('POST', '/people/sendback', { id, note: 'Check your area' }))
   v = ok(await driver('GET', '/driver'))
   assert.equal(v.profile.note, 'Check your area')
   ok(await driver('POST', '/driver/profile', { ...signUp(1), area: 'Sen Sok' }))
   assert.equal((await driver('POST', '/people/verify', { id })).status, 401)
-  ok(await grab('POST', '/people/verify', { id, months: 45, trips: 210, rating: 4.9, monthly: months }))
+  const record = { id, months: 45, trips: 210, rating: 4.9, monthly: months }
+  for (const grabDriverId of [undefined, '', '  ', 'no spaces', 'SANDBOX-1']) assert.equal((await grab('POST', '/people/verify', { ...record, grabDriverId })).status, 422, `driver ID: ${grabDriverId}`)
+  assert.equal(ok(await driver('GET', '/driver')).profile.status, 'pending')
+  ok(await grab('POST', '/people/verify', { ...record, grabDriverId: driverId(1).toLowerCase() }))
+  // Later changes to the record keep the ID, because the requests are saved under it
+  ok(await grab('POST', '/people/verify', { ...record, grabDriverId: 'KH-OTHER-' + run }))
+  ok(await grab('POST', '/people/verify', record))
+  assert.equal(ok(await driver('GET', '/driver')).profile.grabDriverId, driverId(1))
   v = ok(await driver('GET', '/driver'))
   assert.equal(v.profile.record.avgDaily, 24)
   assert.equal((await driver('POST', '/driver/apply', { ...ask, consent: false })).status, 422)
@@ -111,7 +120,7 @@ test('a new driver waits for Grab, then can apply', async () => {
 
 test('each side sees only its own', async () => {
   const seen = ok(await bank('GET', '/partner'))
-  const mine = seen.applications.find((a) => a.portal.driverId === signUp(1).grabDriverId)
+  const mine = seen.applications.find((a) => a.portal.driverId === driverId(1))
   assert.equal(mine.is_test, false)
   assert.equal(mine.income_report.avg_monthly_earnings_usd, 720)
   assert.deepEqual(Object.keys(seen.partners), ['p-aba'])
@@ -119,6 +128,9 @@ test('each side sees only its own', async () => {
   const { db } = ok(await bank('GET', '/portal'))
   assert.equal(db.partners.find((p) => p.id === 'p-byd').email, '')
   ok(await driver2('POST', '/driver/signup', signUp(8)))
+  const same = await grab('POST', '/people/verify', { id: await idOf(8), grabDriverId: driverId(1), months: 45, trips: 210, rating: 4.9, monthly: months })
+  assert.equal(same.status, 422)
+  assert.equal(same.json.error, 'Another driver already has this Grab driver ID.')
   const other = ok(await driver2('GET', '/driver'))
   assert.equal(other.requests.length, 0)
   assert.equal((await driver2('POST', '/driver/cancel', { id: mine.id })).status, 422)
@@ -132,7 +144,7 @@ test('each side sees only its own', async () => {
 })
 
 test('approval to handover, and the driver sees every step', async () => {
-  const { id, loan } = ok(await bank('GET', '/partner')).applications.find((a) => a.portal.driverId === signUp(1).grabDriverId)
+  const { id, loan } = ok(await bank('GET', '/partner')).applications.find((a) => a.portal.driverId === driverId(1))
   assert.equal(loan.amount_usd, 4320)
   ok(await call(bank, 'POST', `/v1/applications/${id}/review`))
   assert.equal(ok(await driver('GET', '/driver')).requests[0].stage, 'bank_review')
@@ -158,7 +170,7 @@ test('approval to handover, and the driver sees every step', async () => {
 })
 
 test('payments: only the bank enters them, and both sides see the same', async () => {
-  const view = async (who) => ok(await who('GET', '/partner')).applications.find((a) => a.portal.driverId === signUp(1).grabDriverId && a.plan === 'loan')
+  const view = async (who) => ok(await who('GET', '/partner')).applications.find((a) => a.portal.driverId === driverId(1) && a.plan === 'loan')
   const { id, repayment } = await view(bank)
   assert.equal(repayment.total, 4870.8) // 4.51 a day, 36 months of 30 days
   assert.equal(repayment.paid, 0)
@@ -283,7 +295,7 @@ test('passwords: change, reset, switch off, and too many tries', async () => {
   ok(await driver('POST', '/driver/password', { current: 'driver-pass-1', password: 'driver-pass-2' }))
   ok(await driver('GET', '/driver'))
   const login = { login: signUp(8).phone, password: 'driver-pass-1' }
-  const id = ok(await grab('GET', '/people')).drivers.find((d) => d.grab_driver_id === signUp(8).grabDriverId).id
+  const id = await idOf(8)
   const { made } = ok(await grab('POST', '/people/reset', { id }))
   assert.equal((await driver2('GET', '/driver')).status, 401, 'signed out by the reset')
   assert.equal((await driver2('POST', '/driver/login', login)).status, 401)

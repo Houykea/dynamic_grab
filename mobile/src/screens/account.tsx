@@ -57,7 +57,7 @@ export function Account() {
 
       <Card className="gap-2 bg-surface">
         <Text weight="semibold" className="text-center text-muted">
-          {`${t(vehicle)} · ${profile.grabDriverId}`}
+          {[t(vehicle), profile.grabDriverId].filter(Boolean).join(' · ')}
         </Text>
         {record && (
           <View className="flex-row">

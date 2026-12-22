@@ -85,8 +85,7 @@ function SignInForm({ onNew }: { onNew: () => void }) {
   const ready = !!phone.trim() && !!password
   const go = () => ready && send(() => signIn(phone, password))
   return (
-    <Screen title="EV Smart Loan" right={<LangToggle />}>
-      <Hero title="Own your EV, pay daily" text="Loans and rentals for Grab drivers." />
+    <Screen title="GrabEV Driver" right={<LangToggle />}>
       <Section title="Sign in">
         <Field label="Phone number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" placeholder="012 345 678" onSubmitEditing={go} />
         <Field label="Password" value={password} onChangeText={setPassword} secret autoComplete="current-password" onSubmitEditing={go} />
@@ -109,7 +108,7 @@ function SignInForm({ onNew }: { onNew: () => void }) {
   )
 }
 
-type Details = { name: string; grabDriverId: string; area: string; vehicle: Vehicle }
+type Details = { name: string; area: string; vehicle: Vehicle }
 
 /** The part of the form Grab checks: the same for a new sign-up and a corrected one. */
 function DetailFields({ value, onChange }: { value: Details; onChange: (d: Details) => void }) {
@@ -118,7 +117,6 @@ function DetailFields({ value, onChange }: { value: Details; onChange: (d: Detai
   return (
     <>
       <Field label="Full name" hint="As on your ID card" value={value.name} onChangeText={(name) => set({ name })} autoCapitalize="words" autoComplete="name" maxLength={120} />
-      <Field label="Grab driver ID" hint="In your Grab Driver app, under your profile" value={value.grabDriverId} onChangeText={(grabDriverId) => set({ grabDriverId })} autoCapitalize="characters" maxLength={40} />
       <Field label="Where you drive" value={value.area} onChangeText={(area) => set({ area })} autoCapitalize="words" placeholder={t('For example Toul Kork')} maxLength={120} />
       <View className="gap-1.5">
         <Text weight="semibold">What you drive today</Text>
@@ -127,12 +125,12 @@ function DetailFields({ value, onChange }: { value: Details; onChange: (d: Detai
     </>
   )
 }
-const complete = (d: Details) => !!(d.name.trim() && d.grabDriverId.trim() && d.area.trim())
+const complete = (d: Details) => !!(d.name.trim() && d.area.trim())
 
 function SignUpForm({ onBack }: { onBack: () => void }) {
   const { signUp } = useDriver()
   const { busy, problem, send } = useSend()
-  const [d, setD] = useState<Details>({ name: '', grabDriverId: '', area: '', vehicle: 'tuktuk' })
+  const [d, setD] = useState<Details>({ name: '', area: '', vehicle: 'tuktuk' })
   const [phone, setPhone] = useState('')
   const [password, setPassword] = useState('')
   const ready = complete(d) && !!phone.trim() && password.length >= 8
@@ -142,10 +140,10 @@ function SignUpForm({ onBack }: { onBack: () => void }) {
         <DetailFields value={d} onChange={setD} />
       </Section>
       <Section title="Your sign-in">
-        <Field label="Phone number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" placeholder="012 345 678" />
+        <Field label="Phone number" hint="Use the same phone number you use for Grab." value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" placeholder="012 345 678" />
         <Field label="Password" hint="8 characters or more" value={password} onChangeText={setPassword} secret autoComplete="new-password" />
       </Section>
-      <Text className="px-1 text-sm text-muted">Grab uses your ID to find your trips and earnings. Others see them only if you say yes.</Text>
+      <Text className="px-1 text-sm text-muted">Grab uses your phone number to find your trips and earnings. Others see them only if you say yes.</Text>
       {!!problem && <Problem text={problem} />}
       <BigButton label={busy ? 'Sending…' : 'Create account'} disabled={!ready || busy} onPress={() => send(() => signUp({ ...d, phone, password }))} />
     </Screen>
@@ -161,7 +159,7 @@ function Waiting() {
   const { view, resend } = useDriver()
   const p = view!.profile
   const { busy, problem, send } = useSend()
-  const [d, setD] = useState<Details>({ name: p.name, grabDriverId: p.grabDriverId, area: p.area, vehicle: p.vehicle })
+  const [d, setD] = useState<Details>({ name: p.name, area: p.area, vehicle: p.vehicle })
   if (p.status === 'sent_back')
     return (
       <Screen title="Check your details" right={<LangToggle />} tabs={<BottomNav active="smartloan" />}>
@@ -215,7 +213,7 @@ export function ProfileFacts() {
     <>
       <Fact name="Name" value={p.name} />
       <Fact name="Phone number" value={phoneText(p.phone)} />
-      <Fact name="Grab driver ID" value={p.grabDriverId} />
+      {p.grabDriverId && <Fact name="Grab driver ID" value={p.grabDriverId} />}
       <Fact name="Where you drive" value={p.area} />
       <Fact name="What you drive today" value={VEHICLES.find(([v]) => v === p.vehicle)![1]} />
     </>

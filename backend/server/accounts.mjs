@@ -40,7 +40,7 @@ export async function createAccountTables() {
     -- What the driver typed at sign-up, and the Grab record that Grab staff add when they check it
     create table if not exists hosting.driver_profiles (
       account_id       uuid primary key references hosting.accounts (id) on delete cascade,
-      grab_driver_id   text not null unique,
+      grab_driver_id   text unique,             -- Grab staff fill it in when they approve the driver
       area             text not null,
       vehicle          text not null check (vehicle in ('tuktuk', 'moto', 'car')),
       status           text not null default 'pending' check (status in ('pending', 'verified', 'sent_back')),
@@ -52,7 +52,9 @@ export async function createAccountTables() {
       checked_by       text,
       checked_at       timestamptz,
       created_at       timestamptz not null default now()
-    );`)
+    );
+    -- Databases from before staff filled it in: drivers used to type it at sign-up. Safe to repeat, and saved IDs stay
+    alter table hosting.driver_profiles alter column grab_driver_id drop not null;`)
   await q(`delete from hosting.sessions where expires_at < now()`)
 }
 
@@ -123,19 +125,16 @@ export async function signUpDriver(m) {
   const login = phoneOf(m.phone)
   const name = text(m.name, 'your name')
   const area = text(m.area, 'where you drive')
-  const grabId = grabIdOf(m.grabDriverId)
   const vehicle = vehicleOf(m.vehicle)
   return transaction(async (sql) => {
     const a = await createAccount({ role: 'driver', login, name, password: m.password }, sql)
-    await sql(`insert into hosting.driver_profiles (account_id, grab_driver_id, area, vehicle) values ($1, $2, $3, $4)`, [a.id, grabId, area, vehicle]).catch((e) =>
-      taken(e, 'This Grab driver ID already has an account.'),
-    )
+    await sql(`insert into hosting.driver_profiles (account_id, area, vehicle) values ($1, $2, $3)`, [a.id, area, vehicle])
     return a
   })
 }
 function grabIdOf(value) {
-  const id = text(value, 'your Grab driver ID', 40).toUpperCase()
-  if (!/^[A-Z0-9][A-Z0-9-]*$/.test(id) || id.startsWith('SANDBOX')) throw new Problem('Check your Grab driver ID: letters, numbers and dashes only.')
+  const id = text(value, 'the Grab driver ID', 40).toUpperCase()
+  if (!/^[A-Z0-9][A-Z0-9-]*$/.test(id) || id.startsWith('SANDBOX')) throw new Problem('Check the Grab driver ID: letters, numbers and dashes only.')
   return id
 }
 const vehicleOf = (v) => {
@@ -147,10 +146,10 @@ export async function resendProfile(accountId, m) {
   const name = text(m.name, 'your name')
   await transaction(async (sql) => {
     const [row] = await sql(
-      `update hosting.driver_profiles set grab_driver_id = $2, area = $3, vehicle = $4, status = 'pending', note = null
+      `update hosting.driver_profiles set area = $2, vehicle = $3, status = 'pending', note = null
         where account_id = $1 and status <> 'verified' returning account_id`,
-      [accountId, grabIdOf(m.grabDriverId), text(m.area, 'where you drive'), vehicleOf(m.vehicle)],
-    ).catch((e) => taken(e, 'This Grab driver ID already has an account.'))
+      [accountId, text(m.area, 'where you drive'), vehicleOf(m.vehicle)],
+    )
     if (!row) throw new Problem('Grab has already checked your account.')
     await sql(`update hosting.accounts set name = $2 where id = $1`, [accountId, name])
   })
@@ -288,13 +287,19 @@ export async function switchAccount({ id, off }, me) {
   endJwts(id)
 }
 
-/** Grab found the driver in its records: from now on they can apply. Safe to repeat, to update the record. */
+/**
+ * Grab found the driver in its records, by phone number: from now on they can apply. Safe to repeat, to update the record.
+ * The driver ID is set with the first approval and then stays, because the driver's requests are saved under it.
+ */
 export async function verifyDriver(m, me) {
   const whole = (v, what, max) => {
     const n = v === '' || v === null ? NaN : Number(v)
     if (!Number.isInteger(n) || n < 0 || n > max) throw new Problem(`Enter ${what} as a whole number.`)
     return n
   }
+  const [driver] = await q(`select status, grab_driver_id from hosting.driver_profiles where account_id = $1`, [m.id])
+  if (!driver) throw new Problem('This driver does not exist.')
+  const grabId = driver.status === 'verified' ? driver.grab_driver_id : grabIdOf(m.grabDriverId ?? driver.grab_driver_id)
   const months = whole(m.months, 'the months on Grab', 600)
   const trips = whole(m.trips, 'the trips a month', 5000)
   const rating = m.rating === '' || m.rating === null ? NaN : Number(m.rating)
@@ -303,10 +308,11 @@ export async function verifyDriver(m, me) {
   if (!earnings.length || earnings.length > 6) throw new Problem('Enter the earnings of at least one month.')
   for (const x of earnings) if (!/^\d{4}-\d{2}$/.test(x?.month) || !(Number(x.earnings_usd) > 0 && Number(x.earnings_usd) < 100_000)) throw new Problem('Enter the earnings of each month in USD.')
   const [row] = await q(
-    `update hosting.driver_profiles set status = 'verified', note = null, months_on_grab = $2, trips_per_month = $3, rating = $4, monthly_earnings = $5, checked_by = $6, checked_at = now()
+    `update hosting.driver_profiles set status = 'verified', note = null, months_on_grab = $2, trips_per_month = $3, rating = $4, monthly_earnings = $5, checked_by = $6, checked_at = now(),
+       grab_driver_id = case when status = 'verified' then grab_driver_id else $7 end
       where account_id = $1 returning account_id`,
-    [m.id, months, trips, Math.floor(rating * 10) / 10, JSON.stringify(earnings.map((x) => ({ month: x.month, earnings_usd: Number(x.earnings_usd) }))), me.name],
-  )
+    [m.id, months, trips, Math.floor(rating * 10) / 10, JSON.stringify(earnings.map((x) => ({ month: x.month, earnings_usd: Number(x.earnings_usd) }))), me.name, grabId],
+  ).catch((e) => taken(e, 'Another driver already has this Grab driver ID.'))
   if (!row) throw new Problem('This driver does not exist.')
 }
 export async function sendBackDriver({ id, note }, me) {

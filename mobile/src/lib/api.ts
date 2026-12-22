@@ -18,7 +18,7 @@ export type GrabRecord = {
 export type Profile = {
   name: string
   phone: string
-  grabDriverId: string
+  grabDriverId: string | null // Grab staff fill it in when they approve the driver
   area: string
   vehicle: Vehicle
   status: 'pending' | 'verified' | 'sent_back'
@@ -65,7 +65,7 @@ export type Request = {
 
 export type DriverView = { profile: Profile; requests: Request[]; products: Product[]; models: Model[]; offers: Offer[] }
 
-export type SignUp = { name: string; phone: string; grabDriverId: string; area: string; vehicle: Vehicle; password: string }
+export type SignUp = { name: string; phone: string; area: string; vehicle: Vehicle; password: string }
 
 /** `status` 0 means the server could not be reached. */
 export class ApiError extends Error {

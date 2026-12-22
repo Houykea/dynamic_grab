@@ -17,7 +17,7 @@ type DriverAccount = {
   phone: string
   disabled_at: string | null
   created_at: string
-  grab_driver_id: string
+  grab_driver_id: string | null // filled in with the approval
   area: string
   vehicle: VehicleType
   status: 'pending' | 'verified' | 'sent_back'
@@ -98,7 +98,7 @@ export function SignUps() {
   const [made, setMade] = useState<Made>()
   const [q, setQ] = useState('')
   const all = people?.drivers ?? []
-  const rows = all.filter((d) => (d.name + ' ' + d.grab_driver_id + ' ' + d.phone).toLowerCase().includes(q.toLowerCase()))
+  const rows = all.filter((d) => (d.name + ' ' + (d.grab_driver_id ?? '') + ' ' + d.phone).toLowerCase().includes(q.toLowerCase()))
   const open = all.find((d) => d.id === openId)
   const show = (id: string | null) => {
     setError('')
@@ -161,7 +161,7 @@ export function SignUps() {
         </>
       )}
       {open && (
-        <Drawer title={open.name} sub={`${open.grab_driver_id}, ${open.phone}`} onClose={() => show(null)}>
+        <Drawer title={open.name} sub={[open.grab_driver_id, open.phone].filter(Boolean).join(', ')} onClose={() => show(null)}>
           <div className="ax-stack">
             <div>
               <DriverStatus d={open} />
@@ -226,7 +226,7 @@ type FormProps = {
 function RecordForm({ d, busy, error, setError, change, onDone }: FormProps) {
   const { toast } = usePortal()
   const [months] = useState(lastMonths)
-  const [f, setF] = useState({ months: String(d.months_on_grab ?? ''), trips: String(d.trips_per_month ?? ''), rating: String(d.rating ?? '') })
+  const [f, setF] = useState({ grabDriverId: d.grab_driver_id ?? '', months: String(d.months_on_grab ?? ''), trips: String(d.trips_per_month ?? ''), rating: String(d.rating ?? '') })
   const [earned, setEarned] = useState<Record<string, string>>(() => Object.fromEntries((d.monthly_earnings ?? []).map((x) => [x.month, String(x.earnings_usd)])))
   const [note, setNote] = useState('')
   const [back, setBack] = useState(false)
@@ -241,6 +241,7 @@ function RecordForm({ d, busy, error, setError, change, onDone }: FormProps) {
       }
       return
     }
+    if (!f.grabDriverId.trim()) return setError('Fill in the Grab driver ID.')
     if (!f.months || !f.trips || !f.rating) return setError('Fill in the months, trips and rating.')
     const monthly = months.filter((m) => earned[m]?.trim()).map((m) => ({ month: m, earnings_usd: Number(earned[m]) }))
     if (await change('verify', { id: d.id, ...f, monthly })) {
@@ -258,7 +259,12 @@ function RecordForm({ d, busy, error, setError, change, onDone }: FormProps) {
         </label>
       ) : (
         <>
-          <p className="gp-fine">Copy these from Grab’s system. The bank will see them.</p>
+          <p className="gp-fine">Find the driver in Grab’s system by phone number, then copy these. The bank will see them.</p>
+          <label className="gp-field">
+            <span>Grab driver ID</span>
+            <input value={f.grabDriverId} onChange={set('grabDriverId')} readOnly={d.status === 'verified'} maxLength={40} autoComplete="off" />
+            {d.status === 'verified' && <small>This cannot change after approval.</small>}
+          </label>
           <div className="gp-two">
             <label className="gp-field">
               <span>Months with Grab</span>

@@ -32,7 +32,7 @@ You need Node 22, and the site running on your PC (see the main README). Then us
 | Path | What is in it |
 | --- | --- |
 | `src/screens/loans.tsx` | Loans, rentals and the driver's request |
-| `src/screens/auth.tsx` | Sign in, sign up, waiting for Grab |
+| `src/screens/auth.tsx` | Sign in, sign up, waiting for Grab (staff find the driver by phone number) |
 | `src/screens/home.tsx` | Home: the map and the sheet over it |
 | `src/screens/earnings.tsx` | What the driver earned, month by month |
 | `src/screens/inbox.tsx` | The Inbox: news about the request |
