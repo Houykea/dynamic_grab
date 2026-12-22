@@ -49,11 +49,11 @@ export function SiteLogin() {
   )
 }
 
-type Invite = { state: 'unknown' | 'expired' | 'accepted' } | { state: 'open'; name: string; contact: string; email: string; expires: string }
+type Invite = { state: 'unknown' | 'expired' | 'accepted' } | { state: 'open'; name: string; type: string; contact: string; email: string; expires: string }
 
 /** The partner accepts the invite with a password, then lands on the API connection page. */
 export function SiteInvite({ token = '' }: { token?: string }) {
-  const { signIn } = usePortal()
+  const { session, me, signIn, signOut } = usePortal()
   const { busy, error, setError, send } = useSend()
   const [invite, setInvite] = useState<Invite | null>(null)
   const [failed, setFailed] = useState(false)
@@ -77,7 +77,9 @@ export function SiteInvite({ token = '' }: { token?: string }) {
       navigate('/partner/app/developers')
     })
   }
-  if (!invite && !failed) return null
+  if ((!invite && !failed) || session === undefined) return null
+  // All tabs share one sign-in, so this link never uses the account that is signed in now
+  const now = session && (session.role === 'grab' ? 'Grab staff' : (me?.name ?? session.name))
   return (
     <div className="gp-site gp-ob-invite">
       <main className="gp-form">
@@ -90,15 +92,31 @@ export function SiteInvite({ token = '' }: { token?: string }) {
         ) : invite.state === 'accepted' ? (
           <>
             <h1>You already used this link</h1>
-            <p className="gp-fine">Sign in to continue.</p>
-            <a className="gp-btn" {...linkTo('/partner/login')}>
-              Go to sign in
-            </a>
+            <p className="gp-fine">{now ? `You're signed in as ${now}.` : 'Sign in to continue.'}</p>
+            {now && (
+              <a className="gp-btn" {...linkTo('/partner/app')}>
+                Open the portal as {now}
+              </a>
+            )}
+            <button className={now ? 'gp-btn outline' : 'gp-btn'} onClick={() => signOut().then(() => navigate('/partner/login'))}>
+              {now ? 'Sign out and use another account' : 'Go to sign in'}
+            </button>
           </>
         ) : invite.state !== 'open' ? (
           <>
             <h1>{invite.state === 'expired' ? 'This link is too old' : 'Invite not found'}</h1>
             <p className="gp-fine">Ask Grab for a new link.</p>
+          </>
+        ) : now ? (
+          <>
+            <h1>Set up {invite.name}</h1>
+            <p className="gp-fine">
+              You're signed in as {now}. Sign out to set up this {invite.type === 'bank' ? 'bank' : 'EV maker'} account.
+            </p>
+            <button className="gp-btn" onClick={() => signOut()}>
+              Sign out and continue
+            </button>
+            <p className="gp-fine">To stay signed in as {now}, open this link in a private window instead.</p>
           </>
         ) : (
           <>

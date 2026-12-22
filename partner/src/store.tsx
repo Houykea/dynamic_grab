@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { ReactNode } from 'react'
 import { EMPTY } from './data'
 import type { DB, Partner } from './data'
-import { ApiCallError, callApi, server, withLink } from './api'
+import { ApiCallError, OTHER_ACCOUNT, callApi, headers, server, setAccount, withLink } from './api'
 import type { Link, Method, Session } from './api'
 
 type Ctx = {
@@ -15,6 +15,8 @@ type Ctx = {
   me: Partner | null
   signIn: (s: Session) => void
   signOut: () => Promise<void>
+  /** Another tab signed in as someone else: the sentence that says so. This page is on hold until that is solved. */
+  other: string | null
   toast: (msg: string) => void
   /** Grab only: new drivers to check. */
   signups: number
@@ -68,18 +70,46 @@ export function PortalProvider({ children }: { children: ReactNode }) {
     setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 3200)
   }, [])
 
+  const [other, setOther] = useState<string | null>(null)
+  const start = useCallback((s: Session | null) => {
+    setAccount(s?.login)
+    setOther(null)
+    setSession(s)
+  }, [])
   const forget = useCallback(() => {
     setDb(EMPTY)
     setLink(null)
-    setSession(null)
-  }, [])
+    start(null)
+  }, [start])
+  const signIn = useCallback(
+    (s: Session) => {
+      if (s.login !== who) {
+        // Nothing of the account before stays on the page
+        setDb(EMPTY)
+        setLink(null)
+      }
+      start(s)
+    },
+    [who, start],
+  )
+  /** The sign-in ended or changed in another tab. */
+  const lost = useCallback(
+    (e: unknown) => {
+      if (!(e instanceof ApiCallError)) return false
+      if (e.status === 401) forget()
+      else if (e.code === OTHER_ACCOUNT) setOther(e.message)
+      else return false
+      return true
+    },
+    [forget],
+  )
   useEffect(() => {
     server<{ me: Session | null }>('/me').then(
       // A driver's sign-in on this browser is for the driver app only
-      ({ me }) => setSession(me && me.role !== 'driver' ? me : null),
-      () => setSession(null),
+      ({ me }) => start(me && me.role !== 'driver' ? me : null),
+      () => start(null),
     )
-  }, [])
+  }, [start])
 
   const rev = useRef(0)
   const synced = useRef<DB>(EMPTY) // the copy the server has
@@ -94,6 +124,7 @@ export function PortalProvider({ children }: { children: ReactNode }) {
       try {
         const now = await server<{ rev: number; db: DB }>('/portal')
         if (stop || busy.current) return
+        setOther(null)
         if (now.rev !== rev.current) {
           rev.current = now.rev
           const base = synced.current
@@ -103,29 +134,32 @@ export function PortalProvider({ children }: { children: ReactNode }) {
         }
         setStarted(true)
       } catch (e) {
-        if (!stop && e instanceof ApiCallError && e.status === 401) forget()
+        if (!stop) lost(e)
       }
     }
     pull()
     const timer = setInterval(pull, 2500)
+    window.addEventListener('focus', pull) // browsers slow the timer of a hidden tab down
     return () => {
       stop = true
       clearInterval(timer)
+      window.removeEventListener('focus', pull)
       rev.current = 0
       synced.current = EMPTY
       setStarted(false)
     }
-  }, [who, forget])
+  }, [who, lost])
   useEffect(() => {
     if (!who || !started || busy.current || db === synced.current) return
     busy.current = true
     const sent = db
-    fetch('/api/portal', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ baseRev: rev.current, db: { partners: db.partners } }) })
+    fetch('/api/portal', { method: 'POST', headers: headers(true), body: JSON.stringify({ baseRev: rev.current, db: { partners: db.partners } }) })
       .then(async (r) => {
         const answer = await r.json()
-        if (!r.ok && r.status !== 409) {
+        if (!r.ok && (r.status !== 409 || answer?.code)) {
           // Refused: go back to what the server has
           setDb(synced.current)
+          if (lost(new ApiCallError(answer?.error, answer?.code, r.status))) return setToasts([])
           return toast(answer?.error ?? 'Not saved. Try again.')
         }
         const base = r.ok ? sent : synced.current
@@ -138,7 +172,7 @@ export function PortalProvider({ children }: { children: ReactNode }) {
         busy.current = false
         setTimeout(() => setKick((k) => k + 1), 300)
       })
-  }, [db, started, kick, who, toast])
+  }, [db, started, kick, who, toast, lost])
 
   const mutate = useCallback<Ctx['mutate']>(
     (recipe, msg) => {
@@ -163,7 +197,7 @@ export function PortalProvider({ children }: { children: ReactNode }) {
         if (!stop) showLink(next)
       } catch (e) {
         if (stop) return
-        if (e instanceof ApiCallError && e.status === 401) return forget()
+        if (lost(e)) return
         // Keep showing the last data and say so
         const error = e instanceof Error ? e.message : 'No connection right now. Try again soon.'
         setLink((prev) => ({ ...(prev ?? { connected: false }), error }))
@@ -175,7 +209,7 @@ export function PortalProvider({ children }: { children: ReactNode }) {
       stop = true
       clearInterval(timer)
     }
-  }, [who, showLink, forget])
+  }, [who, showLink, lost])
   const call = useCallback(
     async <T,>(method: Method, path: string, body?: object, as = meId): Promise<T> => {
       if (method !== 'GET') setActing((n) => n + 1)
@@ -210,7 +244,7 @@ export function PortalProvider({ children }: { children: ReactNode }) {
   const api = { loading: !link, connected: !!link?.connected, error: link?.error, busy: acting > 0, newKey, call, payment, ready: (id: string) => !!link?.partners?.[id]?.approved }
 
   return (
-    <PortalCtx.Provider value={{ db: shown, mutate, session, me, signIn: setSession, signOut, toast, signups: link?.signups ?? 0, api }}>
+    <PortalCtx.Provider value={{ db: shown, mutate, session, me, signIn, signOut, other, toast, signups: link?.signups ?? 0, api }}>
       {children}
       <div className="gp-toasts" role="status" aria-live="polite">
         {toasts.map((t) => (

@@ -48,7 +48,7 @@ const NAV: Record<PartnerType, Item[]> = {
 const PASSWORD: Item = { id: 'password', label: 'Change password', icon: 'lock', view: () => <Password /> }
 
 export default function Console({ section }: { section: string }) {
-  const { session, me, db, signOut, signups, api } = usePortal()
+  const { session, me, db, signOut, signups, api, other } = usePortal()
   const [open, setOpen] = useState(false) // the sidebar on phones
 
   useEffect(() => {
@@ -60,6 +60,25 @@ export default function Console({ section }: { section: string }) {
     document.addEventListener('keydown', close)
     return () => document.removeEventListener('keydown', close)
   }, [open])
+  if (other)
+    return (
+      <div className="gp-site gp-ob-invite">
+        <main className="gp-form" role="alert">
+          <Logo />
+          <h1>{other}</h1>
+          <p className="gp-fine">
+            This tab was open as {me?.type === 'admin' ? 'Grab staff' : (me?.name ?? session?.name)}. A browser can use one account at a time. If you just changed something here, it was not saved.
+          </p>
+          <button className="gp-btn" onClick={() => location.assign('/partner/app')}>
+            Open that account
+          </button>
+          <button className="gp-btn outline" onClick={() => signOut()}>
+            Sign out and use another account
+          </button>
+          <p className="gp-fine">To use two accounts at once, open one of them in a private window.</p>
+        </main>
+      </div>
+    )
   if (!me) return null
 
   // Partners still onboarding see only how to connect. Once live, that sits under "Developer" below the daily work.

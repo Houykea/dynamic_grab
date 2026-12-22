@@ -193,6 +193,18 @@ function fromOurPage(req) {
   }
 }
 
+/** The company an account works for, to show to people. */
+const companyOf = async (me) => (me.role === 'grab' ? 'Grab staff' : (await partnersNow()).find((p) => p.id === me.partner_id)?.name ?? me.name)
+
+/**
+ * All tabs of a browser share one sign-in. The portal says which account each page was opened with (x-account),
+ * so a page left open from another account can not read or change anything as the new one.
+ */
+async function sameAccount(req, me) {
+  const page = req.headers['x-account']
+  if (page && page !== encodeURIComponent(me.login)) throw new Problem(`You're now signed in as ${await companyOf(me)} in another tab.`, { status: 409, code: 'other_account' })
+}
+
 async function apiRoute(path, req, res) {
   res.setHeader('Content-Type', 'application/json')
   res.setHeader('Cache-Control', 'no-store')
@@ -204,6 +216,7 @@ async function apiRoute(path, req, res) {
     const me = await accounts.whoIs(req, res)
     if (roles.length && !me) throw new Problem('Sign in first.', { status: 401, code: 'signed_out' })
     if (roles.length && !roles.includes(me.role)) throw new Problem('Your account cannot do this.', { status: 403 })
+    if (roles.length) await sameAccount(req, me)
     const body = req.method === 'POST' ? await readBody(req) : null
     const answer = await work({ me, body, req, res, query: new URL(req.url, 'http://x').searchParams })
     res.end(JSON.stringify(answer))

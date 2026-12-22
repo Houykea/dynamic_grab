@@ -72,12 +72,12 @@ export class SandboxService {
     const product = await findLoanProduct(em, partner.id, isBank);
     if (!product) {
       if (isBank) throw notReady("Add a loan product first (POST /v1/loan-products).");
-      throw notReady("No bank has a loan product yet.");
+      throw notReady("No bank has a loan offer yet. Ask Grab to add a bank with at least one loan offer first.");
     }
 
     const model = await findEvModel(em, partner.id, isBank);
     if (!model) {
-      if (isBank) throw notReady("No EV maker has an EV model yet.");
+      if (isBank) throw notReady("No EV maker has an EV model yet. Ask Grab to add an EV maker with at least one EV model first.");
       throw notReady("Add an EV model first (POST /v1/ev-models).");
     }
 

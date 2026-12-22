@@ -166,11 +166,17 @@ export class ApiCallError extends Error {
     this.status = status
   }
 }
+/** The account this page was opened with. The server refuses a call when another tab signed in as someone else. */
+let account = ''
+export const setAccount = (login?: string) => void (account = login ?? '')
+export const headers = (body?: unknown): Record<string, string> => ({ ...(body ? { 'Content-Type': 'application/json' } : {}), ...(account ? { 'X-Account': encodeURIComponent(account) } : {}) })
+export const OTHER_ACCOUNT = 'other_account'
+
 /** One call to our server. Throws with a sentence to show when it was refused. */
 export async function server<T>(path: string, body?: object): Promise<T> {
   let r: Response
   try {
-    r = await fetch('/api' + path, body && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    r = await fetch('/api' + path, { headers: headers(body), ...(body && { method: 'POST', body: JSON.stringify(body) }) })
   } catch {
     throw new ApiCallError('The server is not answering. Check your connection.')
   }

@@ -89,7 +89,7 @@ export async function readInvite(token) {
   const p = invited((await readPortal()).db, token)
   if (!p) return { state: 'unknown' }
   const state = p.invite.acceptedAt ? 'accepted' : new Date(p.invite.expires) < new Date() ? 'expired' : 'open'
-  return state === 'open' ? { state, name: p.name, contact: p.contact, email: p.email, expires: p.invite.expires } : { state }
+  return state === 'open' ? { state, name: p.name, type: p.type, contact: p.contact, email: p.email, expires: p.invite.expires } : { state }
 }
 /** Emails a new invite, and keeps whether it went out so Grab staff see it. */
 async function emailInvite(p) {

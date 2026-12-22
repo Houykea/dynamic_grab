@@ -239,6 +239,35 @@ test('a new bank: invite, password, sandbox, and live only after Grab says so', 
   assert.ok(ok(await driver('GET', '/driver')).products.some((p) => p.name === 'New loan'))
 })
 
+test('one browser, two accounts: a page of the account before is told, and changes nothing', async () => {
+  const login = process.env.GRAB_ADMIN_EMAIL.toLowerCase()
+  const staffPage = { 'x-account': encodeURIComponent(login) }
+  const tabs = browser()
+  ok(await tabs('POST', '/login', { login, password: process.env.GRAB_ADMIN_PASSWORD }))
+  const { rev, db } = ok(await tabs('GET', '/portal', undefined, staffPage))
+  const invite = (id, type) => ({ id, name: id, type, initials: 'X', since: '2026-12-22', contact: 'Team', email: `${id}-${run}@test.example`, status: 'invited', invite: { token: `${id}-token-${run}`, expires: new Date(Date.now() + 1e8).toISOString() } })
+  const first = invite('p-tabs-bank', 'bank')
+  const saved = ok(await tabs('POST', '/portal', { baseRev: rev, db: { partners: [...db.partners, first] } }, staffPage))
+  // Another tab opens the bank's invite: from now on this browser is the bank
+  assert.equal(ok(await tabs('GET', '/invite?token=' + first.invite.token)).type, 'bank')
+  assert.equal(ok(await tabs('POST', '/invite', { token: first.invite.token, name: 'Team', password: 'bank-pass-1' })).me.partnerId, first.id)
+  // The staff tab adds an EV maker
+  const second = invite('p-tabs-maker', 'oem')
+  for (const no of [await tabs('POST', '/portal', { baseRev: saved.rev, db: { partners: [...saved.db.partners, second] } }, staffPage), await tabs('GET', '/portal', undefined, staffPage), await tabs('GET', '/partner', undefined, staffPage)]) {
+    assert.equal(no.status, 409)
+    assert.equal(no.json.code, 'other_account')
+    assert.equal(no.json.error, "You're now signed in as p-tabs-bank in another tab.")
+    assert.equal(no.json.db, undefined)
+  }
+  ok(await tabs('GET', '/portal'))
+  // Signed in again as staff, the same page works and the EV maker keeps its type
+  ok(await tabs('POST', '/login', { login, password: process.env.GRAB_ADMIN_PASSWORD }))
+  const again = ok(await tabs('GET', '/portal', undefined, staffPage))
+  assert.ok(!again.db.partners.some((p) => p.id === second.id))
+  const done = ok(await tabs('POST', '/portal', { baseRev: again.rev, db: { partners: [...again.db.partners, second] } }, staffPage))
+  assert.equal(done.db.partners.find((p) => p.id === second.id).type, 'oem')
+})
+
 test('invites are emailed, once each, and staff see if one failed', { skip: !process.env.MAIL_PORT }, async () => {
   const emails = []
   const brevo = createServer(async (req, res) => {
