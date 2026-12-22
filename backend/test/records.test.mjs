@@ -1,0 +1,69 @@
+// Grab's driver records. Needs a running server and its database, both made for testing:
+// BASE=http://localhost:8080 DATABASE_URL=postgres://... GRAB_ADMIN_EMAIL=... GRAB_ADMIN_PASSWORD=... node --test backend/test/records.test.mjs
+import assert from 'node:assert/strict'
+import { createRequire } from 'node:module'
+import { after, before, test } from 'node:test'
+
+const pg = createRequire(new URL('../api/package.json', import.meta.url))('pg')
+const db = new pg.Client({ connectionString: process.env.DATABASE_URL })
+const BASE = process.env.BASE
+const run = String(Date.now()).slice(-7)
+
+function browser() {
+  const jar = new Map()
+  return async (method, path, body) => {
+    const r = await fetch(BASE + '/api' + path, { method, headers: { cookie: [...jar].map((c) => c.join('=')).join('; '), origin: BASE, 'content-type': 'application/json' }, body: body && JSON.stringify(body) })
+    for (const set of r.headers.getSetCookie()) jar.set(...set.split(';')[0].split('='))
+    const json = await r.json()
+    assert.equal(r.status, 200, JSON.stringify(json).slice(0, 300))
+    return json
+  }
+}
+const grab = browser()
+const signUp = (n) => ({ name: 'Record Driver ' + n, phone: `0${n}${run}`, password: 'driver-pass-1', area: 'Toul Kork', vehicle: 'tuktuk' })
+const phone = (n) => `+855${n}${run}`
+const seen = async (n) => (await grab('GET', '/people')).drivers.find((d) => d.phone === phone(n))
+const saved = async (n) => (await db.query('select * from hosting.grab_driver_records where phone = $1', [phone(n)])).rows
+
+before(async () => {
+  await db.connect()
+  await grab('POST', '/login', { login: process.env.GRAB_ADMIN_EMAIL, password: process.env.GRAB_ADMIN_PASSWORD })
+})
+after(() => db.end())
+
+test('asking for the check makes one practice record', async () => {
+  const driver = browser()
+  await driver('POST', '/driver/signup', signUp(1))
+  assert.equal((await saved(1)).length, 0)
+  await driver('POST', '/driver/ask', {})
+  const [made] = await saved(1)
+  assert.equal(made.is_practice, true)
+  await driver('POST', '/driver/ask', {})
+  await seen(1)
+  assert.deepEqual(await saved(1), [made])
+})
+
+test("Grab's own record is never overwritten, and the driver is approved with it", async () => {
+  const months = [{ month: '2026-11', earnings_usd: 777 }]
+  await db.query(`insert into hosting.grab_driver_records (phone, grab_driver_id, months_on_grab, trips_per_month, rating, monthly_earnings) values ($1, $2, 33, 205, 4.7, $3)`, [phone(7), 'REAL-' + run, JSON.stringify(months)])
+  const driver = browser()
+  await driver('POST', '/driver/signup', signUp(7))
+  await driver('POST', '/driver/ask', {})
+  const d = await seen(7)
+  assert.deepEqual([d.grab_driver_id, d.months_on_grab, d.trips_per_month, d.rating, d.monthly_earnings, d.is_practice], ['REAL-' + run, 33, 205, 4.7, months, false])
+  await grab('POST', '/people/verify', { id: d.id })
+  const { profile } = await driver('GET', '/driver')
+  assert.equal(profile.status, 'verified')
+  assert.equal(profile.grabDriverId, 'REAL-' + run)
+  assert.deepEqual([profile.record.grabMonths, profile.record.rating, profile.record.avgMonthly], [33, 4.7, 777])
+})
+
+test('a driver who asked before there were records gets one when staff open the list', async () => {
+  const driver = browser()
+  await driver('POST', '/driver/signup', signUp(9))
+  await db.query(`update hosting.driver_profiles set status = 'pending' where account_id = (select id from hosting.accounts where login = $1)`, [phone(9)])
+  assert.equal((await saved(9)).length, 0)
+  const d = await seen(9)
+  assert.ok(d.grab_driver_id && d.is_practice)
+  assert.equal((await saved(9)).length, 1)
+})

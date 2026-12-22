@@ -2,12 +2,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { usePortal } from '../store'
-import { TYPE_LABEL, ago, day, partnerName } from '../data'
+import { TYPE_LABEL, ago, day, partnerName, usd } from '../data'
 import { VEHICLE_LABEL, server } from '../api'
 import type { VehicleType } from '../api'
 import { sayError, useSend } from '../useApi'
 import { Badge, Drawer, Empty, Icon, PageHead, Panel } from '../ui'
 import { ErrorLine, Facts } from './ApiUi'
+import { EarningsBars } from './GrabDocs'
 import { TableSkeleton } from './Skeleton'
 
 type Account = { id: string; role: 'partner' | 'grab'; login: string; name: string; partner_id: string | null; disabled_at: string | null; last_sign_in: string | null; created_at: string }
@@ -17,7 +18,7 @@ type DriverAccount = {
   phone: string
   disabled_at: string | null
   created_at: string
-  grab_driver_id: string | null // filled in with the approval
+  grab_driver_id: string | null
   area: string
   vehicle: VehicleType
   status: 'new' | 'pending' | 'verified' | 'sent_back' // new: signed up, but has not asked for the check
@@ -26,6 +27,7 @@ type DriverAccount = {
   trips_per_month: number | null
   rating: number | null
   monthly_earnings: { month: string; earnings_usd: number }[] | null
+  is_practice: boolean // made-up numbers, not from Grab
   checked_by: string | null
   checked_at: string | null
 }
@@ -188,7 +190,7 @@ export function SignUps() {
             {open.status === 'new' ? (
               <p className="gp-fine">This driver has an account but has not asked for an EV yet. You can check them after they ask in the app.</p>
             ) : (
-              <RecordForm key={open.id} d={open} busy={busy} error={error} setError={setError} change={change} onDone={() => show(null)} />
+              <DriverRecord key={open.id} d={open} busy={busy} error={error} setError={setError} change={change} onDone={() => show(null)} />
             )}
             <div className="ax-act">
               <h3>Sign-in</h3>
@@ -218,16 +220,6 @@ export function SignUps() {
   )
 }
 
-/** The last 6 full months, oldest first. */
-const lastMonths = () =>
-  Array.from({ length: 6 }, (_, i) => {
-    const d = new Date()
-    d.setDate(1)
-    d.setMonth(d.getMonth() - 6 + i)
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
-  })
-const monthName = (m: string) => new Date(m + '-01T00:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
-
 type FormProps = {
   d: DriverAccount
   busy: boolean
@@ -236,87 +228,79 @@ type FormProps = {
   change: ReturnType<typeof usePeople>['change']
   onDone: () => void
 }
-/** Grab's record of this driver. It becomes the income report the bank reads. */
-function RecordForm({ d, busy, error, setError, change, onDone }: FormProps) {
+/** Grab's record of this driver, to read and approve. It becomes the income report the bank reads. */
+function DriverRecord({ d, busy, error, setError, change, onDone }: FormProps) {
   const { toast } = usePortal()
-  const [months] = useState(lastMonths)
-  const [f, setF] = useState({ grabDriverId: d.grab_driver_id ?? '', months: String(d.months_on_grab ?? ''), trips: String(d.trips_per_month ?? ''), rating: String(d.rating ?? '') })
-  const [earned, setEarned] = useState<Record<string, string>>(() => Object.fromEntries((d.monthly_earnings ?? []).map((x) => [x.month, String(x.earnings_usd)])))
-  const [note, setNote] = useState('')
   const [back, setBack] = useState(false)
-  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value })
-  const submit = async (e: FormEvent) => {
-    e.preventDefault()
-    if (back) {
-      if (!note.trim()) return setError('Write what the driver should fix.')
-      if (await change('sendback', { id: d.id, note })) {
-        toast(`Sent back to ${d.name}`)
-        onDone()
-      }
-      return
-    }
-    if (!f.grabDriverId.trim()) return setError('Fill in the Grab driver ID.')
-    if (!f.months || !f.trips || !f.rating) return setError('Fill in the months, trips and rating.')
-    const monthly = months.filter((m) => earned[m]?.trim()).map((m) => ({ month: m, earnings_usd: Number(earned[m]) }))
-    if (await change('verify', { id: d.id, ...f, monthly })) {
-      toast(`${d.name} can apply now`)
+  const [note, setNote] = useState('')
+  const months = d.monthly_earnings ?? []
+  const average = months.length ? months.reduce((sum, m) => sum + m.earnings_usd, 0) / months.length : null
+  const finish = async (path: 'verify' | 'sendback', body: object, said: string) => {
+    if (await change(path, { id: d.id, ...body })) {
+      toast(said)
       onDone()
     }
   }
+  const sendBack = (e: FormEvent) => {
+    e.preventDefault()
+    if (!note.trim()) return setError('Write what the driver should fix.')
+    finish('sendback', { note }, `Sent back to ${d.name}`)
+  }
   return (
-    <form className="ax-act" onSubmit={submit} noValidate>
-      <h3>{back ? 'Send back to the driver' : 'Grab record'}</h3>
-      {back ? (
-        <label className="gp-field">
-          <span>What should they fix?</span>
-          <textarea rows={3} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} />
-        </label>
-      ) : (
+    <>
+      <h3 className="gp-dh pe-title">
+        Grab record {d.is_practice && <Badge>Demo</Badge>}
+      </h3>
+      {d.grab_driver_id ? (
         <>
-          <p className="gp-fine">Find the driver in Grab’s system by phone number, then copy these. The bank will see them.</p>
-          <label className="gp-field">
-            <span>Grab driver ID</span>
-            <input value={f.grabDriverId} onChange={set('grabDriverId')} readOnly={d.status === 'verified'} maxLength={40} autoComplete="off" />
-            {d.status === 'verified' && <small>This cannot change after approval.</small>}
-          </label>
-          <div className="gp-two">
-            <label className="gp-field">
-              <span>Months with Grab</span>
-              <input type="number" min={0} value={f.months} onChange={set('months')} />
-            </label>
-            <label className="gp-field">
-              <span>Trips a month</span>
-              <input type="number" min={0} value={f.trips} onChange={set('trips')} />
-            </label>
+          <Facts
+            rows={[
+              ['Grab driver ID', d.grab_driver_id],
+              ['Months with Grab', d.months_on_grab],
+              ['Trips a month', d.trips_per_month],
+              ['Rating', d.rating == null ? null : d.rating.toFixed(1) + ' / 5'],
+              ['Earns a month', average == null ? null : usd(average)],
+            ]}
+          />
+          {months.length > 0 && <EarningsBars months={months} />}
+        </>
+      ) : (
+        <p className="gp-fine">Grab has no record for this phone number.</p>
+      )}
+      {d.status !== 'verified' && !back && (
+        <>
+          <ErrorLine>{error}</ErrorLine>
+          <div className="px-actions">
+            {d.status === 'pending' && (
+              <button type="button" className="gp-btn outline" onClick={() => (setError(''), setBack(true))}>
+                Send back
+              </button>
+            )}
+            <button type="button" className="gp-btn" disabled={busy || !d.grab_driver_id} onClick={() => finish('verify', {}, `${d.name} can apply now`)}>
+              Approve driver
+            </button>
           </div>
-          <label className="gp-field">
-            <span>Rating</span>
-            <input type="number" min={0} max={5} step={0.1} value={f.rating} onChange={set('rating')} />
-          </label>
-          <b>Earnings by month, USD</b>
-          <div className="pe-months">
-            {months.map((m) => (
-              <label key={m} className="gp-field">
-                <span>{monthName(m)}</span>
-                <input type="number" min={0} step={0.01} value={earned[m] ?? ''} onChange={(e) => setEarned({ ...earned, [m]: e.target.value })} />
-              </label>
-            ))}
-          </div>
-          <p className="gp-fine">Leave a month empty if the driver did not work with Grab then.</p>
         </>
       )}
-      <ErrorLine>{error}</ErrorLine>
-      <div className="px-actions">
-        {d.status === 'pending' && (
-          <button type="button" className="gp-btn outline" onClick={() => (setError(''), setBack(!back))}>
-            {back ? 'Cancel' : 'Send back'}
-          </button>
-        )}
-        <button className="gp-btn" disabled={busy}>
-          {back ? 'Send back' : d.status === 'verified' ? 'Save' : 'Approve driver'}
-        </button>
-      </div>
-    </form>
+      {back && (
+        <form className="ax-act" onSubmit={sendBack} noValidate>
+          <h3>Send back to the driver</h3>
+          <label className="gp-field">
+            <span>What should they fix?</span>
+            <textarea rows={3} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} />
+          </label>
+          <ErrorLine>{error}</ErrorLine>
+          <div className="px-actions">
+            <button type="button" className="gp-btn outline" onClick={() => (setError(''), setBack(false))}>
+              Cancel
+            </button>
+            <button className="gp-btn" disabled={busy}>
+              Send back
+            </button>
+          </div>
+        </form>
+      )}
+    </>
   )
 }
 

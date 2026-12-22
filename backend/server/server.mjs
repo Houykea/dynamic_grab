@@ -34,10 +34,12 @@ const { createKeyTable, newTestKey, partnerCall, partnerView, savePartners } = a
 const portal = await import('./portal.mjs')
 const drivers = await import('./drivers.mjs')
 const payments = await import('./payments.mjs')
+const records = await import('./records.mjs')
 const seed = await import('./seed.mjs')
 
 /* ---------------- first start ---------------- */
 await accounts.createAccountTables()
+await records.createRecordTable()
 await createKeyTable()
 await seed.ensureStaff()
 await portal.createPortalTable(seed.firstPortal())
@@ -59,7 +61,10 @@ const partnersNow = async () => (await portal.readPortal()).db.partners
 const session = (a) => ({ role: a.role, name: a.name, login: a.login, partnerId: a.role === 'grab' ? 'p-grab' : a.partner_id })
 const grabView = async () => ({ ...(await partnerView('')), signups: await accounts.pendingDrivers() })
 const viewOf = (me) => (me.role === 'grab' ? grabView() : partnerView(me.partner_id))
-const people = async () => ({ accounts: await accounts.listAccounts(), drivers: await accounts.listDrivers() })
+const people = async () => {
+  await records.fillMissingRecords() // for drivers who asked before there were records
+  return { accounts: await accounts.listAccounts(), drivers: await accounts.listDrivers() }
+}
 
 async function signOut({ req, res }) {
   await accounts.closeSession(req, res)
@@ -110,6 +115,7 @@ const ROUTES = {
   }],
   'POST /api/driver/ask': [['driver'], async ({ me }) => {
     await accounts.askForCheck(me.id)
+    await records.fillMissingRecords()
     return drivers.driverView(me)
   }],
   'POST /api/driver/apply': [['driver'], ({ me, body }) => drivers.apply(me, body)],

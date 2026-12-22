@@ -33,12 +33,32 @@ function paymentOf(a: ApiApplication, r: Report) {
   }
 }
 
+/** What the driver earned each month, oldest first. */
+export function EarningsBars({ months }: { months: { month: string; earnings_usd: number }[] }) {
+  const top = Math.max(...months.map((m) => m.earnings_usd), 1)
+  return (
+    <figure className="gd-months">
+      <figcaption>
+        <b>{months.length === 1 ? 'Earnings last month' : `Earnings, last ${months.length} months`}</b>
+      </figcaption>
+      <ol>
+        {months.map((m) => (
+          <li key={m.month}>
+            <span>{usd(m.earnings_usd)}</span>
+            <i style={{ height: Math.round((m.earnings_usd / top) * 72) }} aria-hidden />
+            <small>{monthName(m.month)}</small>
+          </li>
+        ))}
+      </ol>
+    </figure>
+  )
+}
+
 export function GrabDocs({ a, report, showEarnings }: Props) {
   const r: Report = report ?? { ...a.income_report, id: '', source: 'mock', period_end: null, created_at: a.created_at, consent: null }
   const issued = r.created_at ?? a.created_at
   const verified = r.source === 'grab_api'
   const months = (showEarnings && r.monthly_earnings) || []
-  const top = Math.max(...months.map((m) => m.earnings_usd), 1)
   const pay = showEarnings ? paymentOf(a, r) : null
 
   return (
@@ -60,20 +80,7 @@ export function GrabDocs({ a, report, showEarnings }: Props) {
         </button>
       </div>
       {months.length > 0 && (
-        <figure className="gd-months">
-          <figcaption>
-            <b>{months.length === 1 ? 'Earnings last month' : `Earnings, last ${months.length} months`}</b>
-          </figcaption>
-          <ol>
-            {months.map((m) => (
-              <li key={m.month}>
-                <span>{usd(m.earnings_usd)}</span>
-                <i style={{ height: Math.round((m.earnings_usd / top) * 72) }} aria-hidden />
-                <small>{monthName(m.month)}</small>
-              </li>
-            ))}
-          </ol>
-        </figure>
+        <EarningsBars months={months} />
       )}
       {pay && (
         <div className="gd-pay">

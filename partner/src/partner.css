@@ -2781,10 +2781,10 @@ a.gd-tile:hover {
   max-width: 440px;
   margin: 0 auto;
 }
-.pe-months {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+.pe-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 .pe-static tbody tr {
   cursor: default;
