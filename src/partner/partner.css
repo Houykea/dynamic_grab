@@ -3235,3 +3235,15 @@ body.gp-demo-on .sb-side {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ---------------- documents Grab issues (Applications) ---------------- */
+.gd-list { display: grid; gap: 8px; }
+.gd-doc { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid #e3e8e5; border-radius: 12px; background: #fff; }
+.gd-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #e6f7ee; color: #00a14b; flex: none; }
+.gd-body { flex: 1; display: grid; gap: 2px; min-width: 0; }
+.gd-body small { color: #6b736f; font-size: 12.5px; }
+.gd-tag { justify-self: start; margin-top: 2px; padding: 1px 8px; border-radius: 99px; font-size: 11.5px; font-weight: 600; background: #fff3d6; color: #8a5a00; }
+.gd-tag.ok { background: #e6f7ee; color: #00753a; }
+.gd-consent { display: flex; gap: 6px; align-items: flex-start; margin: 0; font-size: 12.5px; color: #3d4541; }
+.gd-consent svg { color: #00a14b; flex: none; margin-top: 2px; }
+.gd-consent.warn { color: #a33; }

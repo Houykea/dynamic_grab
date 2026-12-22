@@ -1470,6 +1470,32 @@
           "period_end": {
             "type": "string",
             "format": "date"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "consent": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "given_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "given_via": {
+                "type": "string",
+                "enum": [
+                  "driver_app",
+                  "staff_tablet"
+                ]
+              }
+            }
           }
         }
       },

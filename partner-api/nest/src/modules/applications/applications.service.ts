@@ -16,6 +16,7 @@ import type { AuthPartner } from "../../common/current-partner.js";
 import { inTransaction } from "../../common/transaction.js";
 import {
   Application,
+  Consent,
   Driver,
   EvModel,
   Handover,
@@ -78,6 +79,7 @@ export class ApplicationsService {
   async incomeReport(partner: AuthPartner, id: string) {
     const report = await applicationQuery(this.db.manager, partner)
       .innerJoin(IncomeReport, "ir", "ir.id = a.income_report_id")
+      .leftJoin(Consent, "c", "c.application_id = a.id and c.revoked_at is null")
       .select("a.plan", "plan")
       .addSelect("ir.id", "id")
       .addSelect("ir.months_on_grab", "months_on_grab")
@@ -87,6 +89,9 @@ export class ApplicationsService {
       .addSelect("ir.source", "source")
       .addSelect("ir.period_end", "period_end")
       .addSelect("ir.created_at", "created_at")
+      .addSelect("c.consent_text", "consent_text")
+      .addSelect("c.given_at", "consent_given_at")
+      .addSelect("c.given_via", "consent_given_via")
       .andWhere("a.id = :id", { id })
       .getRawOne();
 
@@ -101,8 +106,20 @@ export class ApplicationsService {
       );
     }
 
+    // What the driver agreed to, so the bank can show it was shared with permission
+    let consent = null;
+    if (report.consent_text) {
+      consent = {
+        text: report.consent_text,
+        given_at: report.consent_given_at,
+        given_via: report.consent_given_via,
+      };
+    }
     delete report.plan;
-    return report;
+    delete report.consent_text;
+    delete report.consent_given_at;
+    delete report.consent_given_via;
+    return { ...report, consent };
   }
 
   // The bank starts its review, for example while it calls the driver

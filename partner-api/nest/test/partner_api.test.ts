@@ -276,6 +276,7 @@ test("sandbox: bank gets 3 applications to decide", async () => {
   const rep = await call(bankTest, "GET", `/v1/applications/${apps[0]}/income-report`);
   assertEquals(rep.status, 200);
   ok(rep.json.months_on_grab > 0);
+  ok(rep.json.consent.given_at, "the bank sees when the driver agreed to share");
 
   // reset again replaces, does not pile up
   const again = await call(bankTest, "POST", "/v1/sandbox/reset");

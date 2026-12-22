@@ -82,6 +82,7 @@ export class Consent {
   @Column("uuid") application_id: string;
   @Column("text") consent_text: string;
   @Column("text") given_via: string;
+  @Column("timestamptz") given_at: Date;
   @Column({ type: "timestamptz", nullable: true }) revoked_at: Date | null;
 }
 

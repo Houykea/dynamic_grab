@@ -14,6 +14,7 @@ import type { ApiApplication, ApiStatus, IncomeReport, List, LoanProduct } from 
 import { useApi, useSend } from '../useApi'
 import { Drawer, Empty, PageHead, Panel, SampleButton, Stat, Timeline } from '../ui'
 import { ErrorLine, Facts, NeedsApi, Pill } from './ApiUi'
+import { GrabDocs } from './GrabDocs'
 import type { FactRow } from './ApiUi'
 import { ApplicationsSkeleton, BoardSkeleton, Bone, PortfolioSkeleton } from './Skeleton'
 
@@ -117,6 +118,12 @@ export function ApplicationFacts({ a, d }: Row) {
       <Facts rows={report} />
       {!mayRead && <p className="gp-fine">For a loan, only the bank sees the driver's earnings.</p>}
       <ErrorLine>{error}</ErrorLine>
+      {mayRead && (
+        <>
+          <h3 className="gp-dh">Documents from Grab</h3>
+          <GrabDocs a={a} report={full ?? null} showEarnings={mayRead} />
+        </>
+      )}
       {a.loan && (
         <>
           <h3 className="gp-dh">Loan</h3>

@@ -61,7 +61,18 @@ export type ApiApplication = {
   portal: { driverId: string; byGrab: boolean; bankId?: string; makerId: string; modelId?: string; steps: { status: ApiStatus; at: string }[] }
 }
 
-export type IncomeReport = { id: string; months_on_grab: number; trips_per_month: number; avg_monthly_earnings_usd: number; rating: number | null; source: string; period_end: string | null; created_at: string }
+export type IncomeReport = {
+  id: string
+  months_on_grab: number
+  trips_per_month: number
+  avg_monthly_earnings_usd: number
+  rating: number | null
+  source: string
+  period_end: string | null
+  created_at: string
+  /** What the driver agreed to in the app before Grab shared the report. */
+  consent?: { text: string; given_at: string; given_via: string } | null
+}
 export type LoanProduct = {
   id: string
   bank_id: string
