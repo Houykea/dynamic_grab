@@ -1,0 +1,53 @@
+import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular'
+import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold'
+import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold'
+import { KantumruyPro_400Regular } from '@expo-google-fonts/kantumruy-pro/400Regular'
+import { KantumruyPro_600SemiBold } from '@expo-google-fonts/kantumruy-pro/600SemiBold'
+import { KantumruyPro_700Bold } from '@expo-google-fonts/kantumruy-pro/700Bold'
+import { useFonts } from 'expo-font'
+import { Stack } from 'expo-router'
+import { StatusBar } from 'expo-status-bar'
+import { View } from 'react-native'
+import { LangProvider } from '@/lib/i18n'
+import { DriverProvider, useDriver } from '@/lib/store'
+import { Loading, SignIn, Waiting } from '@/screens/auth'
+import '../../global.css'
+
+/** The pages are only for a driver who is signed in and checked by Grab. */
+function Pages() {
+  const { view } = useDriver()
+  if (view === undefined) return <Loading />
+  if (view === null) return <SignIn />
+  if (!view.profile.record) return <Waiting />
+  return (
+    <Stack screenOptions={{ headerShown: false }}>
+      {/* Bottom-bar destinations switch without a slide */}
+      {['index', 'updates', 'account'].map((name) => (
+        <Stack.Screen key={name} name={name} options={{ animation: 'none' }} />
+      ))}
+    </Stack>
+  )
+}
+
+export default function Layout() {
+  const [loaded] = useFonts({
+    Inter_400Regular,
+    Inter_600SemiBold,
+    Inter_700Bold,
+    KantumruyPro_400Regular,
+    KantumruyPro_600SemiBold,
+    KantumruyPro_700Bold,
+  })
+  if (!loaded) return null
+  return (
+    <LangProvider>
+      <DriverProvider>
+        <StatusBar style="dark" />
+        {/* On a computer the app stays as wide as a phone */}
+        <View className="mx-auto w-full max-w-[560px] flex-1">
+          <Pages />
+        </View>
+      </DriverProvider>
+    </LangProvider>
+  )
+}

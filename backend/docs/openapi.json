@@ -1,0 +1,1763 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "EV Pathway partner API",
+    "version": "1.0.0",
+    "description": "API for banks and EV makers.\n\n- **Key:** `Authorization: Bearer evp_test_...` (test) or `evp_live_...` (live)\n- **Start:** `POST /v1/sandbox/reset`, then `GET /v1/events`\n- **Errors:** `{\"error\": {\"code\", \"message\"}}` · 401 bad key · 403 not allowed · 429 over 60 calls/min\n- **Webhooks:** check `X-EVP-Signature`, retries after 1 min, 10 min, 1 h"
+  },
+  "servers": [
+    {
+      "url": "./..",
+      "description": "This server"
+    }
+  ],
+  "security": [
+    {
+      "apiKey": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Account"
+    },
+    {
+      "name": "Catalog"
+    },
+    {
+      "name": "Applications"
+    },
+    {
+      "name": "Events and webhooks"
+    },
+    {
+      "name": "Sandbox"
+    }
+  ],
+  "paths": {
+    "/v1/me": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Your account",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/loan-products": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "List loan products",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoanProductList"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Add a loan product (bank)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoanProductInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoanProduct"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/loan-products/{id}": {
+      "patch": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Edit a loan product (bank)",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoanProductPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoanProduct"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/ev-models": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "List EV models",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvModelList"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Add an EV model (EV maker)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvModelInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvModel"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/ev-models/{id}": {
+      "patch": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Edit an EV model (EV maker)",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvModelPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvModel"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/applications": {
+      "get": {
+        "tags": [
+          "Applications"
+        ],
+        "summary": "List applications",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "sent_to_bank",
+                "sent_to_maker",
+                "bank_review",
+                "approved",
+                "ordered",
+                "preparing",
+                "ready",
+                "rejected",
+                "handed_over",
+                "cancelled"
+              ]
+            }
+          },
+          {
+            "name": "plan",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "loan",
+                "rent",
+                "rtb",
+                "trade_in"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationList"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/applications/{id}": {
+      "get": {
+        "tags": [
+          "Applications"
+        ],
+        "summary": "Get one application",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Application"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/applications/{id}/income-report": {
+      "get": {
+        "tags": [
+          "Applications"
+        ],
+        "summary": "Driver income report",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncomeReport"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/applications/{id}/review": {
+      "post": {
+        "tags": [
+          "Applications"
+        ],
+        "summary": "Start review (bank)",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Application"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Wrong status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/applications/{id}/decision": {
+      "post": {
+        "tags": [
+          "Applications"
+        ],
+        "summary": "Approve or reject",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Application"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Wrong status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/applications/{id}/progress": {
+      "post": {
+        "tags": [
+          "Applications"
+        ],
+        "summary": "Next EV step (EV maker)",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProgressInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Application"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Wrong status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/applications/{id}/handover": {
+      "post": {
+        "tags": [
+          "Applications"
+        ],
+        "summary": "Hand over the EV (EV maker)",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandoverInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Application"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Wrong status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/events": {
+      "get": {
+        "tags": [
+          "Events and webhooks"
+        ],
+        "summary": "List events",
+        "parameters": [
+          {
+            "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventList"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/webhooks": {
+      "get": {
+        "tags": [
+          "Events and webhooks"
+        ],
+        "summary": "Your webhook",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookList"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Events and webhooks"
+        ],
+        "summary": "Add a webhook",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WebhookInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookCreated"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Wrong status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/webhooks/{id}": {
+      "delete": {
+        "tags": [
+          "Events and webhooks"
+        ],
+        "summary": "Remove a webhook",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/webhook-deliveries": {
+      "get": {
+        "tags": [
+          "Events and webhooks"
+        ],
+        "summary": "Webhook delivery log",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "succeeded",
+                "failed"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliveryList"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sandbox/reset": {
+      "post": {
+        "tags": [
+          "Sandbox"
+        ],
+        "summary": "Reset sandbox (test key)",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SandboxReset"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Wrong status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "apiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "evp_test_... or evp_live_..."
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        }
+      },
+      "Me": {
+        "type": "object",
+        "properties": {
+          "partner": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "bank",
+                  "ev_maker"
+                ]
+              },
+              "legal_name": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "live_enabled_at": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "this_key": {
+            "type": "object",
+            "properties": {
+              "prefix": {
+                "type": "string"
+              },
+              "is_test": {
+                "type": "boolean"
+              }
+            }
+          },
+          "keys": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "webhooks": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "LoanProductInput": {
+        "type": "object",
+        "required": [
+          "name",
+          "rate_min_pct",
+          "rate_max_pct",
+          "term_months",
+          "max_amount_usd"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "EV Tuk-tuk Loan"
+          },
+          "rate_min_pct": {
+            "type": "number",
+            "example": 5
+          },
+          "rate_max_pct": {
+            "type": "number",
+            "example": 10
+          },
+          "term_months": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "example": [
+              12,
+              24,
+              36,
+              48
+            ]
+          },
+          "max_amount_usd": {
+            "type": "number",
+            "example": 5000
+          },
+          "min_months_on_grab": {
+            "type": "integer",
+            "example": 6
+          },
+          "min_monthly_earnings_usd": {
+            "type": "number",
+            "example": 200
+          },
+          "documents_needed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "national_id"
+            ]
+          },
+          "down_payment_pct": {
+            "type": "number",
+            "example": 10
+          },
+          "max_share_pct": {
+            "type": "number",
+            "example": 35
+          },
+          "min_rating": {
+            "type": "number",
+            "example": 4.5
+          },
+          "answer_days": {
+            "type": "integer",
+            "example": 2
+          },
+          "vehicle_types": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "moto",
+                "tuktuk",
+                "car"
+              ]
+            },
+            "example": [
+              "tuktuk"
+            ]
+          },
+          "is_active": {
+            "type": "boolean"
+          }
+        }
+      },
+      "LoanProductPatch": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/LoanProductInput"
+          }
+        ],
+        "required": []
+      },
+      "LoanProduct": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/LoanProductInput"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "bank_id": {
+                "type": "string"
+              }
+            }
+          }
+        ]
+      },
+      "LoanProductList": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LoanProduct"
+            }
+          }
+        }
+      },
+      "EvModelInput": {
+        "type": "object",
+        "required": [
+          "model_name",
+          "vehicle_type",
+          "price_usd"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "model_name": {
+            "type": "string",
+            "example": "E-Tuk 3"
+          },
+          "vehicle_type": {
+            "type": "string",
+            "enum": [
+              "moto",
+              "tuktuk",
+              "car"
+            ]
+          },
+          "price_usd": {
+            "type": "number",
+            "example": 4800
+          },
+          "battery_warranty_months": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "example": 36
+          },
+          "rent_per_day_usd": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "example": 5
+          },
+          "stock": {
+            "type": "integer",
+            "example": 12
+          },
+          "rtb_per_day_usd": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "example": 6.2
+          },
+          "rtb_months": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "example": 30
+          },
+          "trial_days": {
+            "type": "integer",
+            "example": 7
+          },
+          "deposit_usd": {
+            "type": "number",
+            "example": 0
+          },
+          "range_km": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "example": 120
+          },
+          "battery_kwh": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "example": 7.2
+          },
+          "is_active": {
+            "type": "boolean"
+          }
+        }
+      },
+      "EvModelPatch": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/EvModelInput"
+          }
+        ],
+        "required": []
+      },
+      "EvModel": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/EvModelInput"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "maker_id": {
+                "type": "string"
+              }
+            }
+          }
+        ]
+      },
+      "EvModelList": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EvModel"
+            }
+          }
+        }
+      },
+      "Application": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "plan": {
+            "type": "string",
+            "enum": [
+              "loan",
+              "rent",
+              "rtb",
+              "trade_in"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "sent_to_bank",
+              "sent_to_maker",
+              "bank_review",
+              "approved",
+              "ordered",
+              "preparing",
+              "ready",
+              "rejected",
+              "handed_over",
+              "cancelled"
+            ]
+          },
+          "is_test": {
+            "type": "boolean"
+          },
+          "driver": {
+            "type": "object",
+            "properties": {
+              "full_name": {
+                "type": "string"
+              },
+              "phone": {
+                "type": "string"
+              },
+              "vehicle_type": {
+                "type": "string"
+              },
+              "province": {
+                "type": "string"
+              }
+            }
+          },
+          "income_report": {
+            "type": "object",
+            "properties": {
+              "months_on_grab": {
+                "type": "integer"
+              },
+              "trips_per_month": {
+                "type": "integer"
+              },
+              "rating": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "avg_monthly_earnings_usd": {
+                "type": "number"
+              }
+            }
+          },
+          "loan": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "product_id": {
+                "type": "string"
+              },
+              "product_name": {
+                "type": "string"
+              },
+              "bank_id": {
+                "type": "string"
+              },
+              "bank_name": {
+                "type": "string"
+              },
+              "amount_usd": {
+                "type": "number"
+              },
+              "term_months": {
+                "type": "integer"
+              },
+              "daily_payment_usd": {
+                "type": "number"
+              },
+              "offered_rate_pct": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "payout_date": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date"
+              },
+              "decision_note": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "rent": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "per_day_usd": {
+                "type": "number"
+              },
+              "days": {
+                "type": "integer"
+              },
+              "months_to_own": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              }
+            }
+          },
+          "ev_model": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "model_name": {
+                "type": "string"
+              },
+              "vehicle_type": {
+                "type": "string"
+              },
+              "price_usd": {
+                "type": "number"
+              },
+              "maker_id": {
+                "type": "string"
+              },
+              "maker_name": {
+                "type": "string"
+              }
+            }
+          },
+          "decision_note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "handover": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "handover_date": {
+                "type": "string",
+                "format": "date"
+              },
+              "plate_number": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "sent_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "decided_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "updated_at": {
+            "type": "string"
+          }
+        }
+      },
+      "ApplicationList": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Application"
+            }
+          },
+          "has_more": {
+            "type": "boolean"
+          }
+        }
+      },
+      "IncomeReport": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "months_on_grab": {
+            "type": "integer"
+          },
+          "trips_per_month": {
+            "type": "integer"
+          },
+          "avg_monthly_earnings_usd": {
+            "type": "number"
+          },
+          "rating": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "mock",
+              "grab_api"
+            ]
+          },
+          "period_end": {
+            "type": "string",
+            "format": "date"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "monthly_earnings": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "description": "Earnings for each of the last 6 full months, oldest first. Fewer for a newer driver.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "month": {
+                  "type": "string",
+                  "example": "2026-11"
+                },
+                "earnings_usd": {
+                  "type": "number"
+                }
+              }
+            }
+          },
+          "consent": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "given_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "given_via": {
+                "type": "string",
+                "enum": [
+                  "driver_app",
+                  "staff_tablet"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "DecisionInput": {
+        "type": "object",
+        "required": [
+          "decision"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "rejected"
+            ]
+          },
+          "offered_rate_pct": {
+            "type": "number"
+          },
+          "payout_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      },
+      "HandoverInput": {
+        "type": "object",
+        "required": [
+          "handover_date"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "handover_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "plate_number": {
+            "type": "string",
+            "example": "PP 1A-2345"
+          }
+        }
+      },
+      "Event": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "application.sent_to_bank",
+              "application.sent_to_maker",
+              "application.consent_revoked",
+              "application.approved",
+              "application.ordered",
+              "application.preparing",
+              "application.ready",
+              "application.cancelled",
+              "application.handed_over"
+            ]
+          },
+          "application_id": {
+            "type": "string"
+          },
+          "is_test": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string"
+          }
+        }
+      },
+      "EventList": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Event"
+            }
+          },
+          "next_after": {
+            "type": "integer"
+          }
+        }
+      },
+      "WebhookInput": {
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "url": {
+            "type": "string",
+            "example": "https://bank.example.com/evp/webhook"
+          }
+        }
+      },
+      "WebhookList": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                },
+                "is_test": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      },
+      "WebhookCreated": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "is_test": {
+            "type": "boolean"
+          },
+          "secret": {
+            "type": "string"
+          }
+        }
+      },
+      "DeliveryList": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "SandboxReset": {
+        "type": "object",
+        "properties": {
+          "removed": {
+            "type": "integer"
+          },
+          "created": {
+            "type": "integer"
+          },
+          "application_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "next_step": {
+            "type": "string"
+          }
+        }
+      },
+      "ProgressInput": {
+        "type": "object",
+        "required": [
+          "step"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "step": {
+            "type": "string",
+            "enum": [
+              "ordered",
+              "preparing",
+              "ready"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,269 @@
+// Everything at one address:
+//
+//   /            the driver app (mobile/, web build)
+//   /partner     the partner portal for Grab staff, banks and EV makers (partner/)
+//   /v1/...      the partner API (backend/api), which banks and EV makers call with their key. Docs at /v1/docs
+//   /api/...     what the app and the portal use. Every call needs a sign-in; each account sees only its own data
+//
+// All data is in Postgres. Settings are in backend/README.md.
+import { createReadStream, existsSync, statSync } from 'node:fs'
+import { createServer, request } from 'node:http'
+import { extname, join, resolve, sep } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)))
+const PORT = Number(process.env.PORT ?? 8080)
+const API_PORT = Number((process.env.API_PORT ??= '3000'))
+if (!process.env.DATABASE_URL) {
+  console.error('Set DATABASE_URL to a Postgres database.')
+  process.exit(1)
+}
+process.env.PUBLIC_URL ??= `http://localhost:${PORT}`
+
+const { prepareDatabase } = await import('../database/prepare.mjs')
+await prepareDatabase(process.env.DATABASE_URL)
+const { Problem, q } = await import('./db.mjs')
+const accounts = await import('./accounts.mjs')
+const { createKeyTable, newTestKey, partnerCall, partnerView, savePartners } = await import('./partners.mjs')
+const portal = await import('./portal.mjs')
+const drivers = await import('./drivers.mjs')
+const seed = await import('./seed.mjs')
+
+/* ---------------- first start ---------------- */
+await accounts.createAccountTables()
+await createKeyTable()
+await seed.ensureStaff()
+await portal.createPortalTable(seed.firstPortal())
+await savePartners((await portal.readPortal()).db.partners)
+await seed.seedCatalog()
+if (!(await accounts.anyGrabAccount())) {
+  const { GRAB_ADMIN_EMAIL: login, GRAB_ADMIN_PASSWORD: password } = process.env
+  if (!login || !password) {
+    console.error('First start: set GRAB_ADMIN_EMAIL and GRAB_ADMIN_PASSWORD for the first Grab staff account.')
+    process.exit(1)
+  }
+  await accounts.createAccount({ role: 'grab', login: accounts.emailOf(login), name: 'Grab admin', password })
+  console.log('Created the first Grab staff account: ' + login)
+}
+
+/* ---------------- /api ---------------- */
+const partnersNow = async () => (await portal.readPortal()).db.partners
+/** What the apps keep about the signed-in person. */
+const session = (a) => ({ role: a.role, name: a.name, login: a.login, partnerId: a.role === 'grab' ? 'p-grab' : a.partner_id })
+const grabView = async () => ({ ...(await partnerView('')), signups: await accounts.pendingDrivers() })
+const viewOf = (me) => (me.role === 'grab' ? grabView() : partnerView(me.partner_id))
+const people = async () => ({ accounts: await accounts.listAccounts(), drivers: await accounts.listDrivers() })
+
+async function signOut({ req, res }) {
+  await accounts.closeSession(req, res)
+  return {}
+}
+async function newPassword({ me, body, req }) {
+  await accounts.changePassword(me.id, body, accounts.tokenOf(req))
+  return {}
+}
+
+/** Route -> [who may call it, what it does]. Nobody listed = no sign-in needed. */
+const ROUTES = {
+  // signing in
+  'GET /api/me': [[], async ({ me }) => ({ me: me && session(me) })],
+  'POST /api/driver/signup': [[], async ({ body, res }) => {
+    const a = await accounts.signUpDriver(body)
+    await accounts.openSession(a, res)
+    return { me: session(a) }
+  }],
+  'POST /api/driver/login': [[], async ({ body, res }) => {
+    const a = await accounts.signIn(body, ['driver'])
+    await accounts.openSession(a, res)
+    return { me: session(a) }
+  }],
+  'POST /api/login': [[], async ({ body, res }) => {
+    const a = await accounts.signIn(body, ['partner', 'grab'])
+    await accounts.openSession(a, res)
+    return { me: session(a) }
+  }],
+  'POST /api/logout': [[], signOut],
+  'POST /api/driver/logout': [[], signOut],
+  'POST /api/password': [['partner', 'grab'], newPassword],
+  'POST /api/driver/password': [['driver'], newPassword],
+  'GET /api/invite': [[], ({ query }) => portal.readInvite(query.get('token'))],
+  'POST /api/invite': [[], async ({ body, res }) => {
+    const a = await portal.acceptInvite(body.token, (p) =>
+      accounts.createAccount({ role: 'partner', login: accounts.emailOf(p.email), name: accounts.text(body.name, 'your name'), password: body.password, partnerId: p.id }),
+    )
+    await accounts.openSession(a, res)
+    return { me: session(a) }
+  }],
+
+  // the driver app
+  'GET /api/driver': [['driver'], ({ me }) => drivers.driverView(me)],
+  'POST /api/driver/profile': [['driver'], async ({ me, body }) => {
+    await accounts.resendProfile(me.id, body)
+    return drivers.driverView({ ...me, name: String(body.name).trim() })
+  }],
+  'POST /api/driver/apply': [['driver'], ({ me, body }) => drivers.apply(me, body)],
+  'POST /api/driver/cancel': [['driver'], ({ me, body }) => drivers.cancel(me, body)],
+
+  // the portal
+  'GET /api/portal': [['partner', 'grab'], async ({ me }) => {
+    const { rev, db } = await portal.readPortal()
+    return { rev, db: portal.visible(db, me) }
+  }],
+  'POST /api/portal': [['partner', 'grab'], async ({ me, body, res }) => {
+    const { late, ...now } = await portal.writePortal(me, body)
+    if (late) res.statusCode = 409
+    return now
+  }],
+  'GET /api/partner': [['partner', 'grab'], ({ me }) => viewOf(me)],
+  'POST /api/partner/call': [['partner', 'grab'], async ({ me, body }) => {
+    // Grab may look at what a partner offers, never act for it
+    if (me.role === 'grab' && body.method !== 'GET') throw new Problem('Only the partner can do this.', { status: 403 })
+    const result = await partnerCall(me.role === 'grab' ? body.as : me.partner_id, body)
+    return body.method === 'GET' ? { result } : { ...(await viewOf(me)), result }
+  }],
+  'POST /api/partner/key': [['partner'], async ({ me }) => {
+    await newTestKey(me.partner_id)
+    return viewOf(me)
+  }],
+
+  // Grab staff only: people
+  'GET /api/people': [['grab'], people],
+  'POST /api/people/add': [['grab'], async ({ body }) => ({ made: await accounts.addAccount(body, await partnersNow()), ...(await people()) })],
+  'POST /api/people/reset': [['grab'], async ({ body }) => ({ made: await accounts.resetPassword(body), ...(await people()) })],
+  'POST /api/people/switch': [['grab'], async ({ me, body }) => {
+    await accounts.switchAccount(body, me)
+    return people()
+  }],
+  'POST /api/people/verify': [['grab'], async ({ me, body }) => {
+    await accounts.verifyDriver(body, me)
+    return people()
+  }],
+  'POST /api/people/sendback': [['grab'], async ({ me, body }) => {
+    await accounts.sendBackDriver(body, me)
+    return people()
+  }],
+}
+
+const readBody = (req) =>
+  new Promise((ok, no) => {
+    const parts = []
+    let size = 0
+    req.on('data', (chunk) => {
+      size += chunk.length
+      if (size > 1_000_000) {
+        no(new Problem('Too much data.', { status: 413 }))
+        req.destroy()
+      } else parts.push(chunk)
+    })
+    req.on('end', () => {
+      try {
+        const body = JSON.parse(Buffer.concat(parts).toString() || '{}')
+        if (typeof body !== 'object' || !body) throw 0
+        ok(body)
+      } catch {
+        no(new Problem('Not JSON.', { status: 400 }))
+      }
+    })
+    req.on('error', no)
+  })
+
+/** A change sent by another website's page is refused. The phone app itself sends no origin. */
+function fromOurPage(req) {
+  const { origin, host } = req.headers
+  if (!origin) return true
+  try {
+    return new URL(origin).host === host || origin === new URL(process.env.PUBLIC_URL).origin
+  } catch {
+    return false
+  }
+}
+
+async function apiRoute(path, req, res) {
+  res.setHeader('Content-Type', 'application/json')
+  res.setHeader('Cache-Control', 'no-store')
+  try {
+    const route = ROUTES[`${req.method} ${path}`]
+    if (!route) throw new Problem('Not found.', { status: 404 })
+    if (req.method !== 'GET' && !fromOurPage(req)) throw new Problem('Open the page at its own address.', { status: 403 })
+    const [roles, work] = route
+    const me = await accounts.whoIs(req)
+    if (roles.length && !me) throw new Problem('Sign in first.', { status: 401, code: 'signed_out' })
+    if (roles.length && !roles.includes(me.role)) throw new Problem('Your account cannot do this.', { status: 403 })
+    const body = req.method === 'POST' ? await readBody(req) : null
+    const answer = await work({ me, body, req, res, query: new URL(req.url, 'http://x').searchParams })
+    res.end(JSON.stringify(answer))
+  } catch (e) {
+    const known = e instanceof Problem
+    if (!known) console.error(`${req.method} ${path}:`, e)
+    res.statusCode = known ? e.status : 500
+    res.end(JSON.stringify({ error: known ? e.message : 'Something went wrong. Try again.', code: e.code, status: known ? e.status : 500 }))
+  }
+}
+
+/* ---------------- the built pages ---------------- */
+const TYPES = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.ttf': 'font/ttf', '.woff': 'font/woff', '.woff2': 'font/woff2', '.webp': 'image/webp',
+}
+const PORTAL = join(ROOT, 'partner', 'dist')
+const APP = join(ROOT, 'mobile', 'dist')
+
+/** A built file. A page address without a file gets index.html, so the apps' own routes work after a reload. */
+function serveFile(dir, path, req, res) {
+  const file = join(dir, path)
+  const found = file.startsWith(dir + sep) && existsSync(file) && statSync(file).isFile()
+  // A missing picture or script is a 404, not a page
+  if (!found && extname(path)) return res.writeHead(404).end()
+  const send = found ? file : join(dir, 'index.html')
+  // Only names with a hash in them may be kept for good
+  const hashed = /[-.][\w-]{8,}\.\w+$/.test(send) && /\/(assets|_expo)\//.test(send.replaceAll(sep, '/'))
+  res.writeHead(200, {
+    'Content-Type': TYPES[extname(send).toLowerCase()] ?? 'application/octet-stream',
+    'Cache-Control': hashed ? 'public, max-age=31536000, immutable' : 'no-cache',
+  })
+  if (req.method === 'HEAD') return res.end()
+  createReadStream(send).pipe(res)
+}
+
+/** The partner API runs in this process on its own port, which is not open to the outside. */
+function toPartnerApi(req, res) {
+  const onward = request({ host: '127.0.0.1', port: API_PORT, method: req.method, path: req.url, headers: req.headers }, (r) => {
+    res.writeHead(r.statusCode, r.headers)
+    r.pipe(res)
+  })
+  onward.on('error', () => {
+    if (!res.headersSent) res.writeHead(502, { 'Content-Type': 'application/json' })
+    res.end('{"error":{"code":"unavailable","message":"The partner API is starting. Try again in a moment."}}')
+  })
+  req.pipe(onward)
+}
+
+const under = (path, base) => path === base || path.startsWith(base + '/')
+const server = createServer((req, res) => {
+  let path
+  try {
+    path = decodeURIComponent(new URL(req.url, 'http://x').pathname)
+  } catch {
+    return res.writeHead(400).end()
+  }
+  res.setHeader('X-Content-Type-Options', 'nosniff')
+  res.setHeader('X-Frame-Options', 'DENY')
+  res.setHeader('Referrer-Policy', 'same-origin')
+  if (path === '/healthz') return q('select 1').then(() => res.end('ok'), () => res.writeHead(503).end())
+  if (under(path, '/v1')) return toPartnerApi(req, res)
+  if (under(path, '/api')) return apiRoute(path, req, res)
+  if (path === '/partner') return serveFile(PORTAL, 'index.html', req, res)
+  if (under(path, '/partner')) return serveFile(PORTAL, path.slice(9), req, res)
+  serveFile(APP, path.slice(1), req, res)
+})
+
+const { createApp } = await import('../api/dist/main.js')
+const api = await createApp()
+await api.listen(API_PORT, '127.0.0.1')
+server.listen(PORT, () => console.log(`GrabEV is running at ${process.env.PUBLIC_URL}`))
+
+for (const signal of ['SIGTERM', 'SIGINT'])
+  process.once(signal, () => {
+    server.close(() => process.exit(0))
+    setTimeout(() => process.exit(0), 3000).unref()
+  })

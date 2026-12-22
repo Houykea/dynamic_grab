@@ -1,0 +1,83 @@
+// What the server (backend/server) gives this driver, and how to ask it for something.
+// The sign-in is a cookie the phone or browser keeps by itself; the app never sees it.
+import { Platform } from 'react-native'
+import type { Kind, MakerPlan, Model, Offer, Product } from '@/data/loans'
+
+export type Vehicle = 'tuktuk' | 'moto' | 'car'
+
+/** What Grab knows about the driver, once Grab staff have checked the account. */
+export type GrabRecord = {
+  grabMonths: number
+  tripsPerMonth: number
+  rating: number
+  avgMonthly: number
+  avgDaily: number
+  monthly: { month: string; earnings_usd: number }[]
+  checkedAt: string
+}
+export type Profile = {
+  name: string
+  phone: string
+  grabDriverId: string
+  area: string
+  vehicle: Vehicle
+  status: 'pending' | 'verified' | 'sent_back'
+  note: string | null
+  record: GrabRecord | null
+}
+
+export type Stage = 'bank_review' | 'maker_review' | 'declined' | 'cancelled' | 'ordered' | 'prep' | 'ready' | 'active'
+export type Status = 'sent_to_bank' | 'bank_review' | 'sent_to_maker' | 'approved' | 'ordered' | 'preparing' | 'ready' | 'handed_over' | 'rejected' | 'cancelled'
+
+/** One request to a bank or an EV maker. */
+export type Request = {
+  id: string
+  plan: 'loan' | MakerPlan
+  stage: Stage
+  partner: string
+  bankId: string | null
+  bank: string
+  makerId: string
+  maker: string
+  productId: string | null
+  modelId: string
+  model: string
+  kind: Kind
+  loan: { amount: number; term: number; rate: number | null; reason: string | null; payoutDate: string | null } | null
+  offer: { daily: number; months: number | null; trialDays: number; deposit: number; reason: string | null; decided: boolean } | null
+  handover: { date: string; plate: string | null } | null
+  canCancel: boolean
+  sentAt: string
+  updatedAt: string
+  events: { at: string; status: Status }[]
+}
+
+export type DriverView = { profile: Profile; requests: Request[]; products: Product[]; models: Model[]; offers: Offer[] }
+
+export type SignUp = { name: string; phone: string; grabDriverId: string; area: string; vehicle: Vehicle; password: string }
+
+/** `status` 0 means the server could not be reached. */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message)
+  }
+}
+
+// In a browser the app is at the server's own address. A phone app needs to know it: see README.md.
+const SITE = (process.env.EXPO_PUBLIC_SITE_URL ?? '').replace(/\/$/, '')
+const BASE = `${Platform.OS === 'web' ? '' : SITE}/api/driver`
+
+export async function api<T>(path: string, body?: object): Promise<T> {
+  let r: Response
+  try {
+    r = await fetch(BASE + path, body && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  } catch {
+    throw new ApiError('No connection. Check your internet and try again.', 0)
+  }
+  const answer = await r.json().catch(() => null)
+  if (!r.ok || !answer) throw new ApiError(answer?.error ?? 'Something went wrong. Try again.', r.status)
+  return answer
+}
