@@ -204,7 +204,7 @@ Who: 🏦 🛵 Both
 |---|---|---|---|
 | `id` | path | string |  |
 
-Success: `200` Income report
+Success: `200` Income report. `practice` is `true` when the numbers are made up, not the driver's real Grab record
 
 Errors: `401` wrong, missing or revoked key, `403` partner suspended, live not enabled, or wrong partner type, `404` not visible to you, `429` more than 60 calls a minute
 

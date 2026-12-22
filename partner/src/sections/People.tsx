@@ -6,7 +6,7 @@ import { TYPE_LABEL, ago, day, partnerName, usd } from '../data'
 import { VEHICLE_LABEL, server } from '../api'
 import type { VehicleType } from '../api'
 import { sayError, useSend } from '../useApi'
-import { Badge, Drawer, Empty, Icon, PageHead, Panel } from '../ui'
+import { Badge, Drawer, Empty, Icon, PageHead, Panel, PracticeTag } from '../ui'
 import { ErrorLine, Facts } from './ApiUi'
 import { EarningsBars } from './GrabDocs'
 import { TableSkeleton } from './Skeleton'
@@ -249,7 +249,7 @@ function DriverRecord({ d, busy, error, setError, change, onDone }: FormProps) {
   return (
     <>
       <h3 className="gp-dh pe-title">
-        Grab record {d.is_practice && <Badge>Demo</Badge>}
+        Grab record {d.is_practice && <PracticeTag />}
       </h3>
       {d.grab_driver_id ? (
         <>

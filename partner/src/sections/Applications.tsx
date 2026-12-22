@@ -11,7 +11,7 @@ import type { Driver, Plan } from '../data'
 import { API_STATUSES, API_STATUS_LABEL, VEHICLE_LABEL } from '../api'
 import type { ApiApplication, ApiStatus, IncomeReport, List, LoanProduct } from '../api'
 import { useApi, useSend } from '../useApi'
-import { Drawer, Empty, PageHead, Panel, Stat, Timeline } from '../ui'
+import { Drawer, Empty, PageHead, Panel, PracticeTag, Stat, Timeline } from '../ui'
 import { ErrorLine, Facts, NeedsApi, Pill } from './ApiUi'
 import { Paying, Payments } from './Payments'
 import { GrabDocs } from './GrabDocs'
@@ -84,7 +84,7 @@ export function ApplicationFacts({ a, d }: Row) {
           ['Province', a.driver.province],
         ]}
       />
-      <h3 className="gp-dh">Work with Grab</h3>
+      <h3 className="gp-dh pe-title">Work with Grab {r.practice && <PracticeTag />}</h3>
       <Facts rows={report} />
       {!mayRead && <p className="gp-fine">Only the bank sees what the driver earns.</p>}
       <ErrorLine>{error}</ErrorLine>

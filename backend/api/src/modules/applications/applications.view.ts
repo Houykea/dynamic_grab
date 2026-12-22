@@ -25,6 +25,7 @@ export function applicationJson(r: any, partner: AuthPartner) {
     months_on_grab: r.months_on_grab,
     trips_per_month: r.trips_per_month,
     rating: num(r.rating),
+    practice: r.income_source === "mock",
   };
   if (seesIncome(partner, r.plan)) {
     incomeReport.avg_monthly_earnings_usd = num(r.avg_monthly_earnings_usd);

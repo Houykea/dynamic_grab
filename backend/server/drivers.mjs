@@ -79,7 +79,7 @@ async function profileOf(account) {
     note: p.note,
     record:
       p.status === 'verified'
-        ? { grabMonths: p.months_on_grab, tripsPerMonth: p.trips_per_month, rating: p.rating, avgMonthly: Math.round(average * 100) / 100, avgDaily: average / 30, monthly, checkedAt: p.checked_at }
+        ? { grabMonths: p.months_on_grab, tripsPerMonth: p.trips_per_month, rating: p.rating, avgMonthly: Math.round(average * 100) / 100, avgDaily: average / 30, monthly, practice: p.is_practice, checkedAt: p.checked_at }
         : null,
   }
 }
@@ -180,8 +180,8 @@ export async function apply(account, m) {
     const [busy] = await sql(`select 1 from applications where driver_id = $1 and status <> all($2::application_status[])`, [driver.id, ENDED])
     if (busy) throw new Problem('You already sent a request. Wait for the answer first.')
     const [report] = await sql(
-      `insert into income_reports (driver_id, months_on_grab, trips_per_month, avg_monthly_earnings_usd, rating, source, monthly_earnings) values ($1, $2, $3, $4, $5, 'grab_api', $6) returning id`,
-      [driver.id, rec.grabMonths, rec.tripsPerMonth, rec.avgMonthly, rec.rating, JSON.stringify(rec.monthly)],
+      `insert into income_reports (driver_id, months_on_grab, trips_per_month, avg_monthly_earnings_usd, rating, source, monthly_earnings) values ($1, $2, $3, $4, $5, $7, $6) returning id`,
+      [driver.id, rec.grabMonths, rec.tripsPerMonth, rec.avgMonthly, rec.rating, JSON.stringify(rec.monthly), rec.practice ? 'mock' : 'grab_api'], // mock: partners see it is practice data
     )
     const [app] = await sql(
       `insert into applications (driver_id, plan, loan_product_id, ev_model_id, income_report_id, loan_amount_usd, term_months, daily_payment_usd, rent_per_day_usd, rent_days, rtb_months, is_test)

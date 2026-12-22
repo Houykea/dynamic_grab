@@ -90,6 +90,9 @@ export function Badge({ tone = 'grey', children }: { tone?: Tone; children: Reac
   return <span className={'gp-badge ' + tone}>{children}</span>
 }
 
+/** Next to a Grab record with made-up numbers. */
+export const PracticeTag = () => <Badge tone="amber">Practice data</Badge>
+
 export function Stat({ label, value, note, tone }: { label: string; value: ReactNode; note?: ReactNode; tone?: 'up' | 'warn' }) {
   return (
     <div className="gp-stat">

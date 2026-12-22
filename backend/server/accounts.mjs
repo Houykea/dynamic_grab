@@ -53,6 +53,8 @@ export async function createAccountTables() {
       checked_at       timestamptz,
       created_at       timestamptz not null default now()
     );
+    -- The driver was approved with a made-up record (see records.mjs), so whoever reads it is told
+    alter table hosting.driver_profiles add column if not exists is_practice boolean not null default false;
     -- Databases from when drivers typed it at sign-up. Safe to repeat, and saved IDs stay
     alter table hosting.driver_profiles alter column grab_driver_id drop not null;
     -- Databases from when a sign-up went straight to Grab: 'new' is allowed now, and new sign-ups start with it. Drivers already there keep their status
@@ -270,7 +272,7 @@ export const listDrivers = () =>
        case when p.status = 'verified' then p.trips_per_month else r.trips_per_month end as trips_per_month,
        (case when p.status = 'verified' then p.rating else r.rating end)::float8 as rating,
        case when p.status = 'verified' then p.monthly_earnings else r.monthly_earnings end as monthly_earnings,
-       coalesce(r.is_practice and (p.status <> 'verified' or r.grab_driver_id = p.grab_driver_id), false) as is_practice
+       coalesce(case when p.status = 'verified' then p.is_practice else r.is_practice end, false) as is_practice
      from hosting.accounts a join hosting.driver_profiles p on p.account_id = a.id
      left join hosting.grab_driver_records r on r.phone = a.login and p.status <> 'new'
      order by (p.status = 'pending') desc, a.created_at desc`)
@@ -305,7 +307,7 @@ export async function switchAccount({ id, off }, me) {
 export async function verifyDriver({ id }, me) {
   const [row] = await q(
     `update hosting.driver_profiles p set status = 'verified', note = null, grab_driver_id = r.grab_driver_id, months_on_grab = r.months_on_grab, trips_per_month = r.trips_per_month,
-       rating = r.rating, monthly_earnings = r.monthly_earnings, checked_by = $2, checked_at = now()
+       rating = r.rating, monthly_earnings = r.monthly_earnings, is_practice = r.is_practice, checked_by = $2, checked_at = now()
       from hosting.accounts a join hosting.grab_driver_records r on r.phone = a.login
       where p.account_id = $1 and a.id = p.account_id and p.status in ('pending', 'sent_back') returning p.account_id`,
     [id, me.name],

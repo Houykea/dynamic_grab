@@ -166,6 +166,9 @@ test('each side sees only its own', async () => {
   const mine = seen.applications.find((a) => a.portal.driverId === record.grab_driver_id)
   assert.equal(mine.is_test, false)
   assert.equal(mine.income_report.avg_monthly_earnings_usd, Math.round(averageOf(record) * 100) / 100, 'the bank sees the numbers staff approved')
+  assert.equal(mine.income_report.practice, true, 'and that they are made up')
+  const report = ok(await call(bank, 'GET', `/v1/applications/${mine.id}/income-report`)).result
+  assert.equal(report.practice, true)
   assert.deepEqual(Object.keys(seen.partners), ['p-aba'])
   assert.ok(!ok(await maker('GET', '/partner')).applications.some((a) => a.id === mine.id), 'the maker sees no loan before the bank approves')
   const { db } = ok(await bank('GET', '/portal'))

@@ -33,7 +33,7 @@ export type ApiApplication = {
   status: ApiStatus
   is_test: boolean
   driver: { full_name: string; phone: string; vehicle_type: VehicleType; province: string | null }
-  income_report: { months_on_grab: number; trips_per_month: number; rating: number | null; avg_monthly_earnings_usd?: number | null }
+  income_report: { months_on_grab: number; trips_per_month: number; rating: number | null; practice: boolean; avg_monthly_earnings_usd?: number | null }
   loan: {
     product_id: string
     product_name: string
@@ -79,6 +79,8 @@ export type IncomeReport = {
   monthly_earnings?: { month: string; earnings_usd: number }[] | null
   rating: number | null
   source: string
+  /** Made-up numbers, not the driver's real Grab record. */
+  practice: boolean
   period_end: string | null
   created_at: string
   /** What the driver agreed to in the app before Grab shared the report. */

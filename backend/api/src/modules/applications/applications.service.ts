@@ -127,7 +127,8 @@ export class ApplicationsService {
     delete report.consent_text;
     delete report.consent_given_at;
     delete report.consent_given_via;
-    return { ...report, consent };
+    // Made-up numbers, for testing. False when the record is from Grab.
+    return { ...report, practice: report.source === "mock", consent };
   }
 
   // The bank starts its review, for example while it calls the driver
@@ -351,7 +352,8 @@ function fullApplicationQuery(em: EntityManager, partner: AuthPartner) {
     .addSelect("ir.months_on_grab", "months_on_grab")
     .addSelect("ir.trips_per_month", "trips_per_month")
     .addSelect("ir.avg_monthly_earnings_usd", "avg_monthly_earnings_usd")
-    .addSelect("ir.rating", "rating");
+    .addSelect("ir.rating", "rating")
+    .addSelect("ir.source", "income_source");
 }
 
 async function findApplication(em: EntityManager, partner: AuthPartner, id: string) {

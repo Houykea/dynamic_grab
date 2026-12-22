@@ -272,6 +272,8 @@ test("sandbox: bank gets 3 applications to decide", async () => {
   const rep = await call(bankTest, "GET", `/v1/applications/${apps[0]}/income-report`);
   assertEquals(rep.status, 200);
   ok(rep.json.months_on_grab > 0);
+  assertEquals(rep.json.practice, true, "sandbox numbers are made up");
+  assertEquals(one.json.income_report.practice, true);
   ok(rep.json.consent.given_at, "the bank sees when the driver agreed to share");
   const months = rep.json.monthly_earnings;
   assertEquals(months.length, Math.min(6, rep.json.months_on_grab));

@@ -56,6 +56,18 @@ test("Grab's own record is never overwritten, and the driver is approved with it
   assert.equal(profile.status, 'verified')
   assert.equal(profile.grabDriverId, 'REAL-' + run)
   assert.deepEqual([profile.record.grabMonths, profile.record.rating, profile.record.avgMonthly], [33, 4.7, 777])
+  // What partners get: a real record is not marked, a made-up one is
+  const v = await driver('GET', '/driver')
+  const offer = v.offers.find((o) => o.rent)
+  if (!offer) return // an empty test database: run server.test.mjs on it first
+  const practice = browser()
+  await practice('POST', '/driver/login', { login: signUp(1).phone, password: 'driver-pass-1' })
+  await grab('POST', '/people/verify', { id: (await seen(1)).id })
+  for (const who of [driver, practice]) await who('POST', '/driver/apply', { plan: 'rent', modelId: offer.modelId, consent: true })
+  const { applications } = await grab('GET', '/partner')
+  const of = (n) => applications.find((a) => a.driver.phone === phone(n)).income_report.practice
+  assert.equal(of(7), false)
+  assert.equal(of(1), true)
 })
 
 test('a driver who asked before there were records gets one when staff open the list', async () => {

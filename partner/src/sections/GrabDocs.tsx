@@ -5,7 +5,7 @@
  */
 import type { ApiApplication, IncomeReport } from '../api'
 import { dayTime, usd, usd2 } from '../data'
-import { Icon } from '../ui'
+import { Icon, PracticeTag } from '../ui'
 
 type Props = { a: ApiApplication; report: IncomeReport | null; showEarnings: boolean }
 /** The full report, or the list's own numbers while it loads (they may leave out earnings). */
@@ -57,7 +57,7 @@ export function EarningsBars({ months }: { months: { month: string; earnings_usd
 export function GrabDocs({ a, report, showEarnings }: Props) {
   const r: Report = report ?? { ...a.income_report, id: '', source: 'mock', period_end: null, created_at: a.created_at, consent: null }
   const issued = r.created_at ?? a.created_at
-  const verified = r.source === 'grab_api'
+  const verified = !r.practice && r.source === 'grab_api'
   const months = (showEarnings && r.monthly_earnings) || []
   const pay = showEarnings ? paymentOf(a, r) : null
 
@@ -68,7 +68,7 @@ export function GrabDocs({ a, report, showEarnings }: Props) {
           <Icon name="file" size={22} />
         </span>
         <div className="gd-body">
-          <b>Grab earnings report</b>
+          <b className="pe-title">Grab earnings report {r.practice && <PracticeTag />}</b>
           <small>
             {r.id ? refOf(r.id) + ' · ' : ''}Issued by Grab {dayTime(issued)}
             {r.period_end && ` · period to ${fullDay(r.period_end)}`}
@@ -79,9 +79,7 @@ export function GrabDocs({ a, report, showEarnings }: Props) {
           Open
         </button>
       </div>
-      {months.length > 0 && (
-        <EarningsBars months={months} />
-      )}
+      {months.length > 0 && <EarningsBars months={months} />}
       {pay && (
         <div className="gd-pay">
           <div>
@@ -141,6 +139,8 @@ function openRecord(a: ApiApplication, r: Report, showEarnings: boolean) {
   td { padding: 9px 0; border-bottom: 1px solid #eee; }
   td:last-child { text-align: right; font-weight: 600; }
   .box { background: #f2fbf6; border-radius: 10px; padding: 12px 14px; font-size: 13px; }
+  .practice { padding: 3px 10px; border-radius: 99px; background: #fff3d6; color: #8a5a00; font-size: 13px; vertical-align: middle; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .box.warn { background: #fff3d6; color: #6b4600; margin: 8px 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   h2 { font-size: 15px; margin: 24px 0 8px; }
   .bars { display: flex; gap: 14px; align-items: flex-end; border-bottom: 1px solid #ccc; }
   .bars div { flex: 1; text-align: center; font-size: 13px; font-weight: 600; }
@@ -151,7 +151,8 @@ function openRecord(a: ApiApplication, r: Report, showEarnings: boolean) {
   @media print { button { display: none; } }
 </style></head><body>
 <header><b>Grab</b><span class="muted">Ref ${esc(refOf(r.id || a.id))}</span></header>
-<h1>Driver earnings report</h1>
+<h1>Driver earnings report${r.practice ? ' <span class="practice">Practice data</span>' : ''}</h1>
+${r.practice ? '<div class="box warn">These numbers are made up for practice. They are not from the driver’s real work with Grab.</div>' : ''}
 <div class="muted">Issued by Grab on ${esc(fullDay(r.created_at ?? a.created_at))} for ${esc(a.loan?.bank_name ?? a.ev_model.maker_name)}</div>
 <table>${rows.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table>
 ${months.length ? `<h2>Earnings by month</h2><div class="bars">${months.map((m) => `<div>${esc(usd(m.earnings_usd))}<i style="height:${Math.round((m.earnings_usd / top) * 90)}px"></i></div>`).join('')}</div><div class="names">${months.map((m) => `<span>${esc(monthName(m.month))}</span>`).join('')}</div>` : ''}

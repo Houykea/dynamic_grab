@@ -1331,6 +1331,10 @@
               "trips_per_month": {
                 "type": "integer"
               },
+              "practice": {
+                "type": "boolean",
+                "description": "True when the numbers are made up for practice. False when they are the driver's real Grab record."
+              },
               "rating": {
                 "type": [
                   "number",
@@ -1502,6 +1506,10 @@
           },
           "trips_per_month": {
             "type": "integer"
+          },
+          "practice": {
+            "type": "boolean",
+            "description": "True when the numbers are made up for practice. False when they are the driver's real Grab record."
           },
           "avg_monthly_earnings_usd": {
             "type": "number"

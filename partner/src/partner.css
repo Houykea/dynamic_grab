@@ -2784,7 +2784,8 @@ a.gd-tile:hover {
 .pe-title {
   display: flex;
   align-items: center;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 2px 8px;
 }
 .pe-static tbody tr {
   cursor: default;
