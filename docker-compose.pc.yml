@@ -1,0 +1,13 @@
+# Runs a released version on this computer, with the database on this computer (never the live one).
+#
+#   docker compose -f docker-compose.yml -f docker-compose.pc.yml up -d
+#
+# For another version, change the number after "grabev:".
+services:
+  site:
+    build: !reset null
+    image: sorchannorakpitou/grabev:6
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@db:5432/evp
+      SECRET: "" # the one in the "secret" volume, which opens this database's partner keys
+      PUBLIC_URL: http://localhost:8090
