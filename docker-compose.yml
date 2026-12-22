@@ -11,8 +11,10 @@ services:
     image: postgres:16-alpine
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres # only reachable from the site's container
+      POSTGRES_PASSWORD: postgres # the port is open to this computer only
       POSTGRES_DB: evp
+    ports:
+      - "127.0.0.1:5435:5432" # for a database app such as TablePlus, on this computer only
     volumes:
       - db-data:/var/lib/postgresql/data
     healthcheck:

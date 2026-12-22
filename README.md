@@ -26,28 +26,23 @@ browser    localhost:8090  --->  site  :8080   driver app, portal, API
 TablePlus  localhost:5435  --->  db    :5432   Postgres
 ```
 
-| On your PC | In Docker | Set in |
-| --- | --- | --- |
-| 8090 | `site` 8080 | `docker-compose.yml` |
-| 5435 | `db` 5432 | `docker-compose.override.yml` |
+| On your PC | In Docker |
+| --- | --- |
+| 8090 | `site` 8080 |
+| 5435 | `db` 5432 |
+
+Both are set in `docker-compose.yml`.
 
 `127.0.0.1:5435->5432` reads: port 5435 on your PC leads to port 5432 in the container. Only your PC can use it. A port without an arrow, such as `5432/tcp`, is open only inside Docker.
 
 ### See the data in TablePlus
 
-1. Create `docker-compose.override.yml` next to `docker-compose.yml`, if it is not there yet:
-
-   ```yaml
-   services:
-     db:
-       ports:
-         - '127.0.0.1:5435:5432'
-   ```
-
-2. Run `docker compose up -d`.
-3. Connect with host `127.0.0.1`, port `5435`, user `postgres`, password `postgres`, database `evp`, SSL off.
+1. Start with `docker compose up -d`.
+2. Connect with host `127.0.0.1`, port `5435`, user `postgres`, password `postgres`, database `evp`, SSL off.
 
 Accounts are in the schema `hosting`, applications in `public`.
+
+When you host this on a server, remove the 5435 line so the database stays private.
 
 ## From sign-up to handover
 
