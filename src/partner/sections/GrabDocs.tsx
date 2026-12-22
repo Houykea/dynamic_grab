@@ -53,7 +53,7 @@ export function GrabDocs({ a, report, showEarnings }: Props) {
             {r.id ? refOf(r.id) + ' · ' : ''}Issued by Grab {dayTime(issued)}
             {r.period_end && ` · period to ${fullDay(r.period_end)}`}
           </small>
-          <span className={'gd-tag' + (verified ? ' ok' : '')}>{verified ? 'From Grab’s records' : 'Demo data'}</span>
+          {verified && <span className="gd-tag ok">From Grab’s records</span>}
         </div>
         <button type="button" className="gp-btn small outline" onClick={() => openRecord(a, r, showEarnings)}>
           Open
@@ -142,8 +142,6 @@ function openRecord(a: ApiApplication, r: Report, showEarnings: boolean) {
   .bars i { display: block; max-width: 40px; margin: 4px auto 0; background: #008f45; border-radius: 4px 4px 0 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .names { display: flex; gap: 14px; color: #666; font-size: 13px; }
   .names span { flex: 1; text-align: center; }
-  .box + .box { margin-top: 10px; }
-  .demo { background: #fff6e0; }
   button { margin-top: 24px; padding: 10px 18px; border: 0; border-radius: 8px; background: #00b14f; color: #fff; font-weight: 600; cursor: pointer; }
   @media print { button { display: none; } }
 </style></head><body>
@@ -154,7 +152,6 @@ function openRecord(a: ApiApplication, r: Report, showEarnings: boolean) {
 ${months.length ? `<h2>Earnings by month</h2><div class="bars">${months.map((m) => `<div>${esc(usd(m.earnings_usd))}<i style="height:${Math.round((m.earnings_usd / top) * 90)}px"></i></div>`).join('')}</div><div class="names">${months.map((m) => `<span>${esc(monthName(m.month))}</span>`).join('')}</div>` : ''}
 ${pay ? `<h2>Repayment</h2><table><tr><td>${esc(pay.label)}</td><td>${esc(usd2(pay.perDay))} a day, about ${esc(usd(pay.perMonth))} a month</td></tr><tr><td>Share of average earnings</td><td>${esc(pay.share)}%</td></tr><tr><td>How it is paid</td><td>Daily, from Grab earnings</td></tr></table><p class="muted">Once the driver has the EV, Grab takes the payment from their earnings each day and sends it to ${esc(pay.to)}.</p>` : ''}
 ${r.consent ? `<div class="box">Shared with the driver’s permission, given in the Grab app on ${esc(fullDay(r.consent.given_at))}:<br>“${esc(r.consent.text)}”</div>` : ''}
-${r.source === 'grab_api' ? '' : '<p class="box demo">Demo: these numbers are sample data, not taken from Grab’s systems.</p>'}
 <button onclick="print()">Print or save as PDF</button>
 </body></html>`)
   w.document.close()

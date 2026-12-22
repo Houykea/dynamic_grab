@@ -9,7 +9,7 @@ import { BottomNav, LangToggle } from '@/components/screen'
 import { IconButton } from '@/components/ui/bits'
 import { Text } from '@/components/ui/text'
 import { DOCS, KIND_OF, ME, SAMPLE_MODELS, SAMPLE_OFFERS, SAMPLE_PRODUCTS, daily, makerDaily, packageOf, rankPackages, rateText, usd, usd2, type MakerPlan, type Offer, type Package } from '@/data/loans'
-import { EV_TYPES } from '@/data/partners'
+import { EV_TYPES, INCOME_REPORT } from '@/data/partners'
 import { useT } from '@/lib/i18n'
 import type { PortalDriver, Stage } from '@/lib/portal'
 import { nav, useDriver } from '@/lib/store'
@@ -262,6 +262,8 @@ function RequestTracker({ onSwitch }: { onSwitch: (path: 'bank' | 'maker') => vo
         </Text>
       </View>
 
+      <SentByGrab partner={partner} sentAt={d.events[0]?.at} />
+
       {d.stage === 'bank_review' && loan?.docsRequested && product && (
         <View className="gap-2 rounded-2xl bg-white p-3">
           <Text weight="bold">{t('Bring these to {p}', { p: partner })}</Text>
@@ -302,6 +304,40 @@ function RequestTracker({ onSwitch }: { onSwitch: (path: 'bank' | 'maker') => vo
         </View>
       )}
     </Glass>
+  )
+}
+
+/** The document Grab issued and sent with the request: the driver can see exactly what the bank or maker got. */
+function SentByGrab({ partner, sentAt }: { partner: string; sentAt?: string }) {
+  const { t } = useT()
+  const [open, setOpen] = useState(false)
+  const when = sentAt ? new Date(sentAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : ''
+  return (
+    <View className="gap-2 rounded-2xl bg-white p-3">
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} className="min-h-12 flex-row items-center gap-3">
+        <View className="h-10 w-10 items-center justify-center rounded-xl" style={{ backgroundColor: '#E6F7EE' }}>
+          <Icon name="list" size={20} color={GREEN} />
+        </View>
+        <View className="flex-1">
+          <Text weight="bold">{t('Grab income report')}</Text>
+          <Text className="text-xs text-muted">{when ? t('Issued by Grab · sent to {p} on {date}', { p: partner, date: when }) : t('Issued by Grab · sent to {p}', { p: partner })}</Text>
+        </View>
+        <Text weight="semibold" className="text-primary">
+          {open ? t('Hide') : t('View')}
+        </Text>
+      </Pressable>
+      {open && (
+        <View className="gap-1.5 border-t pt-2" style={{ borderColor: '#E3E6EA' }}>
+          {INCOME_REPORT.map(([k, v]) => (
+            <View key={k} className="flex-row justify-between gap-3">
+              <Text className="flex-1 text-muted">{t(k)}</Text>
+              <Text weight="semibold">{v}</Text>
+            </View>
+          ))}
+          <Text className="pt-1 text-xs text-muted">{t('Only {p} sees it, because you agreed to share it.', { p: partner })}</Text>
+        </View>
+      )}
+    </View>
   )
 }
 
