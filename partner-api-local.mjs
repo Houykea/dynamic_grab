@@ -8,6 +8,7 @@
 //   PARTNER_DB_PORT  the port of that Postgres (default: 5434)
 //   PG_BIN           the folder with initdb and pg_ctl (default: the newest installed Postgres)
 //   DATABASE_URL     use a database that is already running instead
+//   PORTAL_URL       where the driver app's requests are (default: http://localhost:5180/api/db)
 import { spawnSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -82,9 +83,13 @@ if (!process.env.DATABASE_URL) {
     const seeded = spawnSync(process.execPath, [join(NEST, 'scripts/demo-seed.mjs')], { env: { ...process.env, DATABASE_URL: DB_URL }, stdio: ['ignore', 'ignore', 'inherit'] })
     if (seeded.status) fail('The demo data could not be added.')
   })
+  // The driver app's tables (rent to buy, trade-in, payments). Safe to run again, so older databases get them too.
+  await withDb(DB_URL, (evp) => evp.query(readFileSync(join(ROOT, 'partner-api/database/ev_pathway_driver_side.sql'), 'utf8')))
 }
 
 process.env.DATABASE_URL = DB_URL
+// Picks up loan and rent requests from the driver app, through the website's /api/db
+process.env.PORTAL_URL ??= 'http://localhost:5180/api/db'
 const { createApp } = await import(pathToFileURL(join(NEST, 'dist', 'main.js')).href)
 const app = await createApp()
 await app.listen(PORT, '127.0.0.1')
