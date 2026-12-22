@@ -5,12 +5,10 @@
 //
 // Keys stay on the server. Postgres has their hash for the API, and a sealed copy so the partner can read its own.
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { dirname } from 'node:path'
 import { Problem, q, transaction } from './db.mjs'
+import { SECRET } from './secret.mjs'
 
 const API = `http://127.0.0.1:${process.env.API_PORT ?? 3000}`
-const SECRET_FILE = process.env.SECRET_FILE ?? new URL('../.data/secret', import.meta.url).pathname
 
 /** The licence number of a partner registered in the portal is "PORTAL-" and its portal id. */
 const portalId = (licence) => licence.replace(/^PORTAL-/, '')
@@ -35,16 +33,6 @@ export async function createKeyTable() {
     primary key (partner_id, mode)
   )`)
 }
-/** Kept outside the database, so a copy of the database alone opens no key. SECRET is for hosts that lose files on a restart. */
-function secret() {
-  if (process.env.SECRET) return createHash('sha256').update(process.env.SECRET).digest()
-  if (!existsSync(SECRET_FILE)) {
-    mkdirSync(dirname(SECRET_FILE), { recursive: true })
-    writeFileSync(SECRET_FILE, randomBytes(32).toString('hex'), { mode: 0o600 })
-  }
-  return Buffer.from(readFileSync(SECRET_FILE, 'utf8').trim(), 'hex')
-}
-const SECRET = secret()
 function seal(text) {
   const iv = randomBytes(12)
   const c = createCipheriv('aes-256-gcm', SECRET, iv)

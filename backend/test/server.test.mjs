@@ -9,16 +9,17 @@ const run = Date.now().toString().slice(-7)
 /** One browser: keeps its own sign-in. */
 function browser() {
   const jar = new Map()
-  return async (method, path, body, headers = {}) => {
+  const send = async (method, path, body, headers = {}) => {
     const r = await fetch(BASE + '/api' + path, {
       method,
       headers: { cookie: [...jar].map((c) => c.join('=')).join('; '), origin: BASE, 'content-type': 'application/json', ...headers },
       body: body && JSON.stringify(body),
     })
-    const set = r.headers.get('set-cookie')
-    if (set) jar.set(...set.split(';')[0].split('='))
+    for (const set of r.headers.getSetCookie()) jar.set(...set.split(';')[0].split('='))
     return { status: r.status, json: await r.json() }
   }
+  send.jar = jar
+  return send
 }
 const grab = browser()
 const bank = browser()
@@ -164,6 +165,21 @@ test('a new bank: invite, password, sandbox, and live only after Grab says so', 
   assert.ok(ok(await driver('GET', '/driver')).products.some((p) => p.name === 'New loan'))
 })
 
+test('sign-in: the refresh token gets a new JWT, and only our JWTs count', async () => {
+  const { jar } = driver
+  const [jwt, refresh] = [jar.get('grabev_driver_jwt'), jar.get('grabev_driver')]
+  const as = (cookies) => nobody('GET', '/driver', undefined, { cookie: cookies })
+  const encode = (o) => Buffer.from(JSON.stringify(o)).toString('base64url')
+  const [head, claims, signature] = jwt.split('.')
+  assert.equal((await as('grabev_driver_jwt=' + jwt)).status, 200)
+  assert.equal((await as('grabev_driver_jwt=' + [head, encode({ ...JSON.parse(Buffer.from(claims, 'base64url')), name: 'Someone' }), signature].join('.'))).status, 401)
+  assert.equal((await as('grabev_driver_jwt=' + [encode({ alg: 'none', typ: 'JWT' }), claims, ''].join('.'))).status, 401)
+  jar.delete('grabev_driver_jwt') // as after 15 minutes
+  ok(await driver('GET', '/driver'))
+  assert.ok(jar.get('grabev_driver_jwt'), 'a new JWT')
+  assert.equal(jar.get('grabev_driver'), refresh)
+})
+
 test('passwords: change, reset, switch off, and too many tries', async () => {
   assert.equal((await driver('POST', '/driver/password', { current: 'wrong', password: 'driver-pass-2' })).status, 422)
   ok(await driver('POST', '/driver/password', { current: 'driver-pass-1', password: 'driver-pass-2' }))
@@ -178,6 +194,8 @@ test('passwords: change, reset, switch off, and too many tries', async () => {
   assert.equal((await driver2('GET', '/driver')).status, 401)
   const tries = await Promise.all(Array.from({ length: 12 }, () => nobody('POST', '/driver/login', { login: '098' + run, password: 'guess' })))
   assert.ok(tries.some((r) => r.status === 429))
+  const before = [...driver.jar].map((c) => c.join('=')).join('; ')
   ok(await driver('POST', '/driver/logout', {}))
+  assert.equal((await nobody('GET', '/driver', undefined, { cookie: before })).status, 401, 'the old cookies are useless')
   assert.equal((await driver('GET', '/driver')).status, 401)
 })

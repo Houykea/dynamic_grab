@@ -59,7 +59,7 @@ async function signOut({ req, res }) {
   return {}
 }
 async function newPassword({ me, body, req }) {
-  await accounts.changePassword(me.id, body, accounts.tokenOf(req))
+  await accounts.changePassword(me.id, body, accounts.refreshTokenOf(req))
   return {}
 }
 
@@ -186,7 +186,7 @@ async function apiRoute(path, req, res) {
     if (!route) throw new Problem('Not found.', { status: 404 })
     if (req.method !== 'GET' && !fromOurPage(req)) throw new Problem('Open the page at its own address.', { status: 403 })
     const [roles, work] = route
-    const me = await accounts.whoIs(req)
+    const me = await accounts.whoIs(req, res)
     if (roles.length && !me) throw new Problem('Sign in first.', { status: 401, code: 'signed_out' })
     if (roles.length && !roles.includes(me.role)) throw new Problem('Your account cannot do this.', { status: 403 })
     const body = req.method === 'POST' ? await readBody(req) : null

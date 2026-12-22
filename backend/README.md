@@ -22,6 +22,15 @@ The API for partners is described in [API.md](API.md) and at `/v1/docs`.
 
 Passwords are stored as scrypt hashes. Eight wrong passwords block a login for 15 minutes.
 
+## Sign-in
+
+Signing in sets two HttpOnly cookies:
+
+- **JWT**, 15 minutes: who is signed in. It is checked without the database.
+- **Refresh token**, 60 days for drivers, 7 for partners, 1 for Grab staff: gets the next JWT. Only its hash is in `hosting.sessions`.
+
+A new password, a reset or a switched-off account counts at once. The server remembers this in memory, so run one copy of it.
+
 ## Settings
 
 | Variable | Default | What it does |
@@ -31,7 +40,7 @@ Passwords are stored as scrypt hashes. Eight wrong passwords block a login for 1
 | `PORT` | 8080 | Port of the site |
 | `API_PORT` | 3000 | Port of the partner API inside the machine |
 | `PUBLIC_URL` | on Render its own address, else `http://localhost:PORT` | The address people open. With `https://`, sign-in cookies need HTTPS |
-| `SECRET_FILE` | `backend/.data/secret` | Key that unlocks the partners' API keys. Keep it with your backups |
+| `SECRET_FILE` | `backend/.data/secret` | Key that unlocks the partners' API keys and signs the JWTs. Keep it with your backups |
 | `SECRET` | none | The same key as text, for a host without a disk. Used instead of `SECRET_FILE`. Never change it |
 
 ## Run without Docker

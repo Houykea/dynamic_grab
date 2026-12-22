@@ -1,10 +1,14 @@
 // Accounts and sign-in, for drivers, banks, EV makers and Grab staff.
 //
 // Drivers sign in with their phone number, everyone else with their work email.
-// Passwords are kept as scrypt hashes and sessions as SHA-256 hashes, so the database never has a usable secret.
+// A sign-in is a short-lived JWT plus a refresh token. Passwords are kept as scrypt hashes and refresh tokens as SHA-256 hashes, so the database never has a usable secret.
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
+import { createRequire } from 'node:module'
 import { promisify } from 'node:util'
 import { Problem, q, transaction } from './db.mjs'
+import { JWT_KEY } from './secret.mjs'
+
+const jwt = createRequire(new URL('../api/package.json', import.meta.url))('jsonwebtoken')
 
 const hashOf = promisify(scrypt)
 const sha = (s) => createHash('sha256').update(s).digest('hex')
@@ -150,6 +154,7 @@ export async function resendProfile(accountId, m) {
     if (!row) throw new Problem('Grab has already checked your account.')
     await sql(`update hosting.accounts set name = $2 where id = $1`, [accountId, name])
   })
+  endJwts(accountId) // the name is in them
 }
 
 export async function signIn({ login: typed, password }, roles) {
@@ -175,36 +180,77 @@ export async function changePassword(accountId, { current, password }, keepToken
   await q(`update hosting.accounts set password_hash = $2 where id = $1`, [accountId, await hashPassword(goodPassword(password))])
   // Signs out every other device
   await q(`delete from hosting.sessions where account_id = $1 and token_hash <> $2`, [accountId, sha(keepToken ?? '')])
+  endJwts(accountId)
 }
 
-/* ---------------- sessions ---------------- */
-export function tokenOf(req) {
-  const start = cookieFor(req) + '='
-  const found = (req.headers.cookie ?? '').split(/;\s*/).find((c) => c.startsWith(start))
-  return found?.slice(start.length)
+/* ---------------- sign-in tokens ---------------- */
+// Two HttpOnly cookies. The JWT says who is signed in and is checked without the database, for 15 minutes.
+// The long-lived refresh token is in hosting.sessions. It gets the next JWT, and deleting it signs the device out.
+const JWT_MINUTES = 15
+const started = Date.now()
+const renewAfter = new Map() // account id -> JWTs made before this time no longer count
+
+/** Something about this account changed: its JWTs stop now, and each device needs its refresh token for a new one. */
+function endJwts(accountId) {
+  const now = Date.now()
+  for (const [id, time] of renewAfter) if (now - time > JWT_MINUTES * 60_000) renewAfter.delete(id)
+  renewAfter.set(accountId, now)
 }
+function cookieValue(req, name) {
+  const found = (req.headers.cookie ?? '').split(/;\s*/).find((c) => c.startsWith(name + '='))
+  return found?.slice(name.length + 1)
+}
+export const refreshTokenOf = (req) => cookieValue(req, cookieFor(req))
+const jwtCookie = (name) => name + '_jwt'
 const secure = () => (/^https:/.test(process.env.PUBLIC_URL ?? '') ? '; Secure' : '')
+const cookie = (name, value, seconds) => `${name}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${seconds}${secure()}`
+
+function newJwt(a, madeAt) {
+  const claims = { role: a.role, login: a.login, name: a.name, partner_id: a.partner_id, made_at: madeAt }
+  return jwt.sign(claims, JWT_KEY, { algorithm: 'HS256', subject: a.id, expiresIn: JWT_MINUTES * 60 })
+}
+/** The account in a JWT that still counts, or null. */
+function readJwt(token) {
+  try {
+    const { sub: id, role, login, name, partner_id, made_at } = jwt.verify(token, JWT_KEY, { algorithms: ['HS256'] })
+    // JWTs from before a restart are renewed too, because renewAfter is only in memory
+    return made_at > (renewAfter.get(id) ?? started) ? { id, role, login, name, partner_id } : null
+  } catch {
+    return null // expired, or not ours
+  }
+}
+
 export async function openSession(account, res) {
+  const madeAt = Date.now()
   const token = randomBytes(32).toString('hex')
   const days = DAYS[account.role]
   await q(`insert into hosting.sessions (token_hash, account_id, expires_at) values ($1, $2, now() + make_interval(days => $3))`, [sha(token), account.id, days])
-  res.setHeader('Set-Cookie', `${cookieOf(account.role)}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${days * 86400}${secure()}`)
+  const name = cookieOf(account.role)
+  res.setHeader('Set-Cookie', [cookie(name, token, days * 86400), cookie(jwtCookie(name), newJwt(account, madeAt), JWT_MINUTES * 60)])
 }
 export async function closeSession(req, res) {
-  const token = tokenOf(req)
-  if (token) await q(`delete from hosting.sessions where token_hash = $1`, [sha(token)])
-  res.setHeader('Set-Cookie', `${cookieFor(req)}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure()}`)
+  const token = refreshTokenOf(req)
+  const [s] = token ? await q(`delete from hosting.sessions where token_hash = $1 returning account_id`, [sha(token)]) : []
+  if (s) endJwts(s.account_id)
+  const name = cookieFor(req)
+  res.setHeader('Set-Cookie', [cookie(name, '', 0), cookie(jwtCookie(name), '', 0)])
 }
-/** Who is signed in on this request, or null. */
-export async function whoIs(req) {
-  const token = tokenOf(req)
+/** Who is signed in on this request, or null. Without a JWT that counts, the refresh token gets a new one. */
+export async function whoIs(req, res) {
+  const name = cookieFor(req)
+  const signedIn = readJwt(cookieValue(req, jwtCookie(name)))
+  if (signedIn) return signedIn
+  const token = refreshTokenOf(req)
   if (!token) return null
+  const madeAt = Date.now() // before the database is read, so a change made meanwhile still ends this JWT
   const [a] = await q(
     `select a.id, a.role, a.login, a.name, a.partner_id from hosting.sessions s join hosting.accounts a on a.id = s.account_id
       where s.token_hash = $1 and s.expires_at > now() and a.disabled_at is null`,
     [sha(token)],
   )
-  return a ?? null
+  if (!a) return null
+  res.setHeader('Set-Cookie', cookie(jwtCookie(name), newJwt(a, madeAt), JWT_MINUTES * 60))
+  return a
 }
 
 /* ---------------- what Grab staff do ---------------- */
@@ -231,6 +277,7 @@ export async function resetPassword({ id }) {
   const [a] = await q(`update hosting.accounts set password_hash = $2 where id = $1 returning login`, [id, await hashPassword(password)])
   if (!a) throw new Problem('This account does not exist.')
   await q(`delete from hosting.sessions where account_id = $1`, [id])
+  endJwts(id)
   wrong.delete(a.login)
   return { login: a.login, password }
 }
@@ -238,6 +285,7 @@ export async function switchAccount({ id, off }, me) {
   if (id === me.id) throw new Problem('You cannot switch off your own account.')
   await q(`update hosting.accounts set disabled_at = case when $2 then now() end where id = $1`, [id, !!off])
   if (off) await q(`delete from hosting.sessions where account_id = $1`, [id])
+  endJwts(id)
 }
 
 /** Grab found the driver in its records: from now on they can apply. Safe to repeat, to update the record. */
