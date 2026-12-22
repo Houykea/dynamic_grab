@@ -20,7 +20,7 @@ type DriverAccount = {
   grab_driver_id: string | null // filled in with the approval
   area: string
   vehicle: VehicleType
-  status: 'pending' | 'verified' | 'sent_back'
+  status: 'new' | 'pending' | 'verified' | 'sent_back' // new: signed up, but has not asked for the check
   note: string | null
   months_on_grab: number | null
   trips_per_month: number | null
@@ -86,6 +86,7 @@ function NewPassword({ made, onClose }: { made: Made; onClose: () => void }) {
 
 /* ---------------- drivers ---------------- */
 const DRIVER_STATUS = {
+  new: { label: 'Not asked yet', tone: 'grey' },
   pending: { label: 'To check', tone: 'amber' },
   verified: { label: 'Checked', tone: 'green' },
   sent_back: { label: 'Sent back', tone: 'grey' },
@@ -97,8 +98,11 @@ export function SignUps() {
   const [openId, setOpenId] = useState<string | null>(null)
   const [made, setMade] = useState<Made>()
   const [q, setQ] = useState('')
+  const [list, setList] = useState<'check' | 'all'>('check')
   const all = people?.drivers ?? []
-  const rows = all.filter((d) => (d.name + ' ' + (d.grab_driver_id ?? '') + ' ' + d.phone).toLowerCase().includes(q.toLowerCase()))
+  const toCheck = all.filter((d) => d.status === 'pending')
+  // A search looks through everyone, so a driver on the phone is found whatever list is open
+  const rows = (list === 'check' && !q.trim() ? toCheck : all).filter((d) => (d.name + ' ' + (d.grab_driver_id ?? '') + ' ' + d.phone).toLowerCase().includes(q.toLowerCase()))
   const open = all.find((d) => d.id === openId)
   const show = (id: string | null) => {
     setError('')
@@ -106,14 +110,20 @@ export function SignUps() {
   }
   return (
     <>
-      <PageHead title="Driver accounts" sub="Check new drivers here. Then they can ask for a loan or EV." />
+      <PageHead title="Driver accounts" sub="Check the drivers who asked for an EV. Then they can apply for a loan or rental." />
       {made && <NewPassword made={made} onClose={() => setMade(undefined)} />}
       <ErrorLine>{failed}</ErrorLine>
       {!people && !failed && <TableSkeleton cols={5} />}
       {people && (
         <>
           <div className="gp-filterbar">
-            <span className="gp-fine">{all.filter((d) => d.status === 'pending').length} to check, {all.length} in total</span>
+            <div className="gp-chips" role="group" aria-label="Which drivers">
+              {([['check', 'To check', toCheck.length], ['all', 'All drivers', all.length]] as const).map(([id, label, n]) => (
+                <button key={id} type="button" aria-pressed={list === id} onClick={() => setList(id)}>
+                  {label} <span>{n}</span>
+                </button>
+              ))}
+            </div>
             <label className="gp-search">
               <Icon name="search" size={18} />
               <span className="gp-sr">Search drivers</span>
@@ -155,7 +165,7 @@ export function SignUps() {
                 </table>
               </div>
             ) : (
-              <Empty title={all.length ? 'No drivers match' : 'No drivers yet'}>{all.length ? 'Clear the search.' : 'Drivers appear here when they sign up in the app.'}</Empty>
+              <Empty title={q.trim() ? 'No drivers match' : all.length ? 'Nobody to check' : 'No drivers yet'}>{q.trim() ? 'Clear the search.' : 'Drivers appear here when they ask for an EV in the app.'}</Empty>
             )}
           </Panel>
         </>
@@ -175,7 +185,11 @@ export function SignUps() {
                 ...(open.note ? [['Note', open.note] as [string, string]] : []),
               ]}
             />
-            <RecordForm key={open.id} d={open} busy={busy} error={error} setError={setError} change={change} onDone={() => show(null)} />
+            {open.status === 'new' ? (
+              <p className="gp-fine">This driver has an account but has not asked for an EV yet. You can check them after they ask in the app.</p>
+            ) : (
+              <RecordForm key={open.id} d={open} busy={busy} error={error} setError={setError} change={change} onDone={() => show(null)} />
+            )}
             <div className="ax-act">
               <h3>Sign-in</h3>
               <div className="px-actions">

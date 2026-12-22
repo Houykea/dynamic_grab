@@ -143,7 +143,7 @@ function SignUpForm({ onBack }: { onBack: () => void }) {
         <Field label="Phone number" hint="Use the same phone number you use for Grab." value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" placeholder="012 345 678" />
         <Field label="Password" hint="8 characters or more" value={password} onChangeText={setPassword} secret autoComplete="new-password" />
       </Section>
-      <Text className="px-1 text-sm text-muted">Grab uses your phone number to find your trips and earnings. Others see them only if you say yes.</Text>
+      <Text className="px-1 text-sm text-muted">Grab looks up your trips and earnings only when you ask for an EV. Others see them only if you say yes.</Text>
       {!!problem && <Problem text={problem} />}
       <BigButton label={busy ? 'Sending…' : 'Create account'} disabled={!ready || busy} onPress={() => send(() => signUp({ ...d, phone, password }))} />
     </Screen>
@@ -155,11 +155,43 @@ export function CheckedOnly({ children }: { children: ReactNode }) {
   return useView().record ? children : <Waiting />
 }
 
+/** A driver who has not asked yet: what Grab looks at, why, and the one button that asks. */
+function Ask() {
+  const { ask } = useDriver()
+  const { busy, problem, send } = useSend()
+  return (
+    <Screen title="EV Smart Loan" right={<LangToggle />} tabs={<BottomNav active="smartloan" />}>
+      <Hero title="Get your own EV" text="Loans and rentals for Grab drivers. You pay a little each day." />
+      <Section title="First, Grab checks you">
+        <Text>Banks and EV makers want to know that you can pay. Your work with Grab shows it, so you do not need a credit history.</Text>
+        {(
+          [
+            ['calendar', 'How long you drive with Grab'],
+            ['tuktuk', 'Your trips and your rating'],
+            ['money', 'What you earn each month'],
+          ] as const
+        ).map(([pic, text]) => (
+          <View key={text} className="flex-row items-center gap-3">
+            <Asset name={pic} size={40} />
+            <Text weight="semibold" className="flex-1">
+              {text}
+            </Text>
+          </View>
+        ))}
+        {!!problem && <Problem text={problem} />}
+        <BigButton label={busy ? 'Sending…' : 'Ask Grab to check me'} disabled={busy} onPress={() => send(ask)} />
+        <Text className="text-center text-sm text-muted">It is free. You do not have to take a loan. Banks see nothing until you apply.</Text>
+      </Section>
+    </Screen>
+  )
+}
+
 function Waiting() {
   const { view, resend } = useDriver()
   const p = view!.profile
   const { busy, problem, send } = useSend()
   const [d, setD] = useState<Details>({ name: p.name, area: p.area, vehicle: p.vehicle })
+  if (p.status === 'new') return <Ask />
   if (p.status === 'sent_back')
     return (
       <Screen title="Check your details" right={<LangToggle />} tabs={<BottomNav active="smartloan" />}>

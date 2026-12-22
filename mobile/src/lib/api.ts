@@ -21,7 +21,7 @@ export type Profile = {
   grabDriverId: string | null // Grab staff fill it in when they approve the driver
   area: string
   vehicle: Vehicle
-  status: 'pending' | 'verified' | 'sent_back'
+  status: 'new' | 'pending' | 'verified' | 'sent_back' // new: has not asked Grab for the check yet
   note: string | null
   record: GrabRecord | null
 }

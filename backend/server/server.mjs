@@ -6,7 +6,7 @@
 //   /api/...     what the app and the portal use. Every call needs a sign-in; each account sees only its own data
 //
 // All data is in Postgres. Settings are in backend/README.md.
-import { createReadStream, existsSync, statSync } from 'node:fs'
+import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs'
 import { createServer, request } from 'node:http'
 import { extname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -41,6 +41,7 @@ await accounts.createAccountTables()
 await createKeyTable()
 await seed.ensureStaff()
 await portal.createPortalTable(seed.firstPortal())
+await q(readFileSync(new URL('../database/ev_pathway_lock.sql', import.meta.url), 'utf8')) // our own tables are closed too
 await savePartners((await portal.readPortal()).db.partners)
 if (!(await accounts.anyGrabAccount())) {
   const { GRAB_ADMIN_EMAIL: login, GRAB_ADMIN_PASSWORD: password } = process.env
@@ -106,6 +107,10 @@ const ROUTES = {
   'POST /api/driver/profile': [['driver'], async ({ me, body }) => {
     await accounts.resendProfile(me.id, body)
     return drivers.driverView({ ...me, name: String(body.name).trim() })
+  }],
+  'POST /api/driver/ask': [['driver'], async ({ me }) => {
+    await accounts.askForCheck(me.id)
+    return drivers.driverView(me)
   }],
   'POST /api/driver/apply': [['driver'], ({ me, body }) => drivers.apply(me, body)],
   'POST /api/driver/cancel': [['driver'], ({ me, body }) => drivers.cancel(me, body)],

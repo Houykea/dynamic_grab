@@ -141,7 +141,7 @@ export async function apply(account, m) {
   if (m.consent !== true) throw new Problem('Tick the box first.')
   const me = await profileOf(account)
   const rec = me.record
-  if (!rec) throw new Problem('Grab is still checking your account.')
+  if (!rec) throw new Problem(me.status === 'new' ? 'Ask Grab to check your account first.' : 'Grab is still checking your account.')
   const { products, models, offers } = await catalog()
   const model = models.find((x) => x.id === m.modelId)
   if (!model) throw new Problem('This EV is not available now.')

@@ -246,4 +246,17 @@ export const KM: Record<string, string> = {
   'Battery warranty': 'ការធានាថ្ម',
   'Tick the box first.': 'សូមចុចធីកក្នុងប្រអប់សិន។',
   'Sign in first.': 'សូមចូលគណនីសិន។',
+  // asking Grab for the check
+  'Ask Grab to check me': 'សុំ Grab ពិនិត្យខ្ញុំ',
+  'Ask Grab to check your account first.': 'សូមស្នើ Grab ពិនិត្យគណនីរបស់អ្នកជាមុនសិន។',
+  'Get your own EV': 'មានយានអគ្គិសនីផ្ទាល់ខ្លួន',
+  'Loans and rentals for Grab drivers. You pay a little each day.': 'កម្ចី និងការជួលសម្រាប់អ្នកបើកបរ Grab។ អ្នកបង់បន្តិចម្តងៗរាល់ថ្ងៃ។',
+  'First, Grab checks you': 'ដំបូង Grab ពិនិត្យអ្នក',
+  'Banks and EV makers want to know that you can pay. Your work with Grab shows it, so you do not need a credit history.': 'ធនាគារ និងក្រុមហ៊ុនយានអគ្គិសនី ចង់ដឹងថាអ្នកអាចបង់បាន។ ការងាររបស់អ្នកជាមួយ Grab បង្ហាញរឿងនេះ ដូច្នេះអ្នកមិនត្រូវការប្រវត្តិឥណទានទេ។',
+  'How long you drive with Grab': 'រយៈពេលដែលអ្នកបើកបរជាមួយ Grab',
+  'Your trips and your rating': 'ជើងដឹក និងផ្កាយវាយតម្លៃរបស់អ្នក',
+  'What you earn each month': 'ចំណូលរបស់អ្នករាល់ខែ',
+  'It is free. You do not have to take a loan. Banks see nothing until you apply.': 'ឥតគិតថ្លៃ។ អ្នកមិនចាំបាច់ខ្ចីប្រាក់ទេ។ ធនាគារមិនឃើញអ្វីទេ រហូតដល់អ្នកដាក់ពាក្យ។',
+  'Grab looks up your trips and earnings only when you ask for an EV. Others see them only if you say yes.': 'Grab មើលជើងដឹក និងចំណូលរបស់អ្នក តែពេលអ្នកស្នើសុំយានអគ្គិសនីប៉ុណ្ណោះ។ អ្នកដទៃឃើញបាន លុះត្រាតែអ្នកយល់ព្រម។',
+  'You will see loans and rentals when Grab is done.': 'អ្នកនឹងឃើញកម្ចី និងការជួល ពេល Grab ពិនិត្យរួច។',
 }

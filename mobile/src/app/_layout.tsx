@@ -9,6 +9,7 @@ import { Stack } from 'expo-router'
 import { View } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { LangProvider } from '@/lib/i18n'
+import { DemoProvider } from '@/demo/store'
 import { DriverProvider, useDriver } from '@/lib/store'
 import { Loading, SignIn } from '@/screens/auth'
 import '../../global.css'
@@ -19,12 +20,14 @@ function Pages() {
   if (view === undefined) return <Loading />
   if (view === null) return <SignIn />
   return (
-    <Stack screenOptions={{ headerShown: false }}>
-      {/* Bottom-bar destinations switch without a slide */}
-      {['index', 'earnings', 'smartloan', 'account'].map((name) => (
-        <Stack.Screen key={name} name={name} options={{ animation: 'none' }} />
-      ))}
-    </Stack>
+    <DemoProvider>
+      <Stack screenOptions={{ headerShown: false }}>
+        {/* Bottom-bar destinations switch without a slide */}
+        {['index', 'earnings', 'incentives', 'wallet', 'smartloan', 'account'].map((name) => (
+          <Stack.Screen key={name} name={name} options={{ animation: 'none' }} />
+        ))}
+      </Stack>
+    </DemoProvider>
   )
 }
 

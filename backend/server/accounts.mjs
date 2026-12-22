@@ -43,7 +43,7 @@ export async function createAccountTables() {
       grab_driver_id   text unique,             -- Grab staff fill it in when they approve the driver
       area             text not null,
       vehicle          text not null check (vehicle in ('tuktuk', 'moto', 'car')),
-      status           text not null default 'pending' check (status in ('pending', 'verified', 'sent_back')),
+      status           text not null default 'new' check (status in ('new', 'pending', 'verified', 'sent_back')), -- new: has not asked Grab for the check yet
       note             text,                    -- why Grab sent it back
       months_on_grab   int,
       trips_per_month  int,
@@ -54,7 +54,15 @@ export async function createAccountTables() {
       created_at       timestamptz not null default now()
     );
     -- Databases from before staff filled it in: drivers used to type it at sign-up. Safe to repeat, and saved IDs stay
-    alter table hosting.driver_profiles alter column grab_driver_id drop not null;`)
+    alter table hosting.driver_profiles alter column grab_driver_id drop not null;
+    -- Databases from when a sign-up went straight to Grab: 'new' is allowed now, and new sign-ups start with it. Drivers already there keep their status
+    alter table hosting.driver_profiles alter column status set default 'new';
+    do $$ begin
+      if not exists (select 1 from pg_constraint where conrelid = 'hosting.driver_profiles'::regclass and conname = 'driver_profiles_status_check' and pg_get_constraintdef(oid) like '%''new''%') then
+        alter table hosting.driver_profiles drop constraint if exists driver_profiles_status_check;
+        alter table hosting.driver_profiles add constraint driver_profiles_status_check check (status in ('new', 'pending', 'verified', 'sent_back'));
+      end if;
+    end $$;`)
   await q(`delete from hosting.sessions where expires_at < now()`)
 }
 
@@ -141,12 +149,15 @@ const vehicleOf = (v) => {
   if (!['tuktuk', 'moto', 'car'].includes(v)) throw new Problem('Choose your vehicle.')
   return v
 }
-/** Grab sent the sign-up back: the driver corrects it and it waits for Grab again. */
+/** The driver asks Grab to check them: from now on they are on the list Grab staff work through. Safe to repeat. */
+export const askForCheck = (accountId) => q(`update hosting.driver_profiles set status = 'pending' where account_id = $1 and status = 'new'`, [accountId])
+
+/** Grab sent the details back: the driver corrects them and they wait for Grab again. A driver who has not asked yet stays that way. */
 export async function resendProfile(accountId, m) {
   const name = text(m.name, 'your name')
   await transaction(async (sql) => {
     const [row] = await sql(
-      `update hosting.driver_profiles set area = $2, vehicle = $3, status = 'pending', note = null
+      `update hosting.driver_profiles set area = $2, vehicle = $3, status = case when status = 'new' then 'new' else 'pending' end, note = null
         where account_id = $1 and status <> 'verified' returning account_id`,
       [accountId, text(m.area, 'where you drive'), vehicleOf(m.vehicle)],
     )
@@ -299,6 +310,7 @@ export async function verifyDriver(m, me) {
   }
   const [driver] = await q(`select status, grab_driver_id from hosting.driver_profiles where account_id = $1`, [m.id])
   if (!driver) throw new Problem('This driver does not exist.')
+  if (driver.status === 'new') throw new Problem('This driver has not asked for the check yet.')
   const grabId = driver.status === 'verified' ? driver.grab_driver_id : grabIdOf(m.grabDriverId ?? driver.grab_driver_id)
   const months = whole(m.months, 'the months on Grab', 600)
   const trips = whole(m.trips, 'the trips a month', 5000)

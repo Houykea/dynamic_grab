@@ -87,12 +87,12 @@ export function IconButton({ name, label, onPress }: { name: IconName; label: st
 }
 
 /** Green top bar, scrolling body and an optional bottom bar. */
-export function Screen({ title, onBack, right, tabs, children }: { title: string; onBack?: () => void; right?: ReactNode; tabs?: ReactNode; children: ReactNode }) {
+export function Screen({ title, onBack, right, tabs, footer, partner, children }: { title: string; onBack?: () => void; right?: ReactNode; tabs?: ReactNode; footer?: ReactNode; partner?: boolean; children: ReactNode }) {
   const { top, bottom } = useSafeAreaInsets()
   return (
     <KeyboardAvoidingView className="flex-1 bg-white" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <StatusBar style="light" />
-      <View className="rounded-b-3xl bg-forest px-2 pb-2" style={{ paddingTop: top + 4 }}>
+      <View className={cn('rounded-b-3xl px-2 pb-2', partner ? 'bg-uc' : 'bg-forest')} style={{ paddingTop: top + 4 }}>
         <View className="min-h-14 flex-row items-center">
           {onBack ? <IconButton name="back" label="Back" onPress={onBack} /> : <View className="w-2" />}
           <Text weight="bold" className="flex-1 px-1 text-xl text-white" numberOfLines={1}>
@@ -102,9 +102,14 @@ export function Screen({ title, onBack, right, tabs, children }: { title: string
           <View className="w-1" />
         </View>
       </View>
-      <ScrollView className="flex-1" keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: tabs ? 24 : 24 + bottom }}>
+      <ScrollView className="flex-1" keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: tabs || footer ? 24 : 24 + bottom }}>
         {children}
       </ScrollView>
+      {footer && (
+        <View className="gap-2 border-t border-line px-4 pt-3" style={{ paddingBottom: 12 + (tabs ? 0 : bottom) }}>
+          {footer}
+        </View>
+      )}
       {tabs}
     </KeyboardAvoidingView>
   )

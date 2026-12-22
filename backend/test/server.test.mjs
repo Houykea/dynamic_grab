@@ -81,8 +81,38 @@ test('a bank and an EV maker add their offers, and rivals do not see them', asyn
   assert.deepEqual(ok(await bank('GET', '/portal')).db.partners.map((p) => p.id), ['p-grab', 'p-aba', 'p-byd', 'p-oinion'])
 })
 
-test('a new driver waits for Grab, then can apply', async () => {
+test('signing up asks Grab for nothing; the driver asks with the button', async () => {
+  const waiting = async () => ok(await grab('GET', '/partner')).signups
+  const before = await waiting()
   ok(await driver('POST', '/driver/signup', signUp(1)))
+  const v = ok(await driver('GET', '/driver'))
+  assert.equal(v.profile.status, 'new')
+  assert.equal(v.profile.record, null)
+  assert.equal(await waiting(), before, 'not on the list to check')
+  const id = await idOf(1)
+  const seen = async () => ok(await grab('GET', '/people')).drivers.find((d) => d.id === id).status
+  assert.equal(await seen(), 'new', 'staff can still find the driver')
+  // Nothing opens before the driver asks
+  const loan = { plan: 'loan', productId: v.products.find((p) => p.name === 'Test loan').id, modelId: v.models.find((m) => m.kind === 'tuk-tuk').id, term: 36, consent: true }
+  for (const plan of ['loan', 'rent', 'rtb']) {
+    const no = await driver('POST', '/driver/apply', { ...loan, plan })
+    assert.equal(no.status, 422, plan)
+    assert.equal(no.json.error, 'Ask Grab to check your account first.')
+  }
+  const early = await grab('POST', '/people/verify', { id, grabDriverId: driverId(1), months: 45, trips: 210, rating: 4.9, monthly: months })
+  assert.equal(early.json.error, 'This driver has not asked for the check yet.')
+  assert.equal((await grab('POST', '/people/sendback', { id, note: 'x' })).status, 422)
+  // Correcting the details is not asking
+  assert.equal(ok(await driver('POST', '/driver/profile', signUp(1))).profile.status, 'new')
+  // Only the driver can ask
+  for (const who of [nobody, bank, grab]) assert.equal((await who('POST', '/driver/ask', {})).status, 401)
+  assert.equal(ok(await driver('POST', '/driver/ask', {})).profile.status, 'pending')
+  ok(await driver('POST', '/driver/ask', {}))
+  assert.equal(await waiting(), before + 1, 'two taps are one driver to check')
+  assert.equal(await seen(), 'pending')
+})
+
+test('a driver who asked waits for Grab, then can apply', async () => {
   assert.equal((await nobody('POST', '/driver/signup', signUp(1))).status, 422, 'same phone')
   let v = ok(await driver('GET', '/driver'))
   assert.equal(v.profile.status, 'pending')
@@ -107,6 +137,7 @@ test('a new driver waits for Grab, then can apply', async () => {
   // Later changes to the record keep the ID, because the requests are saved under it
   ok(await grab('POST', '/people/verify', { ...record, grabDriverId: 'KH-OTHER-' + run }))
   ok(await grab('POST', '/people/verify', record))
+  assert.equal(ok(await driver('POST', '/driver/ask', {})).profile.status, 'verified', 'asking again changes nothing')
   assert.equal(ok(await driver('GET', '/driver')).profile.grabDriverId, driverId(1))
   v = ok(await driver('GET', '/driver'))
   assert.equal(v.profile.record.avgDaily, 24)
@@ -128,6 +159,7 @@ test('each side sees only its own', async () => {
   const { db } = ok(await bank('GET', '/portal'))
   assert.equal(db.partners.find((p) => p.id === 'p-byd').email, '')
   ok(await driver2('POST', '/driver/signup', signUp(8)))
+  ok(await driver2('POST', '/driver/ask', {}))
   const same = await grab('POST', '/people/verify', { id: await idOf(8), grabDriverId: driverId(1), months: 45, trips: 210, rating: 4.9, monthly: months })
   assert.equal(same.status, 422)
   assert.equal(same.json.error, 'Another driver already has this Grab driver ID.')

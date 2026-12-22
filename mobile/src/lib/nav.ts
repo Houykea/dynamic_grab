@@ -1,4 +1,4 @@
-import { router } from 'expo-router'
+import { router, type Href } from 'expo-router'
 import type { MakerPlan } from '@/data/loans'
 
 export type Tab = 'index' | 'earnings' | 'smartloan' | 'account'
@@ -14,6 +14,7 @@ export const nav = {
     if (router.canDismiss()) router.dismissAll()
     router.replace({ pathname: '/smartloan', params: { from } })
   },
+  offer: (id: 'rent' | 'loan' | 'charge') => router.push({ pathname: '/offer', params: { id } } as unknown as Href),
   inbox: () => router.push('/inbox'),
   settings: () => router.push('/settings'),
   loan: (id: string, model: string, term: number) => router.push({ pathname: '/loan', params: { id, model, term: String(term) } }),

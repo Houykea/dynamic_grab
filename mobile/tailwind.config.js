@@ -26,6 +26,7 @@ module.exports = {
         muted: '#5E6670',
         surface: '#F6F7F8',
         line: '#E8EAED',
+        uc: '#155EEF', // Charge+, the charging partner
       },
     },
   },

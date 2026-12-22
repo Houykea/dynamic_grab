@@ -32,18 +32,19 @@ You need Node 22, and the site running on your PC (see the main README). Then us
 | Path | What is in it |
 | --- | --- |
 | `src/screens/loans.tsx` | Loans, rentals and the driver's request |
-| `src/screens/auth.tsx` | Sign in, sign up, waiting for Grab (staff find the driver by phone number) |
+| `src/screens/auth.tsx` | Sign in, sign up, asking Grab for the check, waiting for the answer |
 | `src/screens/home.tsx` | Home: the map and the sheet over it |
 | `src/screens/earnings.tsx` | What the driver earned, month by month |
 | `src/screens/inbox.tsx` | The Inbox: news about the request |
 | `src/screens/account.tsx` | The driver's account, details and password |
-| `src/lib/dict.ts` | All Khmer words |
+| `src/demo/` | Screens with made-up data: trips, wallet, charging, bookings, chats. They carry a small Demo tag and never touch the server |
+| `src/lib/dict.ts` | Khmer words (`src/demo/dict.ts` for the demo screens) |
 | `src/lib/api.ts` | Calls to the server |
 | `src/lib/store.tsx` | The driver's data, loaded again every 3 seconds |
 
 ## Change a word
 
-The English text in the code is the key to its Khmer text in `src/lib/dict.ts`. If you change one, change the other to match. Without a match, the app shows English.
+The English text in the code is the key to its Khmer text in `src/lib/dict.ts` or `src/demo/dict.ts`. If you change one, change the other to match. Without a match, the app shows English.
 
 ## When something goes wrong
 

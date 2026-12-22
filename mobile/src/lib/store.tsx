@@ -76,6 +76,8 @@ function useAccount() {
     () => ({
       signIn: (login: string, password: string) => enter('/login', { login, password }),
       signUp: (s: SignUp) => enter('/signup', s),
+      /** Asks Grab to check this driver. Nothing goes to Grab staff before this. */
+      ask: () => send('/ask', {}),
       resend: (s: Omit<SignUp, 'password' | 'phone'>) => send('/profile', s),
       applyLoan: (productId: string, model: string, term: number) => send('/apply', { plan: 'loan', productId, modelId: model, term, consent: true }),
       applyOffer: (plan: 'rent' | 'rtb', model: string) => send('/apply', { plan, modelId: model, consent: true }),

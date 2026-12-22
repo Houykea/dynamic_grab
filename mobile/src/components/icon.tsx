@@ -1,11 +1,21 @@
-import { Bell, ChartColumn, ChevronLeft, ChevronRight, FileText, House, Landmark, MapPin, RefreshCw, Settings, User } from 'lucide-react-native'
+import {
+  ArrowUpRight, Bell, Calendar, Car, ChartColumn, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, FileText, Gift, History, House, Landmark, Lightbulb, Link2, List, MapPin,
+  MessageSquare, Phone, Plus, Power, RefreshCw, ScanLine, Settings, Share2, Shield, Sparkles, User, Wallet, Wrench, Zap,
+} from 'lucide-react-native'
+import { Asset } from '@/components/asset'
 
 // Simple line icons for anything you operate. 3D art (components/asset) is for pictures.
-const ICONS = { back: ChevronLeft, chevron: ChevronRight, bank: Landmark, bell: Bell, user: User, list: FileText, home: House, chart: ChartColumn, pin: MapPin, gear: Settings, refresh: RefreshCw }
+const ICONS = {
+  back: ChevronLeft, chevron: ChevronRight, down: ChevronDown, bank: Landmark, bell: Bell, user: User, list: FileText, home: House, chart: ChartColumn, pin: MapPin, gear: Settings, refresh: RefreshCw,
+  bolt: Zap, bulb: Lightbulb, calendar: Calendar, car: Car, chat: MessageSquare, gift: Gift, help: CircleHelp, history: History, link: Link2, out: ArrowUpRight, phone: Phone, plus: Plus, power: Power,
+  scan: ScanLine, share: Share2, shield: Shield, slots: List, sparkle: Sparkles, wallet: Wallet, wrench: Wrench,
+}
 
-export type IconName = keyof typeof ICONS
+export type IconName = keyof typeof ICONS | 'tuktuk'
 
 export function Icon({ name, size = 26, color = '#1C1C1C' }: { name: IconName; size?: number; color?: string }) {
+  // There is no line icon for a tuk-tuk, so our vehicle stays a picture
+  if (name === 'tuktuk') return <Asset name="tuktuk" size={Math.round(size * 1.4)} />
   const C = ICONS[name]
   return <C size={size} color={color} />
 }
