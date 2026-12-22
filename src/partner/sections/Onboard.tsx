@@ -1,6 +1,6 @@
 /**
  * Grab staff: partner onboarding.
- *   /partner/app/onboarding       board: Invited → In sandbox → Go-live requested → Live
+ *   /partner/app/onboarding       board: Invited → In sandbox → Live
  *   /partner/app/onboarding/new   register a partner and get the invite link (one step)
  *   /partner/app/onboarding/:id   one partner; go-live review when they asked for it
  */
@@ -57,14 +57,12 @@ const Back = () => (
 const COLUMNS: { id: PartnerStatus; title: string; sub: string }[] = [
   { id: 'invited', title: 'Invited', sub: 'Waiting for the partner to sign in' },
   { id: 'sandbox', title: 'In sandbox', sub: 'Testing with a test key' },
-  { id: 'golive_requested', title: 'Go-live requested', sub: 'Needs your review' },
   { id: 'live', title: 'Live', sub: 'Production key issued' },
 ]
 
 function OnboardingBoard() {
   const { db } = usePortal()
   const partners = db.partners.filter((p) => isApiType(p.type))
-  const waiting = partners.filter((p) => statusOf(p) === 'golive_requested')
 
   const line = (p: Partner) => {
     const s = statusOf(p)
@@ -86,23 +84,11 @@ function OnboardingBoard() {
         </a>
       </div>
 
-      {waiting.length > 0 && (
-        <div className="ob-alert" role="status">
-          <span>
-            <b>{waiting[0].name}</b> passed all sandbox checks and wants to go live.
-            {waiting.length > 1 && ` ${waiting.length - 1} more waiting.`}
-          </span>
-          <a className="gp-btn outline" {...linkTo(BASE + '/' + waiting[0].id)}>
-            Review request
-          </a>
-        </div>
-      )}
-
       <div className="ob-board">
         {COLUMNS.map((c) => {
           const list = partners.filter((p) => statusOf(p) === c.id)
           return (
-            <section key={c.id} className={'ob-col' + (c.id === 'golive_requested' ? ' hot' : '')} aria-label={c.title}>
+            <section key={c.id} className="ob-col" aria-label={c.title}>
               <header>
                 <h2>
                   {c.title} <span>{list.length}</span>
@@ -116,8 +102,7 @@ function OnboardingBoard() {
                     <small>{TYPE_LABEL[p.type]}</small>
                   </span>
                   <span className="ob-card-line">{line(p)}</span>
-                  {(c.id === 'sandbox' || c.id === 'golive_requested') && <Progress p={p} />}
-                  {c.id === 'golive_requested' && <span className="gp-btn small ob-card-btn">Review</span>}
+                  {c.id === 'sandbox' && <Progress p={p} />}
                 </a>
               ))}
               {!list.length && <p className="ob-empty">None</p>}

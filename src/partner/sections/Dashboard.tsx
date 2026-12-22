@@ -1,7 +1,6 @@
 /** Grab's own dashboard, and the journey of one driver. The bank and EV maker pages are in Applications.tsx. */
 import type { ReactNode } from 'react'
 import { usePortal } from '../store'
-import { API_STATUS_LABEL, API_STATUSES, apiStatusOf } from '../api'
 import { modelOf } from '../data'
 import type { Driver, Stage } from '../data'
 import { linkTo, navigate } from '../../router'
@@ -46,8 +45,6 @@ const LEG_OF: Record<string, Stage[]> = {
   maker: ['maker_review', 'ordered', 'prep', 'ready'],
   charge: ['active', 'linked'],
 }
-/** Every status an application can have in the partner API, after the one step before it: Grab's own check. */
-const PIPE = ['draft', ...API_STATUSES] as const
 const STATUS_PILL: Record<string, { label: string; tone: Tone | 'amber' }> = {
   invited: { label: 'Invited', tone: 'grey' },
   sandbox: { label: 'In sandbox', tone: 'blue' },
@@ -55,7 +52,7 @@ const STATUS_PILL: Record<string, { label: string; tone: Tone | 'amber' }> = {
   live: { label: 'Live', tone: 'green' },
 }
 
-/** Grab's own dashboard: what needs Grab today, where drivers are, and how each partner is doing. */
+/** Grab's own dashboard: where drivers are, and how each partner is doing. */
 export function GrabDashboard() {
   const { db } = usePortal()
   const partners = db.partners.filter((p) => p.type !== 'admin')
@@ -66,15 +63,6 @@ export function GrabDashboard() {
   const month = (d: Driver) => within(handoverAt(d) ?? d.updatedAt, 30)
   const onRoad = at('charge')
   const newOnRoad = onRoad.filter(month).length
-
-  const goLive = partners.filter((p) => statusOfP(p) === 'golive_requested')
-  const pl = (n: number, one: string, many: string) => (n === 1 ? one : many)
-  const todo = [
-    { n: goLive.length, label: goLive.length === 1 ? 'go-live request to review' : 'go-live requests to review', to: '/partner/app/onboarding' + (goLive.length === 1 ? '/' + goLive[0].id : ''), act: 'Review' },
-    { n: at('grab').length, label: pl(at('grab').length, 'driver to pre-qualify', 'drivers to pre-qualify'), to: '/partner/app/drivers?leg=grab', act: 'Open' },
-  ].filter((t) => t.n > 0)
-  const count = (s: (typeof PIPE)[number]) => db.drivers.filter((d) => apiStatusOf(d) === s).length
-  const max = Math.max(1, ...PIPE.map(count))
 
   const rowsOf = (p: (typeof partners)[number]) => {
     if (p.type === 'bank') {
@@ -119,49 +107,6 @@ export function GrabDashboard() {
           <b>{onRoad.length}</b>
           <small>{newOnRoad} new this month</small>
         </a>
-      </div>
-
-      <div className="gd-cols">
-        <section className="gd-card">
-          <h2>Needs you</h2>
-          {todo.length ? (
-            <ul className="gd-todo">
-              {todo.map((t) => (
-                <li key={t.label}>
-                  <b>{t.n}</b>
-                  <span>{t.label}</span>
-                  <a className="gp-btn small outline" {...linkTo(t.to)}>
-                    {t.act}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="gd-muted">Nothing waiting. New requests from partners and drivers appear here.</p>
-          )}
-        </section>
-
-        <section className="gd-card">
-          <h2>Applications by status</h2>
-          <ul className="gd-pipe">
-            {PIPE.map((s) => {
-              const n = count(s)
-              return (
-                <li key={s}>
-                  <a {...linkTo('/partner/app/drivers?status=' + s)}>
-                    <span className="gd-pipe-label">
-                      <b>{API_STATUS_LABEL[s]}</b>
-                    </span>
-                    <span className="gd-pipe-bar" aria-hidden>
-                      <i style={{ width: `${Math.round((100 * n) / max)}%` }} />
-                    </span>
-                    <span className="gd-pipe-n">{n}</span>
-                  </a>
-                </li>
-              )
-            })}
-          </ul>
-        </section>
       </div>
 
       <section className="gd-card">

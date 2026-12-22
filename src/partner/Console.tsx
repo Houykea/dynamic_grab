@@ -6,12 +6,12 @@ import { usePortal } from './store'
 import { TYPE_LABEL } from './data'
 import type { DB, PartnerType } from './data'
 import { Icon, Logo } from './ui'
-import { StartDemo } from './DemoGuide'
 import { BankDashboard, BankPortfolio, MakerDashboard } from './sections/Applications'
 import { EvModels, LoanProducts } from './sections/Catalog'
 import { EventsPage } from './sections/Events'
 import { GrabDashboard } from './sections/Dashboard'
-import { AdminDrivers, AdminPartners } from './sections/Admin'
+import { AdminDrivers } from './sections/Admin'
+import { AdminPackages } from './sections/Packages'
 import { AdminOnboarding } from './sections/Onboard'
 import { GetStarted } from './sections/Developers'
 import { ApiDocs } from './sections/ApiDocs'
@@ -42,13 +42,13 @@ const NAV: Record<PartnerType, Item[]> = {
   admin: [
     { id: 'dashboard', label: 'Dashboard', icon: 'grid', view: () => <GrabDashboard /> },
     { id: 'onboarding', label: 'Onboarding', icon: 'lock', view: () => <AdminOnboarding />, count: (db) => db.partners.filter((p) => p.status === 'golive_requested').length },
-    { id: 'partners', label: 'Partners', icon: 'bank', view: () => <AdminPartners /> },
+    { id: 'partners', label: 'Package offer', icon: 'bank', view: () => <AdminPackages /> },
     { id: 'drivers', label: 'Drivers', icon: 'people', view: () => <AdminDrivers />, count: (db) => db.drivers.filter((d) => d.stage === 'lead').length },
   ],
 }
 
 export default function Console({ section }: { section: string }) {
-  const { me, db, signOut, reset, api } = usePortal()
+  const { me, db, api } = usePortal()
   const [open, setOpen] = useState(false) // the sidebar on phones
 
   useEffect(() => {
@@ -111,33 +111,6 @@ export default function Console({ section }: { section: string }) {
             <nav className="sb-nav">{developer.map(link)}</nav>
           </>
         )}
-
-        <div className="sb-foot">
-          <p className={'sb-link' + (api.connected ? (api.error ? ' warn' : ' on') : api.loading ? '' : ' warn')} title={api.error} role="status">
-            {api.connected && !api.error ? 'Partner API connected' : api.loading ? 'Connecting' : 'Partner API not answering'}
-          </p>
-          {DEMO && (
-            <>
-              <StartDemo className="">
-                <Icon name="arrow" size={17} /> Start guided demo
-              </StartDemo>
-              <a href="/" target="_blank" rel="noopener">
-                <Icon name="car" size={17} /> Open driver app
-              </a>
-              <button onClick={reset}>
-                <Icon name="refresh" size={17} /> Reset demo data
-              </button>
-            </>
-          )}
-          <button
-            onClick={() => {
-              signOut()
-              navigate('/partner/login')
-            }}
-          >
-            <Icon name="out" size={17} /> Sign out
-          </button>
-        </div>
       </aside>
 
       <main className="ob-content sb-main" key={me.id + item.id}>
