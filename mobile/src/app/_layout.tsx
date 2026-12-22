@@ -10,15 +10,14 @@ import { View } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { LangProvider } from '@/lib/i18n'
 import { DriverProvider, useDriver } from '@/lib/store'
-import { Loading, SignIn, Waiting } from '@/screens/auth'
+import { Loading, SignIn } from '@/screens/auth'
 import '../../global.css'
 
-/** The pages are only for a driver who is signed in and checked by Grab. */
+/** The pages are only for a driver who is signed in. The loan pages also wait for Grab's check: see CheckedOnly. */
 function Pages() {
   const { view } = useDriver()
   if (view === undefined) return <Loading />
   if (view === null) return <SignIn />
-  if (!view.profile.record) return <Waiting />
   return (
     <Stack screenOptions={{ headerShown: false }}>
       {/* Bottom-bar destinations switch without a slide */}

@@ -1,13 +1,13 @@
-// Before the app opens: sign in, sign up, and waiting until Grab has checked the account.
+// Sign in, sign up, and what the EV Smart Loan tab shows until Grab has checked the account.
 import { useState, type ReactNode } from 'react'
 import { ActivityIndicator, Pressable, View } from 'react-native'
 import { Asset } from '@/components/asset'
 import { Glass, GlassBackdrop } from '@/components/glass'
-import { BigButton, Fact, Field, GREEN, GlassTabs, LangToggle, Problem, Screen, Section } from '@/components/page'
+import { BigButton, BottomNav, Fact, Field, GREEN, GlassTabs, LangToggle, Problem, Screen, Section } from '@/components/page'
 import { Text } from '@/components/text'
 import type { Vehicle } from '@/lib/api'
 import { useT } from '@/lib/i18n'
-import { useDriver } from '@/lib/store'
+import { useDriver, useView } from '@/lib/store'
 
 export const VEHICLES: [Vehicle, string][] = [
   ['tuktuk', 'Tuk-tuk'],
@@ -152,15 +152,19 @@ function SignUpForm({ onBack }: { onBack: () => void }) {
   )
 }
 
-/** Signed up, not checked yet. The page moves on by itself when Grab is done. */
-export function Waiting() {
+/** Loans and rentals are only for a driver Grab has checked. The page moves on by itself when Grab is done. */
+export function CheckedOnly({ children }: { children: ReactNode }) {
+  return useView().record ? children : <Waiting />
+}
+
+function Waiting() {
   const { view, resend } = useDriver()
   const p = view!.profile
   const { busy, problem, send } = useSend()
   const [d, setD] = useState<Details>({ name: p.name, grabDriverId: p.grabDriverId, area: p.area, vehicle: p.vehicle })
   if (p.status === 'sent_back')
     return (
-      <Screen title="Check your details" right={<LangToggle />}>
+      <Screen title="Check your details" right={<LangToggle />} tabs={<BottomNav active="smartloan" />}>
         <View className="gap-1 p-4" style={{ borderRadius: 24, backgroundColor: '#FFF4E0' }}>
           <Text weight="bold">Grab sent this back to you</Text>
           <Text>{p.note}</Text>
@@ -170,11 +174,10 @@ export function Waiting() {
           {!!problem && <Problem text={problem} />}
           <BigButton label={busy ? 'Sending…' : 'Send again'} disabled={!complete(d) || busy} onPress={() => send(() => resend(d))} />
         </Section>
-        <SignOut />
       </Screen>
     )
   return (
-    <Screen title="EV Smart Loan" right={<LangToggle />}>
+    <Screen title="EV Smart Loan" right={<LangToggle />} tabs={<BottomNav active="smartloan" />}>
       <Hero title="Grab is checking your account" text="You will see loans and rentals here when Grab is done." />
       <Section title="What you sent">
         <ProfileFacts />
@@ -186,7 +189,6 @@ export function Waiting() {
           </Step>
         ))}
       </Section>
-      <SignOut />
     </Screen>
   )
 }

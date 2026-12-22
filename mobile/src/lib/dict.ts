@@ -26,6 +26,8 @@ export const KM: Record<string, string> = {
   'News': 'ព័ត៌មាន',
   'Each month': 'រាល់ខែ',
   'Electric vehicles': 'យានអគ្គិសនី',
+  'Your earnings show here after Grab checks your account.': 'ប្រាក់ចំណូលរបស់អ្នកនឹងបង្ហាញនៅទីនេះ ពេល Grab ពិនិត្យគណនីរួច។',
+  'No messages yet.': 'មិនទាន់មានសារទេ។',
   'Your details': 'ព័ត៌មានរបស់អ្នក',
   'Grab checked your trips and earnings.': 'Grab បានពិនិត្យជើង និងចំណូលរបស់អ្នក។',
   'Back': 'ថយក្រោយ',

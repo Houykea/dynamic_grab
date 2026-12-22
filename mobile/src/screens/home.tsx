@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Carousel, useBanners } from '@/components/banner'
 import { Icon } from '@/components/icon'
 import { LiveMap } from '@/components/map'
-import { BigButton, BottomNav, Card, GREEN, Group, LangToggle, Row, Tiles } from '@/components/page'
+import { BigButton, BottomNav, Card, Empty, GREEN, Group, LangToggle, Row, Tiles } from '@/components/page'
 import { Text } from '@/components/text'
 import type { LatLngTuple } from '@/data/geo'
 import { usd, usd2 } from '@/data/loans'
@@ -104,14 +104,20 @@ function SheetContent() {
   const { t, date } = useT()
   const { hasNews } = useDriver()
   const view = useView()
-  const { requests, record } = view
+  const { requests, record, profile } = view
   const banners = useBanners()
   const mine = currentOf(requests)
   const behind = mine?.repayment?.behind ?? 0
-  const latest = newsOf(view)[0]
+  const latest = newsOf(view).at(0)
   return (
     <>
-      {mine && (
+      {/* Grab needs something from the driver: they must see it without opening the loan tab */}
+      {profile.status === 'sent_back' && (
+        <Group>
+          <Row icon="user" title="Check your details" sub={t('Grab sent this back to you')} onPress={() => nav.tab('smartloan')} />
+        </Group>
+      )}
+      {mine && record && (
         <Group>
           <Row
             icon="bank"
@@ -135,20 +141,26 @@ function SheetContent() {
         </Section>
       )}
       <Section title="Your earnings">
-        <Card className="gap-1">
-          <Text className="text-muted">Average a day</Text>
-          <Text weight="bold" className="text-3xl">
-            {usd(record.avgDaily)}
-          </Text>
-          <Text className="mb-2 text-sm text-muted">{`${t('Average a month')}: ${usd(record.avgMonthly)}`}</Text>
-          <BigButton outline label="View details" onPress={() => nav.tab('earnings')} />
-        </Card>
+        {record ? (
+          <Card className="gap-1">
+            <Text className="text-muted">Average a day</Text>
+            <Text weight="bold" className="text-3xl">
+              {usd(record.avgDaily)}
+            </Text>
+            <Text className="mb-2 text-sm text-muted">{`${t('Average a month')}: ${usd(record.avgMonthly)}`}</Text>
+            <BigButton outline label="View details" onPress={() => nav.tab('earnings')} />
+          </Card>
+        ) : (
+          <Empty pic="chart" text="Your earnings show here after Grab checks your account." />
+        )}
       </Section>
-      <Section title="News">
-        <Group>
-          <Row icon="bell" title={t(latest.text, latest.vars)} sub={date(latest.at)} onPress={nav.inbox} />
-        </Group>
-      </Section>
+      {latest && (
+        <Section title="News">
+          <Group>
+            <Row icon="bell" title={t(latest.text, latest.vars)} sub={date(latest.at)} onPress={nav.inbox} />
+          </Group>
+        </Section>
+      )}
     </>
   )
 }

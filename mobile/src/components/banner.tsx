@@ -1,9 +1,9 @@
-// The big colour banners. Their prices are the lowest ones this driver can get today.
+// The big colour banners. Their prices are the lowest this driver can get today, or the lowest anyone asks until Grab has checked them.
 import { useState } from 'react'
 import { Pressable, ScrollView, View } from 'react-native'
 import { Asset, type AssetName } from '@/components/asset'
 import { Text } from '@/components/text'
-import { rankPackages, usd2 } from '@/data/loans'
+import { lowDailies, rankPackages, usd2 } from '@/data/loans'
 import { nav } from '@/lib/nav'
 import { useView } from '@/lib/store'
 
@@ -12,7 +12,7 @@ type Info = { from: 'bank' | 'maker'; title: string; line: string; button: strin
 /** What there is to show: a loan the driver can get, and an EV they can rent. */
 export function useBanners(): Info[] {
   const { products, models, offers, record } = useView()
-  const loans = models.flatMap((m) => rankPackages(products, m, null, record).fit.map((k) => k.low))
+  const loans = models.flatMap((m) => (record ? rankPackages(products, m, null, record).fit.map((k) => k.low) : lowDailies(products, m)))
   const rents = offers.flatMap((o) => (o.rent ? [o.rent.daily] : []))
   return [
     ...(loans.length

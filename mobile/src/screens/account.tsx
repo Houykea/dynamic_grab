@@ -45,7 +45,7 @@ export function Account() {
           <Text weight="bold" className="text-2xl text-white" numberOfLines={2}>
             {profile.name}
           </Text>
-          <Text className="text-white">{`★ ${record.rating.toFixed(1)}`}</Text>
+          {record && <Text className="text-white">{`★ ${record.rating.toFixed(1)}`}</Text>}
         </View>
         {profile.vehicle === 'tuktuk' && <Asset name="tuktuk" size={64} />}
       </View>
@@ -59,23 +59,25 @@ export function Account() {
         <Text weight="semibold" className="text-center text-muted">
           {`${t(vehicle)} · ${profile.grabDriverId}`}
         </Text>
-        <View className="flex-row">
-          {[
-            [String(record.grabMonths), 'Months with Grab'],
-            [String(record.tripsPerMonth), 'Trips a month'],
-            [record.rating.toFixed(1), 'Rating'],
-          ].map(([v, l]) => (
-            <View key={l} className="flex-1 items-center px-1">
-              <Text weight="bold">{v}</Text>
-              <Text className="text-center text-xs text-muted">{l}</Text>
-            </View>
-          ))}
-        </View>
+        {record && (
+          <View className="flex-row">
+            {[
+              [String(record.grabMonths), 'Months with Grab'],
+              [String(record.tripsPerMonth), 'Trips a month'],
+              [record.rating.toFixed(1), 'Rating'],
+            ].map(([v, l]) => (
+              <View key={l} className="flex-1 items-center px-1">
+                <Text weight="bold">{v}</Text>
+                <Text className="text-center text-xs text-muted">{l}</Text>
+              </View>
+            ))}
+          </View>
+        )}
       </Card>
 
       <Text weight="bold">Electric vehicles</Text>
       <Group>
-        <Row icon="bank" title="EV Smart Loan" sub={mine ? t(SAY[mine.stage], { p: mine.partner, maker: mine.maker }) : t('Loans and rentals that fit you.')} onPress={() => nav.tab('smartloan')} />
+        <Row icon="bank" title="EV Smart Loan" sub={mine && record ? t(SAY[mine.stage], { p: mine.partner, maker: mine.maker }) : t('Loans and rentals that fit you.')} onPress={() => nav.tab('smartloan')} />
       </Group>
       <SignOut />
     </Screen>

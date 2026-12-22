@@ -101,7 +101,8 @@ function useAccount() {
   const model = ofKind.find((m) => m.id === modelId) ?? ofKind[0]
 
   // The newest thing Grab, the bank or the maker did, and the newest one the driver has seen in the Inbox
-  const news = view?.profile.record ? [view.profile.record.checkedAt, ...view.requests.flatMap((r) => r.events.filter((e) => !OWN.includes(e.status)).map((e) => e.at))] : []
+  const checkedAt = view?.profile.record?.checkedAt
+  const news = [...(checkedAt ? [checkedAt] : []), ...(view?.requests ?? []).flatMap((r) => r.events.filter((e) => !OWN.includes(e.status)).map((e) => e.at))]
   const latest = news.reduce((a, b) => (Date.parse(b) > Date.parse(a) ? b : a), news[0] ?? '')
   const seenKey = view ? `inbox-seen-${view.profile.grabDriverId}` : null
   const [seen, setSeen] = useState<{ key: string; at: string } | null>(null)
@@ -130,9 +131,16 @@ export function useDriver() {
   return s
 }
 
-/** The signed-in and checked driver's data. Only for pages behind the sign-in (see app/_layout.tsx). */
+/** The signed-in driver's data. `record` is null until Grab has checked the account. Only for pages behind the sign-in (see app/_layout.tsx). */
 export function useView() {
   const { view } = useDriver()
-  if (!view?.profile.record) throw new Error('This page needs a checked account')
+  if (!view) throw new Error('This page needs a sign-in')
   return { ...view, record: view.profile.record }
+}
+
+/** The same for a driver Grab has checked. Only for pages inside CheckedOnly. */
+export function useCheckedView() {
+  const { record, ...view } = useView()
+  if (!record) throw new Error('This page needs a checked account')
+  return { ...view, record }
 }

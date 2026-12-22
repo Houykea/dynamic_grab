@@ -86,7 +86,12 @@ test('a new driver waits for Grab, then can apply', async () => {
   let v = ok(await driver('GET', '/driver'))
   assert.equal(v.profile.status, 'pending')
   const ask = { plan: 'loan', productId: v.products.find((p) => p.name === 'Test loan').id, modelId: v.models.find((m) => m.kind === 'tuk-tuk').id, term: 36, consent: true }
-  assert.equal((await driver('POST', '/driver/apply', ask)).status, 422, 'not checked yet')
+  for (const x of [ask, { ...ask, plan: 'rent' }, { ...ask, plan: 'rtb' }]) {
+    const no = await driver('POST', '/driver/apply', x)
+    assert.equal(no.status, 422, `${x.plan}: not checked yet`)
+    assert.equal(no.json.error, 'Grab is still checking your account.')
+  }
+  assert.equal(ok(await driver('GET', '/driver')).requests.length, 0)
   const id = ok(await grab('GET', '/people')).drivers.find((d) => d.grab_driver_id === signUp(1).grabDriverId).id
   ok(await grab('POST', '/people/sendback', { id, note: 'Check your area' }))
   v = ok(await driver('GET', '/driver'))

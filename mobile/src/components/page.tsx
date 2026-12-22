@@ -146,6 +146,16 @@ export function Group({ children }: { children: ReactNode }) {
   )
 }
 
+/** Nothing to show yet, and why. */
+export function Empty({ pic, text }: { pic: AssetName; text: string }) {
+  return (
+    <Card className="items-center gap-2 py-8">
+      <Asset name={pic} size={64} />
+      <Text className="text-center text-muted">{text}</Text>
+    </Card>
+  )
+}
+
 export type Tile = { asset: AssetName; label: string; badge?: string; onPress: () => void }
 
 /** Big shortcut cards, two to a row: easy to hit and to read. */

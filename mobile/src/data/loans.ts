@@ -96,6 +96,10 @@ export function packageOf(product: Product, model: Model, term: number, cash: nu
   return { product, model, term, loan, down, low, high, interest, total: down + monthly(loan, mid, term) * term, share, fails, why: [] }
 }
 
+/** What each bank asks a day at its lowest rate and longest term, for a driver Grab has not checked yet. */
+export const lowDailies = (products: Product[], model: Model) =>
+  products.filter((p) => p.kinds.includes(model.kind)).map((p) => daily(Math.min(model.price * (1 - p.downPct / 100), p.amountMax), p.rateMin, Math.max(...p.months)))
+
 /**
  * Every package for this EV, best first. For each product the term is the shortest one whose
  * repayment stays comfortable (under a quarter of earnings), else the shortest that fits the bank's limit.

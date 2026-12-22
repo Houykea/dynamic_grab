@@ -3,9 +3,10 @@ import { useState } from 'react'
 import { ScrollView, View } from 'react-native'
 import { Asset, type AssetName } from '@/components/asset'
 import { Banner, useBanners } from '@/components/banner'
-import { BottomNav, Card, IconButton, LangToggle, Screen } from '@/components/page'
+import { BottomNav, Card, Empty, IconButton, LangToggle, Screen } from '@/components/page'
 import { Text } from '@/components/text'
 import { usd } from '@/data/loans'
+import type { GrabRecord } from '@/lib/api'
 import { useT } from '@/lib/i18n'
 import { nav } from '@/lib/nav'
 import { useDriver, useView } from '@/lib/store'
@@ -22,31 +23,11 @@ function Stat({ art, label, value }: { art: AssetName; label: string; value: str
   )
 }
 
-export function Earnings() {
+function Record({ record }: { record: GrabRecord }) {
   const { t, date } = useT()
-  const { look } = useDriver()
-  const { record } = useView()
-  const [banner] = useBanners()
-  const [busy, setBusy] = useState(false)
   const most = Math.max(...record.monthly.map((m) => m.earnings_usd))
-  const refresh = async () => {
-    if (busy) return
-    setBusy(true)
-    await look()
-    setBusy(false)
-  }
   return (
-    <Screen
-      title="Earnings"
-      onBack={() => nav.tab('index')}
-      right={
-        <>
-          <IconButton name="refresh" label="Refresh" onPress={refresh} />
-          <LangToggle />
-        </>
-      }
-      tabs={<BottomNav active="earnings" />}
-    >
+    <>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12 }} style={{ flexGrow: 0 }}>
         <Stat art="money" label="Average a month" value={usd(record.avgMonthly)} />
         <Stat art="chart" label="Average a day" value={usd(record.avgDaily)} />
@@ -68,6 +49,34 @@ export function Earnings() {
         ))}
       </Card>
       <Text className="px-1 text-sm text-muted">{t('Grab checked this on {date}. Others see it only if you say yes.', { date: date(record.checkedAt) })}</Text>
+    </>
+  )
+}
+
+export function Earnings() {
+  const { look } = useDriver()
+  const { record } = useView()
+  const [banner] = useBanners()
+  const [busy, setBusy] = useState(false)
+  const refresh = async () => {
+    if (busy) return
+    setBusy(true)
+    await look()
+    setBusy(false)
+  }
+  return (
+    <Screen
+      title="Earnings"
+      onBack={() => nav.tab('index')}
+      right={
+        <>
+          <IconButton name="refresh" label="Refresh" onPress={refresh} />
+          <LangToggle />
+        </>
+      }
+      tabs={<BottomNav active="earnings" />}
+    >
+      {record ? <Record record={record} /> : <Empty pic="chart" text="Your earnings show here after Grab checks your account." />}
       {banner && <Banner b={banner} />}
     </Screen>
   )

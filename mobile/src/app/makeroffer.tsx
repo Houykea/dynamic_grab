@@ -1,1 +1,10 @@
-export { OfferDetail as default } from '@/screens/loans'
+import { CheckedOnly } from '@/screens/auth'
+import { OfferDetail } from '@/screens/loans'
+
+export default function Page() {
+  return (
+    <CheckedOnly>
+      <OfferDetail />
+    </CheckedOnly>
+  )
+}

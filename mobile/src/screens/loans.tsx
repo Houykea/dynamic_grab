@@ -12,7 +12,7 @@ import { KIND_LABEL, docOf, makerDaily, packageOf, rankPackages, rateText, usd, 
 import type { Repayment, Request, Stage } from '@/lib/api'
 import { useT } from '@/lib/i18n'
 import { nav } from '@/lib/nav'
-import { useDriver, useView } from '@/lib/store'
+import { useDriver, useCheckedView } from '@/lib/store'
 import { cn } from '@/lib/utils'
 import { useSend } from '@/screens/auth'
 
@@ -116,7 +116,7 @@ export const currentOf = (requests: Request[]) => (requests[0] && requests[0].st
 export const inProgress = (r: Request | null) => !!r && r.stage !== 'declined' && r.stage !== 'active'
 
 function RequestTracker({ r, onSwitch }: { r: Request; onSwitch: (path: 'bank' | 'maker') => void }) {
-  const { products, models, record } = useView()
+  const { products, models, record } = useCheckedView()
   const { cancel } = useDriver()
   const { busy, problem, send } = useSend()
   const { t, date } = useT()
@@ -273,7 +273,7 @@ function Payments({ r, partner }: { r: Repayment; partner: string }) {
 /** The Grab record that went with the request: the driver can see exactly what the bank or maker got. */
 function SentByGrab({ r }: { r: Request }) {
   const { t, date } = useT()
-  const { record } = useView()
+  const { record } = useCheckedView()
   const [open, setOpen] = useState(false)
   return (
     <View className="gap-2 rounded-2xl bg-white p-3">
@@ -304,7 +304,7 @@ function SentByGrab({ r }: { r: Request }) {
 
 /** The 3 packages that fit this driver best, then the rest. */
 function LoanRecommendations({ model }: { model: Model }) {
-  const { products, record } = useView()
+  const { products, record } = useCheckedView()
   const { t } = useT()
   const [cash, setCash] = useState<number | null>(null)
   const [more, setMore] = useState(false)
@@ -378,7 +378,7 @@ function PlanCard({ plan, o, onPress }: { plan: MakerPlan; o: Offer; onPress: ()
 /** What the maker of this EV offers: rent or rent to buy. */
 function MakerOptions({ model }: { model: Model }) {
   const { t } = useT()
-  const { offers } = useView()
+  const { offers } = useCheckedView()
   const o = offers.find((x) => x.modelId === model.id)
   if (!o) {
     return (
@@ -413,7 +413,7 @@ function MakerOptions({ model }: { model: Model }) {
 /** The "EV Smart Loan" tab: where my request is, then bank or maker, then the best options. */
 export function SmartLoan() {
   const { kinds, kind, setKind, ofKind, model, setModelId } = useDriver()
-  const { requests, record } = useView()
+  const { requests, record } = useCheckedView()
   const { t } = useT()
   const { from } = useLocalSearchParams<{ from?: 'bank' | 'maker' }>()
   const mine = currentOf(requests)
@@ -524,7 +524,7 @@ export function LoanDetail() {
   const { t } = useT()
   const { applyLoan } = useDriver()
   const { busy, problem, send } = useSend()
-  const { products, models, requests, record } = useView()
+  const { products, models, requests, record } = useCheckedView()
   const product = products.find((p) => p.id === id)
   const model = models.find((m) => m.id === modelParam && product?.kinds.includes(m.kind))
   const months = product ? [...product.months].sort((a, b) => a - b) : []
@@ -677,7 +677,7 @@ export function OfferDetail() {
   const { t } = useT()
   const { applyOffer } = useDriver()
   const { busy, problem, send } = useSend()
-  const { offers, models, requests } = useView()
+  const { offers, models, requests } = useCheckedView()
   const o = offers.find((x) => x.id === id)
   const model = o && models.find((m) => m.id === o.modelId)
   const [ok, setOk] = useState(false)
