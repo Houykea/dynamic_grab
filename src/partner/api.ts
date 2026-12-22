@@ -66,6 +66,8 @@ export type IncomeReport = {
   months_on_grab: number
   trips_per_month: number
   avg_monthly_earnings_usd: number
+  /** The last 6 full months, oldest first ("2026-11"). Fewer for a newer driver. */
+  monthly_earnings?: { month: string; earnings_usd: number }[] | null
   rating: number | null
   source: string
   period_end: string | null

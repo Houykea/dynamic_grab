@@ -3247,3 +3247,11 @@ body.gp-demo-on .sb-side {
 .gd-consent { display: flex; gap: 6px; align-items: flex-start; margin: 0; font-size: 12.5px; color: #3d4541; }
 .gd-consent svg { color: #00a14b; flex: none; margin-top: 2px; }
 .gd-consent.warn { color: #a33; }
+.gd-months { margin: 0; padding: 12px; border: 1px solid #e3e8e5; border-radius: 12px; background: #fff; }
+.gd-months ol { display: flex; gap: 8px; align-items: flex-end; list-style: none; margin: 12px 0 0; padding: 0; }
+.gd-months li { flex: 1; display: grid; justify-items: center; font-size: 12.5px; font-weight: 600; }
+.gd-months i { width: 100%; max-width: 36px; margin-top: 4px; border-radius: 4px 4px 0 0; background: var(--gp-forest); }
+.gd-months small { width: 100%; padding-top: 4px; border-top: 1px solid #cfd6d2; text-align: center; font-weight: 400; color: #6b736f; }
+.gd-pay { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
+.gd-pay > div { display: grid; gap: 2px; align-content: start; padding: 12px; border-radius: 12px; background: #f2fbf6; }
+.gd-pay small { color: #3d4541; font-size: 12.5px; }

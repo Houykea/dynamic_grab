@@ -85,6 +85,7 @@ export class ApplicationsService {
       .addSelect("ir.months_on_grab", "months_on_grab")
       .addSelect("ir.trips_per_month", "trips_per_month")
       .addSelect("cast(ir.avg_monthly_earnings_usd as float8)", "avg_monthly_earnings_usd")
+      .addSelect("ir.monthly_earnings", "monthly_earnings")
       .addSelect("cast(ir.rating as float8)", "rating")
       .addSelect("ir.source", "source")
       .addSelect("ir.period_end", "period_end")

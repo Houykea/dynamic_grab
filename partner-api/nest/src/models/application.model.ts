@@ -41,6 +41,9 @@ export class IncomeReport {
   @Column("int") months_on_grab: number;
   @Column("int") trips_per_month: number;
   @Column("numeric") avg_monthly_earnings_usd: string;
+  @Column({ type: "jsonb", nullable: true }) monthly_earnings:
+    | { month: string; earnings_usd: number }[]
+    | null;
   @Column({ type: "numeric", nullable: true }) rating: string | null;
   @Column("text") source: string;
   @Column("date") period_end: string;

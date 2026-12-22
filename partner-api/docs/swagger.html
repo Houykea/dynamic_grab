@@ -1475,6 +1475,25 @@
             "type": "string",
             "format": "date-time"
           },
+          "monthly_earnings": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "description": "Earnings for each of the last 6 full months, oldest first. Fewer for a newer driver.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "month": {
+                  "type": "string",
+                  "example": "2026-11"
+                },
+                "earnings_usd": {
+                  "type": "number"
+                }
+              }
+            }
+          },
           "consent": {
             "type": [
               "object",

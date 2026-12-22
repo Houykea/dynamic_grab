@@ -277,6 +277,10 @@ test("sandbox: bank gets 3 applications to decide", async () => {
   assertEquals(rep.status, 200);
   ok(rep.json.months_on_grab > 0);
   ok(rep.json.consent.given_at, "the bank sees when the driver agreed to share");
+  const months = rep.json.monthly_earnings;
+  assertEquals(months.length, Math.min(6, rep.json.months_on_grab));
+  const sum = months.reduce((t: number, m: { earnings_usd: number }) => t + m.earnings_usd, 0);
+  ok(Math.abs(sum / months.length - rep.json.avg_monthly_earnings_usd) < 1, "the months match the average");
 
   // reset again replaces, does not pile up
   const again = await call(bankTest, "POST", "/v1/sandbox/reset");
