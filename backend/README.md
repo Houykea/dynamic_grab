@@ -2,7 +2,7 @@
 
 One Node server that runs everything: it shows the driver app and the portal, keeps the data in Postgres, and has the API for partners.
 
-To just use it, follow the [main README](../README.md). This page is for changing it.
+To just use it, follow the [main guide](GUIDE.md). This page is for changing it.
 
 ## Where things are
 
@@ -49,12 +49,12 @@ With Docker, these go in `.env`. Most have a value already, see `.env.example`.
 
 | Name | Needed? | What it is |
 | --- | --- | --- |
-| `DATABASE_URL` | Yes | Address of the Postgres database (16 or newer), for example [Supabase](../README.md#use-supabase-for-the-database) |
+| `DATABASE_URL` | Yes | Address of the Postgres database (16 or newer), for example [Supabase](GUIDE.md#use-supabase-for-the-database) |
 | `GRAB_ADMIN_EMAIL`, `GRAB_ADMIN_PASSWORD` | At the first start | The first Grab staff account |
 | `SECRET` | On Render and with Supabase | A long random text. It locks the partners' API keys and signs the JWT. Never change it |
 | `SECRET_FILE` | No | Without `SECRET`, the server makes one and keeps it in this file |
 | `PUBLIC_URL` | No | The address people open. It is used in invite emails. Render sets its own |
-| `BREVO_API_KEY`, `MAIL_FROM` | No | For [invite emails](../README.md#send-invites-by-email) |
+| `BREVO_API_KEY`, `MAIL_FROM` | No | For [invite emails](GUIDE.md#send-invites-by-email) |
 | `PORT` | No | Port of the site. Normally 8080 |
 | `API_PORT` | No | Port of the partner API, inside only. Normally 3000 |
 

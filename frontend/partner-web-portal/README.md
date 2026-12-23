@@ -2,7 +2,7 @@
 
 The website for Grab staff, banks and EV makers. Made with React, Vite and TypeScript.
 
-To just use the portal, follow the [main README](../README.md). This page is for changing it.
+To just use the portal, follow the [main guide](../../backend/GUIDE.md). This page is for changing it.
 
 ## Run it while you work
 

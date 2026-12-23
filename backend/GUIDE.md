@@ -13,7 +13,7 @@ Grab drivers in Cambodia use this to get an electric vehicle (EV) with a loan, o
 
 You need [Docker Desktop](https://www.docker.com/products/docker-desktop/). Open it and wait until it is running.
 
-1. Open PowerShell in this folder.
+1. Open PowerShell in this folder (`backend`).
 2. Make your settings file:
 
    ```powershell
@@ -158,7 +158,7 @@ One Docker image has everything. Render gives it a public `https://` address.
 1. Make a **private** repository on Docker Hub. Then build the image and push it:
 
    ```powershell
-   docker build --platform linux/amd64 -t YOUR_DOCKER_NAME/grabev:1 .
+   docker build --platform linux/amd64 -f Dockerfile -t YOUR_DOCKER_NAME/grabev:1 ..
    docker push YOUR_DOCKER_NAME/grabev:1
    ```
 
@@ -208,7 +208,7 @@ On the free plan, the site sleeps after 15 minutes without visitors. The next vi
 
 | Folder | What is in it |
 | --- | --- |
-| [`frontend/driver-mobile-app/`](frontend/driver-mobile-app/README.md) | The driver app |
-| [`frontend/partner-web-portal/`](frontend/partner-web-portal/README.md) | The portal for banks and EV makers, and the one build that serves the whole portal |
+| [`frontend/driver-mobile-app/`](../frontend/driver-mobile-app/README.md) | The driver app |
+| [`frontend/partner-web-portal/`](../frontend/partner-web-portal/README.md) | The portal for banks and EV makers, and the one build that serves the whole portal |
 | `frontend/partner-management/` | The Grab staff screens of the portal. Built as part of `frontend/partner-web-portal/` |
-| [`backend/`](backend/README.md) | The server, the partner API and the database |
+| [`backend/`](README.md) | The server, the partner API and the database |

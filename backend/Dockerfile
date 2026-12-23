@@ -1,5 +1,5 @@
 # The whole product in one image: driver app, partner portal, server and partner API.
-# Start it with docker compose (see README.md); it needs a Postgres database.
+# Start it with docker compose (see GUIDE.md); it needs a Postgres database.
 
 FROM node:22-slim AS build
 WORKDIR /site

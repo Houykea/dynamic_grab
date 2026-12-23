@@ -2,13 +2,13 @@
 
 The app drivers use, in Khmer and English. Made with Expo (React Native) and TypeScript.
 
-To just use the app, follow the [main README](../README.md). This page is for changing it.
+To just use the app, follow the [main guide](../../backend/GUIDE.md). This page is for changing it.
 
 ## Run it while you work
 
 You need Node 22, and the site running on your PC (see the main README). Then use a phone with the **Expo Go** app:
 
-1. Open the site to your phone. See [Open it on a phone](../README.md#open-it-on-a-phone).
+1. Open the site to your phone. See [Open it on a phone](../../backend/GUIDE.md#open-it-on-a-phone).
 2. In PowerShell, in this folder, with your PC's address:
 
    ```powershell
