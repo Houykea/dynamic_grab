@@ -79,6 +79,7 @@ export function ChargingScreen() {
         ))}
         <Text className="text-center text-sm text-muted">You log in on the network's own page. Grab never sees your password.</Text>
         <Text className="text-center text-xs text-muted">No account? You can create one on the next step.</Text>
+        <Button variant="outline" icon="battery" label="Swap and socket places" onPress={() => nav.push('places')} />
       </Screen>
     )
 
@@ -116,6 +117,7 @@ export function ChargingScreen() {
         </>
       )}
       <Button variant="outline" icon="pin" label="Find a station" onPress={() => nav.reset('home')} />
+      <Button variant="outline" icon="battery" label="Swap and socket places" onPress={() => nav.push('places')} />
       <Button variant="outline" icon="bolt" label={t('Start charging in {net}', { net })} onPress={() => nav.push('ucapp')} />
     </Screen>
   )

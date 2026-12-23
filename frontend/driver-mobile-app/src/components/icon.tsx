@@ -1,6 +1,6 @@
 import {
-  ArrowUpRight, Bell, Calendar, Car, ChartColumn, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, FileText, Gift, History, House, Landmark, Lightbulb, Link2, List, MapPin,
-  MessageSquare, Phone, Plus, Power, RefreshCw, ScanLine, Settings, Share2, Shield, Sparkles, User, Wallet, Wrench, Zap,
+  ArrowUpRight, BatteryCharging, Bell, Calendar, Car, ChartColumn, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, FileText, Gift, History, House, Landmark, Lightbulb, Link2, List, MapPin,
+  MessageSquare, Phone, Plug, Plus, Power, RefreshCw, ScanLine, Settings, Share2, Shield, Sparkles, User, Wallet, Wrench, Zap,
 } from 'lucide-react-native'
 import { Asset } from '@/components/asset'
 
@@ -8,7 +8,7 @@ import { Asset } from '@/components/asset'
 const ICONS = {
   back: ChevronLeft, chevron: ChevronRight, down: ChevronDown, bank: Landmark, bell: Bell, user: User, list: FileText, home: House, chart: ChartColumn, pin: MapPin, gear: Settings, refresh: RefreshCw,
   bolt: Zap, bulb: Lightbulb, calendar: Calendar, car: Car, chat: MessageSquare, gift: Gift, help: CircleHelp, history: History, link: Link2, out: ArrowUpRight, phone: Phone, plus: Plus, power: Power,
-  scan: ScanLine, share: Share2, shield: Shield, slots: List, sparkle: Sparkles, wallet: Wallet, wrench: Wrench,
+  battery: BatteryCharging, plug: Plug, scan: ScanLine, share: Share2, shield: Shield, slots: List, sparkle: Sparkles, wallet: Wallet, wrench: Wrench,
 }
 
 export type IconName = keyof typeof ICONS | 'tuktuk'

@@ -9,6 +9,7 @@ import { BankDashboard, BankPortfolio, MakerDashboard } from './sections/Applica
 import { EvModels, LoanProducts } from './sections/Catalog'
 import { EventsPage } from './sections/Events'
 import { GrabDashboard } from '../../partner-management/src/Dashboard'
+import { AdminPackages } from '../../partner-management/src/Packages'
 import { AdminDrivers, AdminPartners } from '../../partner-management/src/Admin'
 import { Accounts, SignUps } from '../../partner-management/src/People'
 import { Password } from './sections/Password'
@@ -40,6 +41,7 @@ const NAV: Record<PartnerType, Item[]> = {
   admin: [
     { id: 'dashboard', label: 'Dashboard', icon: 'grid', view: () => <GrabDashboard /> },
     { id: 'partners', label: 'Partners', icon: 'bank', view: () => <AdminPartners />, count: (db) => db.partners.filter((p) => p.status === 'golive_requested').length },
+    { id: 'packages', label: 'Package offers', icon: 'receipt', view: () => <AdminPackages /> },
     { id: 'drivers', label: 'Applications', icon: 'inbox', view: () => <AdminDrivers /> },
     { id: 'signups', label: 'Driver accounts', icon: 'people', view: () => <SignUps />, count: (_db, _me, signups) => signups },
     { id: 'accounts', label: 'Portal accounts', icon: 'lock', view: () => <Accounts /> },
