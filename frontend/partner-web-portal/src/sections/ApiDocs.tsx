@@ -3,7 +3,7 @@
  * Requests and response shapes come from that file; "Run it" makes the real call with this partner's test key.
  */
 import { useState } from 'react'
-import spec from '../../../backend/docs/openapi.json'
+import spec from '../../../../backend/docs/openapi.json'
 import { usePortal } from '../store'
 import { TYPE_LABEL } from '../data'
 import { API_URL, isApiType } from '../onboard'

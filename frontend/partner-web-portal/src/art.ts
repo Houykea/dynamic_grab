@@ -1,4 +1,4 @@
-// The 3D icons of the driver app (mobile/assets/icons3d), so the web and the app look like one family.
+// The 3D icons of the driver app (frontend/driver-mobile-app/assets/icons3d), so the web and the app look like one family.
 import battery from './assets/battery.png'
 import bolt from './assets/bolt.png'
 import calendar from './assets/calendar.png'

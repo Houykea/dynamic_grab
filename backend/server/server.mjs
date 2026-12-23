@@ -1,7 +1,7 @@
 // Everything at one address:
 //
-//   /            the driver app (mobile/, web build)
-//   /partner     the partner portal for Grab staff, banks and EV makers (partner/)
+//   /            the driver app (frontend/driver-mobile-app, web build)
+//   /partner     the partner portal for Grab staff, banks and EV makers (frontend/partner-web-portal, with the Grab staff screens in frontend/partner-management)
 //   /v1/...      the partner API (backend/api), which banks and EV makers call with their key. Docs at /v1/docs
 //   /api/...     what the app and the portal use. Every call needs a sign-in; each account sees only its own data
 //
@@ -244,8 +244,8 @@ const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.ttf': 'font/ttf', '.woff': 'font/woff', '.woff2': 'font/woff2', '.webp': 'image/webp',
 }
-const PORTAL = join(ROOT, 'partner', 'dist')
-const APP = join(ROOT, 'mobile', 'dist')
+const PORTAL = join(ROOT, 'frontend', 'partner-web-portal', 'dist')
+const APP = join(ROOT, 'frontend', 'driver-mobile-app', 'dist')
 
 /** A built file. A page address without a file gets index.html, so the apps' own routes work after a reload. */
 function serveFile(dir, path, req, res) {

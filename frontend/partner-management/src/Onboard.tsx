@@ -5,20 +5,20 @@
  */
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { linkTo, navigate } from '../router'
-import { usePortal } from '../store'
-import { TYPE_LABEL, day, initialsOf } from '../data'
-import type { Partner } from '../data'
+import { linkTo, navigate } from '../../partner-web-portal/src/router'
+import { usePortal } from '../../partner-web-portal/src/store'
+import { TYPE_LABEL, day, initialsOf } from '../../partner-web-portal/src/data'
+import type { Partner } from '../../partner-web-portal/src/data'
 import {
   REG_DOCS, STATUS_LABEL, STATUS_TONE, allPassed, checksOf, inviteLink, logTo, newInvite, passedCount, statusOf,
-} from '../onboard'
-import type { ApiPartnerType } from '../onboard'
-import { Badge, Icon } from '../ui'
-import { useApi } from '../useApi'
-import type { ApiMe, EvModel, List, LoanProduct } from '../api'
-import { EvModelsTable, LoanProductsTable } from './Catalog'
-import { ErrorLine } from './ApiUi'
-import { TableSkeleton } from './Skeleton'
+} from '../../partner-web-portal/src/onboard'
+import type { ApiPartnerType } from '../../partner-web-portal/src/onboard'
+import { Badge, Icon } from '../../partner-web-portal/src/ui'
+import { useApi } from '../../partner-web-portal/src/useApi'
+import type { ApiMe, EvModel, List, LoanProduct } from '../../partner-web-portal/src/api'
+import { EvModelsTable, LoanProductsTable } from '../../partner-web-portal/src/sections/Catalog'
+import { ErrorLine } from '../../partner-web-portal/src/sections/ApiUi'
+import { TableSkeleton } from '../../partner-web-portal/src/sections/Skeleton'
 
 const BASE = '/partner/app/partners'
 

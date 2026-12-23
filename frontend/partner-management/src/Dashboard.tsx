@@ -1,11 +1,11 @@
 /** Grab's own dashboard, and the journey of one driver. The bank and EV maker pages are in Applications.tsx. */
 import type { ReactNode } from 'react'
-import { usePortal } from '../store'
-import { API_STATUS_LABEL, API_STATUSES } from '../api'
-import type { Driver, Stage } from '../data'
-import { linkTo, navigate } from '../router'
-import { NeedsApi } from './ApiUi'
-import { DashboardSkeleton } from './Skeleton'
+import { usePortal } from '../../partner-web-portal/src/store'
+import { API_STATUS_LABEL, API_STATUSES } from '../../partner-web-portal/src/api'
+import type { Driver, Stage } from '../../partner-web-portal/src/data'
+import { linkTo, navigate } from '../../partner-web-portal/src/router'
+import { NeedsApi } from '../../partner-web-portal/src/sections/ApiUi'
+import { DashboardSkeleton } from '../../partner-web-portal/src/sections/Skeleton'
 
 const AFTER_ORDER: Stage[] = ['ordered', 'prep', 'ready', 'active']
 const HANDED: Stage[] = ['active']

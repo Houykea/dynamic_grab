@@ -208,6 +208,7 @@ On the free plan, the site sleeps after 15 minutes without visitors. The next vi
 
 | Folder | What is in it |
 | --- | --- |
-| [`mobile/`](mobile/README.md) | The driver app |
-| [`partner/`](partner/README.md) | The portal |
+| [`frontend/driver-mobile-app/`](frontend/driver-mobile-app/README.md) | The driver app |
+| [`frontend/partner-web-portal/`](frontend/partner-web-portal/README.md) | The portal for banks and EV makers, and the one build that serves the whole portal |
+| `frontend/partner-management/` | The Grab staff screens of the portal. Built as part of `frontend/partner-web-portal/` |
 | [`backend/`](backend/README.md) | The server, the partner API and the database |

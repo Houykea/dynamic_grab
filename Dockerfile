@@ -3,23 +3,23 @@
 
 FROM node:22-slim AS build
 WORKDIR /site
-COPY partner/package.json partner/package-lock.json ./partner/
-COPY mobile/package.json mobile/package-lock.json ./mobile/
+COPY frontend/partner-web-portal/package.json frontend/partner-web-portal/package-lock.json ./frontend/partner-web-portal/
+COPY frontend/driver-mobile-app/package.json frontend/driver-mobile-app/package-lock.json ./frontend/driver-mobile-app/
 COPY backend/api/package.json backend/api/package-lock.json ./backend/api/
-RUN (cd partner && npm ci --no-audit --no-fund) \
- && (cd mobile && npm ci --no-audit --no-fund) \
+RUN (cd frontend/partner-web-portal && npm ci --no-audit --no-fund) \
+ && (cd frontend/driver-mobile-app && npm ci --no-audit --no-fund) \
  && (cd backend/api && npm ci --no-audit --no-fund)
 COPY . .
-RUN (cd partner && npm run build) \
- && (cd mobile && npm run build) \
+RUN (cd frontend/partner-web-portal && npm run build) \
+ && (cd frontend/driver-mobile-app && npm run build) \
  && (cd backend/api && npm run build && npm prune --omit=dev)
 
 FROM node:22-slim
 ENV NODE_ENV=production PORT=8080 SECRET_FILE=/data/secret
 WORKDIR /site
 COPY --from=build /site/backend ./backend
-COPY --from=build /site/partner/dist ./partner/dist
-COPY --from=build /site/mobile/dist ./mobile/dist
+COPY --from=build /site/frontend/partner-web-portal/dist ./frontend/partner-web-portal/dist
+COPY --from=build /site/frontend/driver-mobile-app/dist ./frontend/driver-mobile-app/dist
 RUN mkdir /data && chown node:node /data
 USER node
 EXPOSE 8080

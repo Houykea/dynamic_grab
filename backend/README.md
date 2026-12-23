@@ -63,11 +63,11 @@ With Docker, these go in `.env`. Most have a value already, see `.env.example`.
 You need Node 22 and Postgres 16. In PowerShell, in the `production` folder:
 
 ```powershell
-npm ci --prefix partner
-npm ci --prefix mobile
+npm ci --prefix frontend/partner-web-portal
+npm ci --prefix frontend/driver-mobile-app
 npm ci --prefix backend/api
-npm run build --prefix partner
-npm run build --prefix mobile
+npm run build --prefix frontend/partner-web-portal
+npm run build --prefix frontend/driver-mobile-app
 npm run build --prefix backend/api
 
 $env:DATABASE_URL="postgres://USER:PASSWORD@localhost:5432/DATABASE"
