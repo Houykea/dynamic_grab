@@ -33,7 +33,7 @@ If your site has another address, set it first: `$env:BACKEND_URL="http://localh
 | `src/SignIn.tsx` | Sign in, and the page behind an invite link |
 | `src/Console.tsx` | The menu after signing in |
 | `src/sections/` | The pages in the menu |
-| `src/sections/Onboard.tsx` | Grab: add a partner and let them start |
+| `../partner-management/src/` | The Grab staff screens: add a partner and let them start, check drivers, manage accounts |
 | `src/sections/Applications.tsx` | Requests, loans and rentals |
 | `src/sections/Payments.tsx` | The driver's payments |
 | `src/store.tsx` | The data, loaded again every 2.5 seconds |
