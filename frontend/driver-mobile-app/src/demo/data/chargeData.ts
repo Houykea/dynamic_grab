@@ -25,7 +25,7 @@ export const NETWORKS = [
 export type NetworkId = (typeof NETWORKS)[number]['id']
 export const networkOf = (id: NetworkId) => NETWORKS.find((n) => n.id === id)!
 
-export type ChargeSession = { place: string; time: string; kwh: number; paid: number; saved: number }
+export type ChargeSession = { place: string; time: string; kwh: number; paid: number; saved: number; method?: 'swap' | 'socket' }
 
 export type ChargeState = {
   linked: boolean

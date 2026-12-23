@@ -173,6 +173,12 @@ function useDemoState(restart: () => void) {
       nav.push('uclink')
     },
     onPaid: (s: ChargeSession) => setCharge((c) => ({ ...c, balance: c.balance - s.paid, sessions: [s, ...c.sessions] })),
+    /** A swap or socket use: paid from the Cash Wallet, not the charging balance */
+    payPoint: (s: ChargeSession) => {
+      addTxn(s.place, `-${riel(s.paid)}`)
+      setWallets((w) => ({ ...w, cash: w.cash - s.paid }))
+      setCharge((c) => ({ ...c, sessions: [s, ...c.sessions] }))
+    },
     addToCharge: (amt: number) => setCharge((c) => ({ ...c, balance: c.balance + amt })),
     chargePlace,
     layers,

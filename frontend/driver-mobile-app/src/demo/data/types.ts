@@ -2,6 +2,7 @@ export type Route =
   | 'home'
   | 'earnings'
   | 'history'
+  | 'places'
   | 'incentives'
   | 'wallet'
   | 'credit'
