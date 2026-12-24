@@ -45,7 +45,7 @@ After signing in, the browser keeps two cookies. Code in the page cannot read th
 
 ## Settings
 
-With Docker, these go in `.env`. Most have a value already, see `.env.example`.
+With Docker, these go in `backend/.env`. Most have a value already, see `.env.example`.
 
 | Name | Needed? | What it is |
 | --- | --- | --- |
@@ -60,7 +60,7 @@ With Docker, these go in `.env`. Most have a value already, see `.env.example`.
 
 ## Run it without Docker
 
-You need Node 22 and Postgres 16. In PowerShell, in the `production` folder:
+You need Node 22 and Postgres 16. In PowerShell, in the project's top folder:
 
 ```powershell
 npm ci --prefix frontend/partner-web-portal

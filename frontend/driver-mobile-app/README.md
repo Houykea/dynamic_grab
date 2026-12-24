@@ -6,7 +6,7 @@ To just use the app, follow the [main guide](../../backend/GUIDE.md). This page 
 
 ## Run it while you work
 
-You need Node 22, and the site running on your PC (see the main README). Then use a phone with the **Expo Go** app:
+You need Node 22, and the site running on your PC (see the main guide). Then use a phone with the **Expo Go** app:
 
 1. Open the site to your phone. See [Open it on a phone](../../backend/GUIDE.md#open-it-on-a-phone).
 2. In PowerShell, in this folder, with your PC's address:
@@ -25,6 +25,7 @@ You need Node 22, and the site running on your PC (see the main README). Then us
 | --- | --- |
 | `npm start` | Runs the app for your phone |
 | `npm run typecheck` | Finds type mistakes |
+| `npm test` | Tests the charging rules |
 | `npm run build` | Makes the web version in `dist/`. Docker does this for you |
 
 ## Where things are
@@ -38,6 +39,8 @@ You need Node 22, and the site running on your PC (see the main README). Then us
 | `src/screens/inbox.tsx` | The Inbox: news about the request |
 | `src/screens/account.tsx` | The driver's account, details and password |
 | `src/demo/` | Screens with made-up data: trips, wallet, charging, bookings, chats. They carry a small Demo tag and never touch the server |
+| `src/demo/screens/places.tsx` | Battery swap and wall socket places |
+| `src/demo/data/chargenet/` | The charging rules and their tests |
 | `src/lib/dict.ts` | Khmer words (`src/demo/dict.ts` for the demo screens) |
 | `src/lib/api.ts` | Calls to the server |
 | `src/lib/store.tsx` | The driver's data, loaded again every 3 seconds |

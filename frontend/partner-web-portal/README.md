@@ -6,7 +6,7 @@ To just use the portal, follow the [main guide](../../backend/GUIDE.md). This pa
 
 ## Run it while you work
 
-You need Node 22, and the site running on your PC (see the main README). In this folder:
+You need Node 22, and the site running on your PC (see the main guide). In this folder:
 
 ```powershell
 npm install
@@ -42,7 +42,7 @@ If your site has another address, set it first: `$env:BACKEND_URL="http://localh
 
 | Account | Pages |
 | --- | --- |
-| Grab staff | Dashboard, Partners, Applications, Driver accounts, Portal accounts |
+| Grab staff | Dashboard, Partners, Package offers, Applications, Driver accounts, Portal accounts |
 | Bank | Applications, Active loans, Loan offers, EV models |
 | EV maker | Applications, EV models, Loan offers |
 
