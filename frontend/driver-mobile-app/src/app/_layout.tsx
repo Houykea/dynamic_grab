@@ -6,19 +6,26 @@ import { KantumruyPro_600SemiBold } from '@expo-google-fonts/kantumruy-pro/600Se
 import { KantumruyPro_700Bold } from '@expo-google-fonts/kantumruy-pro/700Bold'
 import { useFonts } from 'expo-font'
 import { Stack } from 'expo-router'
-import { View } from 'react-native'
+import { useEffect } from 'react'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
+import { Shell } from '@/components/device-frame'
+import { track } from '@/lib/events'
 import { LangProvider } from '@/lib/i18n'
 import { DemoProvider } from '@/demo/store'
 import { DriverProvider, useDriver } from '@/lib/store'
-import { Loading, SignIn } from '@/screens/auth'
+import { Loading } from '@/screens/auth'
+import { Register } from '@/screens/register'
 import '../../global.css'
 
 /** The pages are only for a driver who is signed in. The loan pages also wait for Grab's check: see CheckedOnly. */
 function Pages() {
   const { view } = useDriver()
+  const signedIn = !!view
+  useEffect(() => {
+    if (signedIn) track('home_reached')
+  }, [signedIn])
   if (view === undefined) return <Loading />
-  if (view === null) return <SignIn />
+  if (view === null) return <Register />
   return (
     <DemoProvider>
       <Stack screenOptions={{ headerShown: false }}>
@@ -45,10 +52,10 @@ export default function Layout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <LangProvider>
         <DriverProvider>
-          {/* On a computer the app stays as wide as a phone */}
-          <View className="mx-auto w-full max-w-[560px] flex-1">
+          {/* On a computer the app sits in a phone with the test panel beside it; see components/device-frame */}
+          <Shell>
             <Pages />
-          </View>
+          </Shell>
         </DriverProvider>
       </LangProvider>
     </GestureHandlerRootView>

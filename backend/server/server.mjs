@@ -35,10 +35,12 @@ const portal = await import('./portal.mjs')
 const drivers = await import('./drivers.mjs')
 const payments = await import('./payments.mjs')
 const records = await import('./records.mjs')
+const onboarding = await import('./onboarding.mjs')
 const seed = await import('./seed.mjs')
 
 /* ---------------- first start ---------------- */
 await accounts.createAccountTables()
+await onboarding.createOnboardingTables()
 await records.createRecordTable()
 await createKeyTable()
 await seed.ensureStaff()
@@ -81,6 +83,18 @@ const ROUTES = {
   'GET /api/me': [[], async ({ me }) => ({ me: me && session(me) })],
   'POST /api/driver/signup': [[], async ({ body, res }) => {
     const a = await accounts.signUpDriver(body)
+    await accounts.openSession(a, res)
+    return { me: session(a) }
+  }],
+  'POST /api/driver/register/start': [[], ({ body }) => onboarding.startRegistration(body)],
+  'POST /api/driver/register/finish': [[], async ({ body, res }) => {
+    const a = await onboarding.finishRegistration(body)
+    await accounts.openSession(a, res)
+    return { me: session(a) }
+  }],
+  'POST /api/driver/login/start': [[], ({ body }) => onboarding.startLogin(body)],
+  'POST /api/driver/login/code': [[], async ({ body, res }) => {
+    const a = await onboarding.finishLogin(body)
     await accounts.openSession(a, res)
     return { me: session(a) }
   }],

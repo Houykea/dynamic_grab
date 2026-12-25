@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { DEMO_KM } from '@/demo/dict'
+import { REGISTER_KM } from './dict.register'
 import { KM } from './dict'
 
 export type Lang = 'km' | 'en'
@@ -32,7 +33,7 @@ export function LangProvider({ children }: { children: ReactNode }) {
   }
 
   const t = (en: string, vars: Vars = {}) =>
-    Object.entries(vars).reduce((s, [k, v]) => s.split(`{${k}}`).join(String(v)), lang === 'km' ? (KM[en] ?? DEMO_KM[en] ?? en) : en)
+    Object.entries(vars).reduce((s, [k, v]) => s.split(`{${k}}`).join(String(v)), lang === 'km' ? (KM[en] ?? REGISTER_KM[en] ?? DEMO_KM[en] ?? en) : en)
 
   const date = (iso: string, how: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' }) =>
     new Intl.DateTimeFormat('en-GB', how)

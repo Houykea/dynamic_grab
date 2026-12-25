@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AppState } from 'react-native'
 import type { Kind } from '@/data/loans'
-import { ApiError, api, type DriverView, type SignUp, type Status } from './api'
+import { ApiError, api, type DriverView, type RegisterForm, type SignUp, type Status } from './api'
 import { nav } from './nav'
 
 const EVERY = 3000 // ms between looks for news from Grab, the bank or the maker
@@ -76,6 +76,9 @@ function useAccount() {
     () => ({
       signIn: (login: string, password: string) => enter('/login', { login, password }),
       signUp: (s: SignUp) => enter('/signup', s),
+      /** Makes the account once the 6-digit code from the text message is right. */
+      register: (f: RegisterForm, code: string) => enter('/register/finish', { ...f, code }),
+      signInWithCode: (phone: string, code: string) => enter('/login/code', { phone, code }),
       /** Asks Grab to check this driver. Nothing goes to Grab staff before this. */
       ask: () => send('/ask', {}),
       resend: (s: Omit<SignUp, 'password' | 'phone'>) => send('/profile', s),

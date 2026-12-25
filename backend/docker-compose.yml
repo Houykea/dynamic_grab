@@ -33,6 +33,7 @@ services:
       DATABASE_URL: ${DATABASE_URL:-postgres://postgres:postgres@db:5432/evp}
       SECRET: ${SECRET:-}
       PORT: 8080
+      OTP_DEMO: ${OTP_DEMO:-1} # no SMS provider yet: the code shows in the test panel. Set 0 on a real server
       PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8090}
       BREVO_API_KEY: ${BREVO_API_KEY:-}
       MAIL_FROM: ${MAIL_FROM:-}

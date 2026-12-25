@@ -67,6 +67,10 @@ export type DriverView = { profile: Profile; requests: Request[]; products: Prod
 
 export type SignUp = { name: string; phone: string; area: string; vehicle: Vehicle; password: string }
 
+export type RegisterForm = { firstName: string; lastName: string; phone: string; city: string; referralCode: string; agreed: boolean }
+/** The server sent a text message. In the demo it also hands the code back, to show in the test panel. */
+export type CodeSent = { sentTo: string; resendIn: number; demoCode?: string }
+
 /** `status` 0 means the server could not be reached. */
 export class ApiError extends Error {
   constructor(

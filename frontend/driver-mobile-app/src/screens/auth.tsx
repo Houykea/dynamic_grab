@@ -71,12 +71,8 @@ function Hero({ title, text }: { title: string; text: string }) {
   )
 }
 
-export function SignIn() {
-  const [isNew, setIsNew] = useState(false)
-  return isNew ? <SignUpForm onBack={() => setIsNew(false)} /> : <SignInForm onNew={() => setIsNew(true)} />
-}
-
-function SignInForm({ onNew }: { onNew: () => void }) {
+/** Phone number and password: for drivers who made their account before the SMS code. */
+export function SignInForm({ onNew }: { onNew: () => void }) {
   const { signIn } = useDriver()
   const { busy, problem, send } = useSend()
   const [phone, setPhone] = useState('')
@@ -126,29 +122,6 @@ function DetailFields({ value, onChange }: { value: Details; onChange: (d: Detai
   )
 }
 const complete = (d: Details) => !!(d.name.trim() && d.area.trim())
-
-function SignUpForm({ onBack }: { onBack: () => void }) {
-  const { signUp } = useDriver()
-  const { busy, problem, send } = useSend()
-  const [d, setD] = useState<Details>({ name: '', area: '', vehicle: 'tuktuk' })
-  const [phone, setPhone] = useState('')
-  const [password, setPassword] = useState('')
-  const ready = complete(d) && !!phone.trim() && password.length >= 8
-  return (
-    <Screen title="Create an account" onBack={onBack} right={<LangToggle />}>
-      <Section title="About you">
-        <DetailFields value={d} onChange={setD} />
-      </Section>
-      <Section title="Your sign-in">
-        <Field label="Phone number" hint="Use the same phone number you use for Grab." value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" placeholder="012 345 678" />
-        <Field label="Password" hint="8 characters or more" value={password} onChangeText={setPassword} secret autoComplete="new-password" />
-      </Section>
-      <Text className="px-1 text-sm text-muted">Grab looks up your trips and earnings only when you ask for an EV. Others see them only if you say yes.</Text>
-      {!!problem && <Problem text={problem} />}
-      <BigButton label={busy ? 'Sending…' : 'Create account'} disabled={!ready || busy} onPress={() => send(() => signUp({ ...d, phone, password }))} />
-    </Screen>
-  )
-}
 
 /** Loans and rentals are only for a driver Grab has checked. The page moves on by itself when Grab is done. */
 export function CheckedOnly({ children }: { children: ReactNode }) {
