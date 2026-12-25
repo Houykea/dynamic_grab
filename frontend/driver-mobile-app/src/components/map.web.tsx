@@ -9,7 +9,7 @@ import type { MapProps } from './map'
 
 // Web version of the live map: Leaflet with OpenStreetMap tiles (react-native-maps has no web support)
 
-const PRIMARY = '#008F45'
+const PRIMARY = '#0B7A45'
 
 /** Round white pin with our 3D art, matching ArtMarker on the phone. */
 function artIcon(art: AssetName, size: number) {

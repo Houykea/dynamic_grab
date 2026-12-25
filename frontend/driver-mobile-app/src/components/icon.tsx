@@ -13,7 +13,7 @@ const ICONS = {
 
 export type IconName = keyof typeof ICONS | 'tuktuk'
 
-export function Icon({ name, size = 26, color = '#1C1C1C' }: { name: IconName; size?: number; color?: string }) {
+export function Icon({ name, size = 26, color = '#17261d' }: { name: IconName; size?: number; color?: string }) {
   // There is no line icon for a tuk-tuk, so our vehicle stays a picture
   if (name === 'tuktuk') return <Asset name="tuktuk" size={Math.round(size * 1.4)} />
   const C = ICONS[name]

@@ -81,7 +81,7 @@ export function TestControls() {
         </View>
 
         {sms && (
-          <View className="rounded-2xl px-4 py-3" style={{ backgroundColor: '#E6F7ED' }}>
+          <View className="rounded-2xl px-4 py-3" style={{ backgroundColor: '#E8F3EC' }}>
             <Text weight="semibold" className="text-sm">
               Last SMS code (demo: no SMS provider yet)
             </Text>

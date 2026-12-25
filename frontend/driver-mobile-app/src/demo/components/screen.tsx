@@ -17,12 +17,9 @@ const MONEY: { route: Route; label: string; icon: IconName }[] = [
 /** One button of a bottom bar. Colours as styles: class names that change after the first render don't update on the web. */
 export function BarButton({ icon, label, on, onPress }: { icon: IconName; label: string; on: boolean; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={onPress} className="min-h-16 flex-1 items-center justify-center py-1.5">
-      <View className="absolute top-0 h-1 w-10 rounded-b-full" style={{ backgroundColor: on ? GREEN : 'transparent' }} />
-      <View className="rounded-full px-3 py-1" style={{ backgroundColor: on ? '#E6F7ED' : 'transparent' }}>
-        <Icon name={icon} size={26} color={on ? GREEN : '#5E6670'} />
-      </View>
-      <Text key={String(on)} weight={on ? 'bold' : 'regular'} numberOfLines={1} adjustsFontSizeToFit className="px-0.5 text-center text-xs" style={{ color: on ? GREEN : '#1C1C1C' }}>
+    <Pressable accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={onPress} className="min-h-[56px] flex-1 items-center justify-center gap-0.5 py-1.5">
+      <Icon name={icon} size={22} color={on ? GREEN : '#66756c'} />
+      <Text key={String(on)} weight={on ? 'semibold' : 'regular'} numberOfLines={1} adjustsFontSizeToFit className="px-0.5 text-center text-[11px] leading-4" style={{ color: on ? GREEN : '#66756c' }}>
         {label}
       </Text>
     </Pressable>

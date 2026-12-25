@@ -11,7 +11,7 @@ import { useT } from '@/lib/i18n'
 import { nav, type Tab } from '@/lib/nav'
 import { cn } from '@/lib/utils'
 
-export const GREEN = '#008F45'
+export const GREEN = '#0B7A45'
 export const RED = '#C0392B'
 
 export function LangToggle() {
@@ -40,34 +40,20 @@ const TABS: { tab: Tab; label: string; icon: IconName }[] = [
 export function BottomNav({ active }: { active: Tab }) {
   const { bottom } = useSafeAreaInsets()
   const { lang } = useT()
+  // As in the demo design: plain tabs, grey until chosen, green when chosen
   return (
     <View className="flex-row border-t border-line bg-white" style={{ paddingBottom: bottom }}>
       {TABS.map(({ tab, label, icon }) => {
         const on = tab === active
-        // EV Smart Loan: a raised green button
-        if (tab === 'smartloan')
-          return (
-            <Pressable key={tab} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => !on && nav.tab(tab)} className="min-h-16 flex-1 items-center justify-end py-1.5">
-              <View
-                className="-mt-6 h-14 w-14 items-center justify-center rounded-full border-4 border-white bg-primary"
-                style={Platform.OS === 'web' ? ({ boxShadow: '0 6px 18px rgba(0, 143, 69, 0.45)' } as object) : { elevation: 6 }}
-              >
-                <Icon name={icon} size={24} color="#fff" />
-              </View>
-              <Text weight="bold" numberOfLines={2} className="px-0.5 text-center text-[10px] leading-3 text-primary">
-                {/* the full Khmer name does not fit under the icon */}
-                {lang === 'km' ? 'កម្ចីឆ្លាតវៃ' : label}
-              </Text>
-            </Pressable>
-          )
+        const loan = tab === 'smartloan'
         return (
-          <Pressable key={tab} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => !on && nav.tab(tab)} className="min-h-16 flex-1 items-center justify-center py-1.5">
-            <View className={cn('absolute top-0 h-1 w-10 rounded-b-full', on && 'bg-primary')} />
-            <View className={cn('rounded-full px-3 py-1', on && 'bg-primary-soft')}>
-              <Icon name={icon} size={26} color={on ? GREEN : '#5E6670'} />
+          <Pressable key={tab} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => !on && nav.tab(tab)} className="min-h-[56px] flex-1 items-center justify-center gap-0.5 py-1.5">
+            {/* EV Smart Loan is the product: its icon always sits on a soft green dot */}
+            <View className={cn('items-center justify-center', loan && 'h-8 w-8 rounded-full', loan && (on ? 'bg-primary' : 'bg-primary-soft'))}>
+              <Icon name={icon} size={loan ? 18 : 22} color={loan ? (on ? '#fff' : GREEN) : on ? GREEN : '#66756c'} />
             </View>
-            <Text weight={on ? 'bold' : 'regular'} numberOfLines={1} adjustsFontSizeToFit className={cn('px-0.5 text-center text-xs', on ? 'text-primary' : 'text-ink')}>
-              {label}
+            <Text weight={on ? 'semibold' : 'regular'} numberOfLines={1} adjustsFontSizeToFit className={cn('px-0.5 text-center text-[11px] leading-4', on || loan ? 'text-primary' : 'text-muted')}>
+              {loan && lang === 'km' ? 'កម្ចីឆ្លាតវៃ' : label}
             </Text>
           </Pressable>
         )
@@ -75,27 +61,26 @@ export function BottomNav({ active }: { active: Tab }) {
     </View>
   )
 }
-
-/** White icon on the green bar. */
+/** An icon in the top bar. */
 export function IconButton({ name, label, onPress }: { name: IconName; label: string; onPress: () => void }) {
   const { t } = useT()
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={t(label)} onPress={onPress} className="h-12 w-12 items-center justify-center active:opacity-60">
-      <Icon name={name} color="#fff" />
+    <Pressable accessibilityRole="button" accessibilityLabel={t(label)} onPress={onPress} className="h-11 w-11 items-center justify-center rounded-full active:bg-surface">
+      <Icon name={name} size={22} color="#17261d" />
     </Pressable>
   )
 }
 
-/** Green top bar, scrolling body and an optional bottom bar. */
+/** White top bar with the title, scrolling body and an optional bottom bar. */
 export function Screen({ title, onBack, right, tabs, footer, partner, children }: { title: string; onBack?: () => void; right?: ReactNode; tabs?: ReactNode; footer?: ReactNode; partner?: boolean; children: ReactNode }) {
   const { top, bottom } = useSafeAreaInsets()
   return (
     <KeyboardAvoidingView className="flex-1 bg-white" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <StatusBar style="light" />
-      <View className={cn('rounded-b-3xl px-2 pb-2', partner ? 'bg-uc' : 'bg-forest')} style={{ paddingTop: top + 4 }}>
+      <StatusBar style="dark" />
+      <View className={cn('px-2 pb-1', partner ? 'bg-uc' : 'bg-white')} style={{ paddingTop: top + 4 }}>
         <View className="min-h-14 flex-row items-center">
           {onBack ? <IconButton name="back" label="Back" onPress={onBack} /> : <View className="w-2" />}
-          <Text weight="bold" className="flex-1 px-1 text-xl text-white" numberOfLines={1}>
+          <Text weight="bold" className={cn('flex-1 px-1 text-[19px]', partner ? 'text-white' : 'text-ink')} numberOfLines={1}>
             {title}
           </Text>
           {right}
@@ -116,7 +101,7 @@ export function Screen({ title, onBack, right, tabs, footer, partner, children }
 }
 
 export function Card({ className, ...props }: ViewProps) {
-  return <View className={cn('rounded-2xl border border-line bg-white p-4', className)} {...props} />
+  return <View className={cn('rounded-2xl border border-line bg-surface p-4', className)} {...props} />
 }
 
 /** One line of a list: icon, title, a smaller line under it, and an arrow when it opens something. */
@@ -124,8 +109,8 @@ export function Row({ icon, title, sub, right, onPress }: { icon: IconName; titl
   const Wrapper = onPress ? Pressable : View
   return (
     <Wrapper accessibilityRole={onPress && 'button'} className="min-h-[72px] flex-row items-center gap-3 py-3 active:opacity-70" onPress={onPress}>
-      <View className="h-12 w-12 items-center justify-center rounded-2xl bg-primary-soft">
-        <Icon name={icon} size={24} color={GREEN} />
+      <View className="h-10 w-10 items-center justify-center rounded-full bg-primary-soft">
+        <Icon name={icon} size={20} color={GREEN} />
       </View>
       <View className="flex-1">
         <Text weight="semibold">{title}</Text>
@@ -258,10 +243,10 @@ export function BigButton({ label, onPress, outline, disabled }: { label: string
       accessibilityRole="button"
       disabled={disabled}
       onPress={onPress}
-      className={cn('min-h-14 items-center justify-center rounded-full px-4 active:opacity-80', outline ? 'border-2 border-primary bg-white' : 'bg-primary')}
+      className={cn('min-h-[52px] items-center justify-center rounded-2xl px-4 active:opacity-80', outline ? 'border border-primary bg-white' : 'bg-primary')}
       style={{ opacity: disabled ? 0.4 : 1 }}
     >
-      <Text weight="bold" className={cn('text-center text-lg', outline ? 'text-primary' : 'text-white')}>
+      <Text weight="semibold" className={cn('text-center text-base', outline ? 'text-primary' : 'text-white')}>
         {label}
       </Text>
     </Pressable>
@@ -288,7 +273,7 @@ export function GlassTabs({ items, value, onChange }: { items: string[]; value: 
 
 export function Chip({ label }: { label: string }) {
   return (
-    <View className="rounded-full px-2.5 py-1" style={{ backgroundColor: 'rgba(0, 143, 69, 0.12)' }}>
+    <View className="rounded-full px-2.5 py-1" style={{ backgroundColor: 'rgba(11, 122, 69, 0.12)' }}>
       <Text weight="semibold" className="text-xs text-primary">
         {label}
       </Text>
@@ -301,7 +286,7 @@ export function StatRow({ items }: { items: [name: string, value: string][] }) {
   return (
     <View className="flex-row rounded-2xl" style={{ backgroundColor: '#F4F6F5' }}>
       {items.map(([name, value], i) => (
-        <View key={name} className="flex-1 px-3 py-2.5" style={i ? { borderLeftWidth: 1, borderLeftColor: '#E3E6EA' } : undefined}>
+        <View key={name} className="flex-1 px-3 py-2.5" style={i ? { borderLeftWidth: 1, borderLeftColor: '#DDE5DF' } : undefined}>
           <Text className="text-xs text-muted">{name}</Text>
           <Text weight="bold" className="text-base">
             {value}
@@ -320,7 +305,7 @@ export function Field({ label, hint, secret, ...input }: TextInputProps & { labe
   return (
     <View className="gap-1.5">
       <Text weight="semibold">{label}</Text>
-      <View className="min-h-14 flex-row items-center rounded-2xl border-2 bg-white px-4" style={{ borderColor: focus ? GREEN : '#E3E6EA' }}>
+      <View className="min-h-14 flex-row items-center rounded-2xl border-2 bg-white px-4" style={{ borderColor: focus ? GREEN : '#DDE5DF' }}>
         <TextInput
           accessibilityLabel={t(label)}
           autoCapitalize="none"

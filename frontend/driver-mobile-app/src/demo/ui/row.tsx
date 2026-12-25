@@ -22,7 +22,7 @@ export function Row({ icon, title, sub, right, tone = 'ev', onPress }: Props) {
     <Wrapper className="min-h-[72px] flex-row items-center gap-3 py-3 active:opacity-70" onPress={onPress}>
       {icon && (
         <View className={cn('h-12 w-12 items-center justify-center rounded-2xl', TONES[tone])}>
-          <Icon name={icon} size={24} color="#008F45" />
+          <Icon name={icon} size={24} color="#0B7A45" />
         </View>
       )}
       <View className="flex-1">

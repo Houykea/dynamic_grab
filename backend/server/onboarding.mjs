@@ -81,7 +81,7 @@ async function checkForm(m) {
   const city = text(m.city, 'your city', 60)
   if (m.agreed !== true) throw new Problem('Agree to the Privacy Notice and the Terms to continue.')
   const [taken] = await q(`select 1 from hosting.accounts where login = $1`, [phone])
-  if (taken) throw new Problem('This phone number already has an account. Log in instead.')
+  if (taken) throw new Problem('This phone number already has an account. Log in instead.', { status: 409 }) // the app logs them in instead
   return { phone, name: `${first} ${last}`.trim(), city, referral: await referralOf(m.referralCode) }
 }
 

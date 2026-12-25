@@ -19,7 +19,7 @@ const TERMS = 'https://www.grab.com/kh/terms-policies/'
 export const localDigits = (typed: string) => typed.replace(/\D/g, '').replace(/^855/, '').replace(/^0/, '')
 export const phoneOk = (typed: string) => /^[1-9]\d{7,8}$/.test(localDigits(typed))
 
-export function Details({ first, last, onClose, onSent }: { first: string; last: string; onClose: () => void; onSent: (form: RegisterForm, sent: CodeSent) => void }) {
+export function Details({ first, last, onClose, onSent, onExisting }: { first: string; last: string; onClose: () => void; onSent: (form: RegisterForm, sent: CodeSent) => void; onExisting: (phone: string) => Promise<void> }) {
   const { t } = useT()
   const { top, bottom } = useSafeAreaInsets()
   const [f, setF] = useState({ first, last, phone: '', city: 'Phnom Penh', referral: '', agreed: true })
@@ -42,7 +42,11 @@ export function Details({ first, last, onClose, onSent }: { first: string; last:
       if (sent.demoCode) showSms(sent.demoCode, form.phone)
       onSent(form, sent)
     } catch (e) {
-      setProblem(e instanceof ApiError ? e.message : t('Something went wrong. Try again.'))
+      // New or returning, it's the same button: a driver who already has an account is logged in with a code instead
+      if (e instanceof ApiError && e.status === 409) {
+        track('returning_driver')
+        await onExisting(form.phone).catch((x) => setProblem(x instanceof ApiError ? x.message : t('Something went wrong. Try again.')))
+      } else setProblem(e instanceof ApiError ? e.message : t('Something went wrong. Try again.'))
     } finally {
       setBusy(false)
     }
@@ -123,7 +127,7 @@ export function Details({ first, last, onClose, onSent }: { first: string; last:
           accessibilityRole="button"
           disabled={busy}
           onPress={next}
-          className="min-h-14 items-center justify-center rounded-full active:opacity-80"
+          className="min-h-[52px] items-center justify-center rounded-2xl active:opacity-80"
           style={{ backgroundColor: GREEN, opacity: busy ? 0.6 : 1 }}
         >
           <Text weight="bold" className="text-lg" style={{ color: '#fff' }}>

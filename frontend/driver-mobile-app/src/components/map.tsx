@@ -52,7 +52,7 @@ export function LiveMap({ driver, me, passenger, onPassengerTap, route, dropoff,
 
   return (
     <MapView ref={map} style={{ flex: 1 }} initialRegion={region(start.current, 0.05)} showsUserLocation={!!me} showsMyLocationButton={false} toolbarEnabled={false}>
-      {route && <Polyline coordinates={route.map(toCoord)} strokeColor="#008F45" strokeWidth={5} />}
+      {route && <Polyline coordinates={route.map(toCoord)} strokeColor="#0B7A45" strokeWidth={5} />}
       <ArtMarker pos={driver} art="tuktuk" size={54} />
       {passenger && <Marker coordinate={toCoord(passenger.pos)} title={passenger.name} pinColor="blue" onPress={onPassengerTap} />}
       {dropoff && <Marker coordinate={toCoord(dropoff)} pinColor="red" />}

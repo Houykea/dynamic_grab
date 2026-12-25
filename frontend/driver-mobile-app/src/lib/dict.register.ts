@@ -38,4 +38,9 @@ export const REGISTER_KM: Record<string, string> = {
   'and I fully comply with': 'ហើយខ្ញុំអនុលោមតាមទាំងស្រុងនូវ',
   'which I have read and understand.': 'ដែលខ្ញុំបានអាន និងយល់ហើយ។',
   'Fill in your first name.': 'សូមបំពេញនាមខ្លួនរបស់អ្នក។',
+  'New or returning, it’s the same button. By continuing you agree to our': 'ថ្មី ឬធ្លាប់ប្រើ ប្រើប៊ូតុងដដែល។ ការបន្តមានន័យថាអ្នកយល់ព្រមតាម',
+  Terms: 'លក្ខខណ្ឌ',
+  and: 'និង',
+  Privacy: 'ឯកជនភាព',
+  'Log in with my phone number': 'ចូលដោយប្រើលេខទូរសព្ទរបស់ខ្ញុំ',
 }

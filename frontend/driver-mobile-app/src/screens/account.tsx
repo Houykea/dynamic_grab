@@ -21,8 +21,8 @@ function LangSwitch() {
     <View className="flex-row rounded-2xl bg-surface p-1">
       {(['km', 'en'] as const).map((l) => (
         // colours as styles: class names that change after the first render don't update on the web
-        <Pressable key={l} accessibilityRole="radio" accessibilityState={{ checked: lang === l }} onPress={() => setLang(l)} className="min-h-12 flex-1 items-center justify-center rounded-xl" style={{ backgroundColor: lang === l ? '#008F45' : 'transparent' }}>
-          <Text weight="semibold" style={{ color: lang === l ? '#fff' : '#5E6670' }}>
+        <Pressable key={l} accessibilityRole="radio" accessibilityState={{ checked: lang === l }} onPress={() => setLang(l)} className="min-h-12 flex-1 items-center justify-center rounded-xl" style={{ backgroundColor: lang === l ? '#0B7A45' : 'transparent' }}>
+          <Text weight="semibold" style={{ color: lang === l ? '#fff' : '#66756c' }}>
             {l === 'km' ? 'ខ្មែរ' : 'English'}
           </Text>
         </Pressable>
@@ -210,7 +210,7 @@ function Toggle({ label, value, onChange }: { label: string; value: boolean; onC
       <Text weight="semibold" className="flex-1">
         {label}
       </Text>
-      <Switch value={value} onValueChange={onChange} trackColor={{ true: '#008F45' }} />
+      <Switch value={value} onValueChange={onChange} trackColor={{ true: '#0B7A45' }} />
     </View>
   )
 }

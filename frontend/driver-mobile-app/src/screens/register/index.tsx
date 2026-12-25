@@ -5,7 +5,7 @@ import { useCallback, useState } from 'react'
 import { Linking, View } from 'react-native'
 import { SignInForm } from '@/screens/auth'
 import { api, type CodeSent, type RegisterForm } from '@/lib/api'
-import { track, useTestState } from '@/lib/events'
+import { showSms, track, useTestState } from '@/lib/events'
 import { useDriver } from '@/lib/store'
 import { Chooser, type Account } from './chooser'
 import { Code } from './code'
@@ -49,7 +49,13 @@ function Flow() {
 
       {step.name === 'chooser' && <Chooser provider={step.provider} onClose={welcome} onPick={picked} />}
 
-      {step.name === 'details' && <Details first={step.first} last={step.last} onClose={welcome} onSent={(form, sent) => setStep({ name: 'register-code', form, sent })} />}
+      {step.name === 'details' && <Details first={step.first} last={step.last} onClose={welcome} onSent={(form, sent) => setStep({ name: 'register-code', form, sent })}
+          onExisting={async (phone) => {
+            const sent = await api<CodeSent>('/login/start', { phone })
+            if (sent.demoCode) showSms(sent.demoCode, phone)
+            setStep({ name: 'login-code', phone, sent })
+          }}
+        />}
 
       {step.name === 'register-code' && (
         <Code

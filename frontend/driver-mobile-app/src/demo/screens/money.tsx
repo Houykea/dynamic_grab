@@ -261,7 +261,7 @@ export function Transfer({ mode }: { mode: 'cashout' | 'topup' | 'charge' }) {
   const side = (label: string, icon: IconName, name: string, sub: string) => (
     <View className="flex-1 items-center gap-1">
       <Text className="text-xs text-muted">{label}</Text>
-      <Icon name={icon} color="#008F45" />
+      <Icon name={icon} color="#0B7A45" />
       <Text weight="semibold" className="text-center">
         {name}
       </Text>

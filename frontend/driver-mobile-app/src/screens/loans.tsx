@@ -32,7 +32,7 @@ function PackageCard({ k, rank }: { k: Package; rank?: number }) {
   const best = rank === 1
   return (
     <Pressable accessibilityRole="button" onPress={() => nav.loan(k.product.id, k.model.id, k.term)} className="active:opacity-80">
-      <Glass tint={best} strong={best} style={[{ padding: 16, gap: 12 }, best && { borderColor: 'rgba(0, 143, 69, 0.45)', borderWidth: 1.5 }, off && { opacity: 0.72 }]}>
+      <Glass tint={best} strong={best} style={[{ padding: 16, gap: 12 }, best && { borderColor: 'rgba(11, 122, 69, 0.45)', borderWidth: 1.5 }, off && { opacity: 0.72 }]}>
         <View className="flex-row items-center gap-3">
           <Logo id={k.product.bankId} name={k.product.bank} />
           <View className="flex-1">
@@ -51,12 +51,12 @@ function PackageCard({ k, rank }: { k: Package; rank?: number }) {
         </View>
         <View className="flex-row items-center justify-between">
           <View className="flex-row items-baseline gap-1.5">
-            <Text weight="bold" className="text-4xl" style={{ color: off ? '#1C1C1C' : GREEN }}>
+            <Text weight="bold" className="text-4xl" style={{ color: off ? '#17261d' : GREEN }}>
               {usd2(k.low)}
             </Text>
             <Text className="text-muted">{t('a day')}</Text>
           </View>
-          <View className="h-9 w-9 items-center justify-center rounded-full" style={{ backgroundColor: 'rgba(0, 143, 69, 0.1)' }}>
+          <View className="h-9 w-9 items-center justify-center rounded-full" style={{ backgroundColor: 'rgba(11, 122, 69, 0.1)' }}>
             <Icon name="chevron" size={18} color={GREEN} />
           </View>
         </View>
@@ -148,7 +148,7 @@ function RequestTracker({ r, onSwitch }: { r: Request; onSwitch: (path: 'bank' |
           const now = i === step
           const bad = declined && now
           const ring = bad ? RED : done || now ? GREEN : '#D5DAD7'
-          const line = (on: boolean, hide: boolean) => <View style={{ flex: 1, height: 3, backgroundColor: hide ? 'transparent' : on ? GREEN : '#E3E6EA' }} />
+          const line = (on: boolean, hide: boolean) => <View style={{ flex: 1, height: 3, backgroundColor: hide ? 'transparent' : on ? GREEN : '#DDE5DF' }} />
           return (
             <View key={s.label} className="flex-1 items-center gap-1.5">
               <View className="w-full flex-row items-center">
@@ -164,7 +164,7 @@ function RequestTracker({ r, onSwitch }: { r: Request; onSwitch: (path: 'bank' |
                 </View>
                 {line(i < step, i === steps.length - 1)}
               </View>
-              <Text numberOfLines={2} weight={now ? 'bold' : 'regular'} className="px-0.5 text-center text-[11px] leading-[14px]" style={{ color: i <= step ? '#1C1C1C' : '#9AA19D' }}>
+              <Text numberOfLines={2} weight={now ? 'bold' : 'regular'} className="px-0.5 text-center text-[11px] leading-[14px]" style={{ color: i <= step ? '#17261d' : '#9AA19D' }}>
                 {t(s.label)}
               </Text>
             </View>
@@ -250,7 +250,7 @@ function Payments({ r, partner }: { r: Repayment; partner: string }) {
         </Text>
       </View>
       {r.total !== null && (
-        <View style={{ height: 8, borderRadius: 4, backgroundColor: '#E3E6EA', overflow: 'hidden' }}>
+        <View style={{ height: 8, borderRadius: 4, backgroundColor: '#DDE5DF', overflow: 'hidden' }}>
           <View style={{ height: 8, borderRadius: 4, backgroundColor: GREEN, width: `${Math.min(100, (100 * r.paid) / r.total)}%` }} />
         </View>
       )}
@@ -290,7 +290,7 @@ function SentByGrab({ r }: { r: Request }) {
         </Text>
       </Pressable>
       {open && (
-        <View className="gap-1.5 border-t pt-2" style={{ borderColor: '#E3E6EA' }}>
+        <View className="gap-1.5 border-t pt-2" style={{ borderColor: '#DDE5DF' }}>
           <Fact name="Months with Grab" value={String(record.grabMonths)} />
           <Fact name="Trips a month" value={String(record.tripsPerMonth)} />
           <Fact name="Rating" value={record.rating.toFixed(1)} />
@@ -423,7 +423,7 @@ export function SmartLoan() {
     return (
       <Pressable accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => setPath(id)} className="flex-1 active:opacity-80">
         {/* colours as styles: class names that change after the first render don't update on the web */}
-        <View className="min-h-32 items-center justify-center gap-1 rounded-3xl p-3" style={{ backgroundColor: on ? '#E8F6EE' : '#fff', borderWidth: 2, borderColor: on ? GREEN : '#E3E6EA' }}>
+        <View className="min-h-32 items-center justify-center gap-1 rounded-3xl p-3" style={{ backgroundColor: on ? '#E8F6EE' : '#fff', borderWidth: 2, borderColor: on ? GREEN : '#DDE5DF' }}>
           {on && (
             <View style={{ position: 'absolute', top: 10, right: 10, width: 24, height: 24, borderRadius: 12, backgroundColor: GREEN, alignItems: 'center', justifyContent: 'center' }}>
               <Text weight="bold" className="text-xs" style={{ color: '#fff' }}>
@@ -432,7 +432,7 @@ export function SmartLoan() {
             </View>
           )}
           <Asset name={pic} size={48} />
-          <Text weight="bold" className="text-lg" style={{ color: on ? GREEN : '#1C1C1C' }}>
+          <Text weight="bold" className="text-lg" style={{ color: on ? GREEN : '#17261d' }}>
             {t(title)}
           </Text>
           <Text className="text-center text-xs" style={{ color: '#6B7280' }}>
@@ -506,7 +506,7 @@ function ModelRow({ m, on, onPress }: { m: Model; on: boolean; onPress: () => vo
       accessibilityState={{ checked: on }}
       onPress={onPress}
       className="min-h-16 flex-row items-center gap-3 rounded-2xl px-4 py-2 active:opacity-80"
-      style={{ backgroundColor: on ? '#E8F6EE' : '#fff', borderWidth: 2, borderColor: on ? GREEN : '#E3E6EA' }}
+      style={{ backgroundColor: on ? '#E8F6EE' : '#fff', borderWidth: 2, borderColor: on ? GREEN : '#DDE5DF' }}
     >
       <View className="flex-1">
         <Text weight="bold">{m.name}</Text>
@@ -583,7 +583,7 @@ export function LoanDetail() {
             <Text className="text-sm text-muted">{`${rateText(product)} ${t('a year')} · ${t('answer in {n} days', { n: product.approvalDays })}`}</Text>
           </View>
         </View>
-        <View className="rounded-2xl p-3" style={{ backgroundColor: '#F6F7F8' }}>
+        <View className="rounded-2xl p-3" style={{ backgroundColor: '#F5F8F5' }}>
           <Text weight="bold" className="text-lg">
             {model.name}
           </Text>
@@ -638,7 +638,7 @@ export function LoanDetail() {
         {product.docs.map((d) => {
           const [label, who] = docOf(d)
           return (
-            <View key={d} className="flex-row items-center gap-3 rounded-2xl px-3 py-2.5" style={{ backgroundColor: '#F6F7F8' }}>
+            <View key={d} className="flex-row items-center gap-3 rounded-2xl px-3 py-2.5" style={{ backgroundColor: '#F5F8F5' }}>
               <Icon name="list" size={18} color={GREEN} />
               <Text className="flex-1">{label}</Text>
               <Text weight="semibold" className={cn('text-xs', who === 'you' ? 'text-muted' : 'text-primary')}>
@@ -745,7 +745,7 @@ export function OfferDetail() {
 
       <Section title="Bring">
         {bring.map((x) => (
-          <View key={x} className="flex-row items-center gap-3 rounded-2xl px-3 py-3" style={{ backgroundColor: '#F6F7F8' }}>
+          <View key={x} className="flex-row items-center gap-3 rounded-2xl px-3 py-3" style={{ backgroundColor: '#F5F8F5' }}>
             <Icon name="list" size={18} color={GREEN} />
             <Text className="flex-1">{x}</Text>
           </View>

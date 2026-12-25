@@ -7,17 +7,17 @@ import { Icon } from '@/components/icon'
 import { Text } from '@/components/text'
 import { useT } from '@/lib/i18n'
 
-export const GREEN = '#008F45'
+export const GREEN = '#0B7A45'
 export const GREY = '#6B7280'
 
-/** Soft green fading to white, behind the welcome page. */
+/** Soft blue light at the top fading to white, behind the welcome page. */
 export function Backdrop() {
   return (
     <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none">
       <Defs>
         <LinearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor="#E3F5EA" />
-          <Stop offset="0.55" stopColor="#F6FCF8" />
+          <Stop offset="0" stopColor="#E6ECFE" />
+          <Stop offset="0.45" stopColor="#F4F6FE" />
           <Stop offset="1" stopColor="#FFFFFF" />
         </LinearGradient>
       </Defs>
@@ -33,8 +33,8 @@ export function Mark({ size = 112 }: { size?: number }) {
       accessibilityRole="image"
       accessibilityLabel="GrabEV"
       style={[
-        { width: size, height: size, borderRadius: size / 2, backgroundColor: GREEN, alignItems: 'center', justifyContent: 'center', borderWidth: size * 0.04, borderColor: '#34C779' },
-        Platform.OS === 'web' ? ({ boxShadow: '0 18px 40px rgba(0, 143, 69, 0.28)' } as object) : { shadowColor: GREEN, shadowOpacity: 0.3, shadowRadius: 20, shadowOffset: { width: 0, height: 10 }, elevation: 8 },
+        { width: size, height: size, borderRadius: size / 2, backgroundColor: GREEN, alignItems: 'center', justifyContent: 'center', borderWidth: size * 0.04, borderColor: '#3FA36F' },
+        Platform.OS === 'web' ? ({ boxShadow: '0 18px 40px rgba(11, 122, 69, 0.28)' } as object) : { shadowColor: GREEN, shadowOpacity: 0.3, shadowRadius: 20, shadowOffset: { width: 0, height: 10 }, elevation: 8 },
       ]}
     >
       <Zap size={size * 0.5} color="#fff" fill="#fff" />
@@ -87,7 +87,7 @@ export function LabeledInput({ label, required, trailing, ...input }: TextInputP
       <Text className="text-sm" style={{ color: '#374151' }}>
         {t(label) + (required ? ' *' : '')}
       </Text>
-      <View style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', borderRadius: 12, borderWidth: 1.5, borderColor: focus ? GREEN : '#E5E7EB', backgroundColor: '#fff', paddingHorizontal: 14 }}>
+      <View style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', borderRadius: 12, borderWidth: 1.5, borderColor: focus ? GREEN : '#DDE5DF', backgroundColor: '#fff', paddingHorizontal: 14 }}>
         <TextInput
           accessibilityLabel={t(label)}
           autoCorrect={false}
@@ -101,7 +101,7 @@ export function LabeledInput({ label, required, trailing, ...input }: TextInputP
             setFocus(false)
             input.onBlur?.(e)
           }}
-          style={[{ flex: 1, minWidth: 0, paddingVertical: 12, fontSize: 17, color: '#1C1C1C', fontFamily: lang === 'km' ? 'KantumruyPro_400Regular' : 'Inter_400Regular' }, Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null]}
+          style={[{ flex: 1, minWidth: 0, paddingVertical: 12, fontSize: 17, color: '#17261d', fontFamily: lang === 'km' ? 'KantumruyPro_400Regular' : 'Inter_400Regular' }, Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null]}
         />
         {trailing}
       </View>
@@ -122,13 +122,13 @@ export function Select({ label, required, value, options, onChange, width }: { l
         accessibilityRole="button"
         accessibilityLabel={t(label)}
         onPress={() => setOpen(!open)}
-        style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderRadius: 12, borderWidth: 1.5, borderColor: open ? GREEN : '#1C1C1C', backgroundColor: '#fff', paddingHorizontal: 14 }}
+        style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderRadius: 12, borderWidth: 1.5, borderColor: open ? GREEN : '#17261d', backgroundColor: '#fff', paddingHorizontal: 14 }}
       >
         <Text style={{ fontSize: 17 }}>{value}</Text>
-        <Icon name="down" size={18} color="#1C1C1C" />
+        <Icon name="down" size={18} color="#17261d" />
       </Pressable>
       {open && (
-        <View style={{ borderRadius: 12, borderWidth: 1, borderColor: '#E5E7EB', backgroundColor: '#fff', overflow: 'hidden' }}>
+        <View style={{ borderRadius: 12, borderWidth: 1, borderColor: '#DDE5DF', backgroundColor: '#fff', overflow: 'hidden' }}>
           {options.map((o) => (
             <Pressable
               key={o}
@@ -138,7 +138,7 @@ export function Select({ label, required, value, options, onChange, width }: { l
                 setOpen(false)
               }}
               className="min-h-12 justify-center px-4 active:bg-surface"
-              style={{ backgroundColor: o === value ? '#E6F7ED' : undefined }}
+              style={{ backgroundColor: o === value ? '#E8F3EC' : undefined }}
             >
               <Text weight={o === value ? 'semibold' : 'regular'}>{o}</Text>
             </Pressable>

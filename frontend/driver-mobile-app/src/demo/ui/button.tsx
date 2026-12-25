@@ -5,7 +5,7 @@ import { Text } from '@/components/text'
 import { cn } from '@/lib/utils'
 
 // min-h-12 = 48px touch target
-const button = cva('min-h-14 flex-row items-center justify-center gap-2 rounded-full px-5 active:opacity-80', {
+const button = cva('min-h-[52px] flex-row items-center justify-center gap-2 rounded-2xl px-5 active:opacity-80', {
   variants: {
     variant: {
       primary: 'bg-primary',
@@ -19,7 +19,7 @@ const button = cva('min-h-14 flex-row items-center justify-center gap-2 rounded-
   defaultVariants: { variant: 'primary' },
 })
 
-const LIGHT = { outline: '#1C1C1C', soft: '#008F45' } as const
+const LIGHT = { outline: '#17261d', soft: '#0B7A45' } as const
 
 type Props = PressableProps & VariantProps<typeof button> & { label: string; icon?: IconName; className?: string }
 

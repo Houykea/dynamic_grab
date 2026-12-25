@@ -199,7 +199,7 @@ function Waiting() {
 function Step({ n, children }: { n: number; children: ReactNode }) {
   return (
     <View className="flex-row items-center gap-3">
-      <View className="h-8 w-8 items-center justify-center rounded-full" style={{ backgroundColor: '#E6F7ED' }}>
+      <View className="h-8 w-8 items-center justify-center rounded-full" style={{ backgroundColor: '#E8F3EC' }}>
         <Text weight="bold" className="text-sm text-primary">
           {String(n)}
         </Text>

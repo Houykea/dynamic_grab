@@ -47,7 +47,7 @@ export function LoginPhone({ onClose, onSent, onPassword }: { onClose: () => voi
           <LabeledInput label=" " value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" placeholder="12 345 678" maxLength={14} autoFocus onSubmitEditing={send} />
         </View>
         {!!problem && <Problem text={problem} />}
-        <Pressable accessibilityRole="button" disabled={busy} onPress={send} className="min-h-14 items-center justify-center rounded-full active:opacity-80" style={{ backgroundColor: GREEN, opacity: busy ? 0.6 : 1 }}>
+        <Pressable accessibilityRole="button" disabled={busy} onPress={send} className="min-h-[52px] items-center justify-center rounded-2xl active:opacity-80" style={{ backgroundColor: GREEN, opacity: busy ? 0.6 : 1 }}>
           <Text weight="bold" className="text-lg" style={{ color: '#fff' }}>
             {busy ? '…' : 'Send code'}
           </Text>

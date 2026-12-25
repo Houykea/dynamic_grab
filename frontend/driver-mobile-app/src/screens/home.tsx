@@ -69,7 +69,7 @@ function MapControl({ icon, label, on, onPress }: { icon: IconName; label: strin
       onPress={onPress}
       className={cn('min-h-16 flex-1 items-center justify-center rounded-2xl border-2 px-0.5 py-1', on ? 'border-primary bg-primary-soft' : 'border-transparent')}
     >
-      <Icon name={icon} size={28} color={on === false ? '#5E6670' : '#008F45'} />
+      <Icon name={icon} size={28} color={on === false ? '#66756c' : '#0B7A45'} />
       <Text weight={on ? 'bold' : 'semibold'} numberOfLines={1} adjustsFontSizeToFit className={cn('text-center text-xs', on ? 'text-primary' : 'text-ink')}>
         {label}
       </Text>
@@ -85,7 +85,7 @@ function Chip({ icon, label, on, onPress }: { icon: IconName; label: string; on?
       onPress={onPress}
       className={cn('min-h-12 flex-row items-center gap-2 rounded-full border border-line px-4', on ? 'bg-primary' : 'bg-white')}
     >
-      <Icon name={icon} size={22} color={on ? '#fff' : '#008F45'} />
+      <Icon name={icon} size={22} color={on ? '#fff' : '#0B7A45'} />
       <Text weight="semibold" className={on ? 'text-white' : 'text-primary'}>
         {label}
       </Text>
@@ -99,7 +99,7 @@ function InboxBell() {
   const { hasNews: dot } = useDriver()
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={t('Inbox')} onPress={() => nav.push('inbox')} className="h-12 w-12 items-center justify-center rounded-full border border-line bg-white">
-      <Icon name="bell" size={24} color="#008F45" />
+      <Icon name="bell" size={24} color="#0B7A45" />
       {dot && <View className="absolute right-2.5 top-2.5 h-2.5 w-2.5 rounded-full bg-danger" />}
     </Pressable>
   )
@@ -472,12 +472,12 @@ function HomeView() {
           <BottomSheet snapPoints={['12%', '55%', '80%']} index={1} enableDynamicSizing={false}>
             <BottomSheetScrollView contentContainerStyle={{ padding: 16, gap: 16 }}>
               <View className="min-h-12 flex-row items-center gap-2">
-                <Icon name="bolt" size={22} color="#008F45" />
+                <Icon name="bolt" size={22} color="#0B7A45" />
                 <Text weight="semibold" className="flex-1">
                   {auto ? 'Auto-accept is on' : 'Accept jobs automatically'}
                 </Text>
                 <DemoTag />
-                <Switch value={auto} onValueChange={setAuto} trackColor={{ true: '#008F45' }} />
+                <Switch value={auto} onValueChange={setAuto} trackColor={{ true: '#0B7A45' }} />
               </View>
               <Tiles items={ev ? EV_TILES.map((x) => (x.badge ? { ...x, badge: chargingIncluded || !discount ? undefined : `-${discount}%` } : x)) : PETROL_TILES} />
               <MyRequest />

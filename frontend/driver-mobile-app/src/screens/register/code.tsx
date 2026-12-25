@@ -110,7 +110,7 @@ export function Code({ sent, phone, onClose, finish, again }: { sent: CodeSent; 
           placeholder="000000"
           placeholderTextColor="#C4C8CE"
           editable={!busy}
-          style={[{ marginTop: 16, fontSize: 40, letterSpacing: 4, color: '#1C1C1C', fontFamily: 'Inter_400Regular', paddingVertical: 8 }, Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null]}
+          style={[{ marginTop: 16, fontSize: 40, letterSpacing: 4, color: '#17261d', fontFamily: 'Inter_400Regular', paddingVertical: 8 }, Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null]}
         />
         {!!problem && <Problem text={problem} />}
       </View>

@@ -6,7 +6,7 @@ import { Text } from '@/components/text'
  * until then the mark is its initials.
  */
 const LOGOS: Record<string, ImageSourcePropType> = {}
-const COLORS: Record<string, string> = { 'p-aba': '#0B5C7A', 'p-oinion': '#0E7C66', 'p-byd': '#1C1C1C' }
+const COLORS: Record<string, string> = { 'p-aba': '#0B5C7A', 'p-oinion': '#0E7C66', 'p-byd': '#17261d' }
 
 export function Logo({ id, name, size = 48 }: { id: string; name: string; size?: number }) {
   const logo = LOGOS[id]

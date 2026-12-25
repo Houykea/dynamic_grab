@@ -19,7 +19,7 @@ export function useBanners(): Info[] {
       ? [{ from: 'bank', title: 'Own your EV', line: 'Loans from banks', button: 'See loans', daily: Math.min(...loans), pic: 'tuktuk', back: '#FFC72C', circle: '#FFD75E', ink: '#3A2A00', price: '#0F3D24', chip: '#0F3D24', chipText: '#FFD84D' } as const]
       : []),
     ...(rents.length
-      ? [{ from: 'maker', title: 'Rent an EV', line: 'No loan needed', button: 'See rentals', daily: Math.min(...rents), pic: 'tuktuk', back: '#E3F4EA', circle: '#BFE5CE', ink: '#0F3D24', price: '#008F45', chip: '#008F45', chipText: '#FFFFFF' } as const]
+      ? [{ from: 'maker', title: 'Rent an EV', line: 'No loan needed', button: 'See rentals', daily: Math.min(...rents), pic: 'tuktuk', back: '#E3F4EA', circle: '#BFE5CE', ink: '#0F3D24', price: '#0B7A45', chip: '#0B7A45', chipText: '#FFFFFF' } as const]
       : []),
   ]
 }
@@ -82,7 +82,7 @@ export function Carousel({ items, last }: { items: Info[]; last?: ReactNode }) {
       {slides.length > 1 && (
         <View className="flex-row justify-center gap-1.5">
           {slides.map(([key], i) => (
-            <View key={key} style={{ height: 6, borderRadius: 3, width: i === index ? 20 : 6, backgroundColor: i === index ? '#008F45' : '#E8EAED' }} />
+            <View key={key} style={{ height: 6, borderRadius: 3, width: i === index ? 20 : 6, backgroundColor: i === index ? '#0B7A45' : '#DDE5DF' }} />
           ))}
         </View>
       )}
