@@ -1,6 +1,6 @@
 # How to run Grab EV (dynamic_grab)
 
-Project root: `D:\School\TechPrep\Business_Sim\dynamic_grab`
+Run every command from the project folder, `dynamic_grab`.
 
 ## Navigation: what is where
 
@@ -19,7 +19,7 @@ Everything depends on the backend. Start it first.
 Requirements: Docker Desktop, open and fully running (wait until it says "Engine running").
 
 ```powershell
-cd D:\School\TechPrep\Business_Sim\dynamic_grab\backend
+cd backend
 
 # First time only
 Copy-Item .env.example .env
@@ -72,7 +72,7 @@ Requirements: Node 22, the Expo Go app, phone and PC on the same Wi-Fi, backend 
 4. Start Expo:
 
    ```powershell
-   cd D:\School\TechPrep\Business_Sim\dynamic_grab\frontend\driver-mobile-app
+   cd frontend\driver-mobile-app
    npm install
    $env:EXPO_PUBLIC_SITE_URL="http://192.168.1.10:8090"
    npm start
@@ -82,9 +82,13 @@ Requirements: Node 22, the Expo Go app, phone and PC on the same Wi-Fi, backend 
 
 Other commands: `npm run typecheck`, `npm test`, `npm run build`.
 
-### Known limitation: Expo in the PC browser (localhost:8081)
+### Option C: Expo in the PC browser
 
-On web, the app calls `/api/driver` on its own origin. On `localhost:8081` the Expo dev server has no such route, so the app shows "No connection. Check your internet and try again." (`EXPO_PUBLIC_SITE_URL` is ignored on web.) Use http://localhost:8090 in the browser, or a phone with Expo Go.
+With the backend running, `npm start` in `frontend/driver-mobile-app/`, then open http://localhost:8081. Your changes show at once, with the data of the backend at port 8090. If the backend uses another address, set `$env:BACKEND_URL="http://localhost:9000"` first.
+
+### The AI assistant
+
+Set `GEMINI_API_KEY` or `ANTHROPIC_API_KEY` in `backend/.env`, then run `docker compose up -d` in `backend/`. If both are set, Gemini is used. Without a key, the app says the assistant is not switched on.
 
 ## 3. Partner web portal (and partner management)
 
@@ -97,7 +101,7 @@ Open http://localhost:8090/partner and sign in with the Grab admin account from 
 Requirements: Node 22, backend running on http://localhost:8090.
 
 ```powershell
-cd D:\School\TechPrep\Business_Sim\dynamic_grab\frontend\partner-web-portal
+cd frontend\partner-web-portal
 npm install
 npm run dev
 ```
@@ -155,7 +159,7 @@ Open http://localhost:8080 (driver app) and http://localhost:8080/partner (porta
 | `failed to connect to the docker API` or a `pipe` error | Docker Desktop is not running. Open it and wait |
 | `Copy .env.example to .env and fill it in` | `.env` is missing or `GRAB_ADMIN_EMAIL` / `GRAB_ADMIN_PASSWORD` is empty |
 | `port is already allocated` | Another program uses 8090 or 5435. Close it or change the left port number in `docker-compose.yml` |
-| "No connection" in the driver app | The backend is not running, or you opened it on `localhost:8081`. See the limitation above |
+| "No connection" in the driver app | The backend is not running. On `localhost:8081`, also check `BACKEND_URL` |
 | Phone cannot load the app | Same Wi-Fi? Correct PC IP? `SITE_BIND=0.0.0.0` set? Firewall allowed? |
 | Old version shows | `docker compose up -d --build`, then reload |
 | Password in `.env` does not work | `.env` only sets it on first start. Use **Change password** in the portal |
