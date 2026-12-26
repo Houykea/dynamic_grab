@@ -37,6 +37,7 @@ You need Node 22, and the site running on your PC (see the main guide). Then use
 | `src/screens/home.tsx` | Home: the map and the sheet over it |
 | `src/screens/earnings.tsx` | What the driver earned, month by month |
 | `src/screens/inbox.tsx` | The Inbox: news about the request |
+| `src/screens/assistant.tsx` | The assistant: an AI agent that answers and gets a request ready. The agent itself is in `backend/server/agent.mjs` |
 | `src/screens/account.tsx` | The driver's account, details and password |
 | `src/demo/` | Screens with made-up data: trips, wallet, charging, bookings, chats. They carry a small Demo tag and never touch the server |
 | `src/demo/screens/places.tsx` | Battery swap and wall socket places |

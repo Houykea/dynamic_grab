@@ -38,6 +38,9 @@ const files = await import('./offer-files.mjs')
 const records = await import('./records.mjs')
 const onboarding = await import('./onboarding.mjs')
 const seed = await import('./seed.mjs')
+const { createAgent } = await import('./agent.mjs')
+const { chooseAI } = await import('./ai.mjs')
+const agent = createAgent({ ai: chooseAI(), load: drivers.driverView })
 
 /* ---------------- first start ---------------- */
 await accounts.createAccountTables()
@@ -136,6 +139,9 @@ const ROUTES = {
   }],
   'POST /api/driver/apply': [['driver'], ({ me, body }) => drivers.apply(me, body)],
   'POST /api/driver/cancel': [['driver'], ({ me, body }) => drivers.cancel(me, body)],
+  'GET /api/driver/agent': [['driver'], ({ me }) => agent.read(me)],
+  'POST /api/driver/agent': [['driver'], ({ me, body }) => agent.ask(me, body)],
+  'POST /api/driver/agent/clear': [['driver'], ({ me }) => agent.clear(me)],
 
   // the portal
   'GET /api/portal': [['partner', 'grab'], async ({ me }) => {

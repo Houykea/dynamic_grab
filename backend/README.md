@@ -10,6 +10,9 @@ To just use it, follow the [main guide](GUIDE.md). This page is for changing it.
 | --- | --- |
 | `server/` | Sign-in, and the data for the driver app and the portal (`/api`) |
 | `server/mail.mjs` | Sends the invite emails |
+| `server/agent.mjs` | The driver's assistant: an AI agent that looks things up and gets a request ready. The driver sends it |
+| `server/ai.mjs` | The connection to Gemini or Claude |
+| `server/options.mjs` | What each loan and rental costs a driver |
 | `server/payments.mjs` | The payments banks and EV makers add |
 | `server/offer-files.mjs` | The images and PDFs on partners' offers, kept in the database |
 | `api/` | The partner API (`/v1`), made with NestJS |
@@ -56,6 +59,9 @@ With Docker, these go in `backend/.env`. Most have a value already, see `.env.ex
 | `SECRET_FILE` | No | Without `SECRET`, the server makes one and keeps it in this file |
 | `PUBLIC_URL` | No | The address people open. It is used in invite emails. Render sets its own |
 | `BREVO_API_KEY`, `MAIL_FROM` | No | For [invite emails](GUIDE.md#send-invites-by-email) |
+| `GEMINI_API_KEY` | No | For the assistant in the driver app, with Google Gemini. On the free tier Google may use what is sent to improve its products: test drivers only |
+| `GEMINI_MODEL` | No | Another Gemini model. Normally `gemini-3.8-flash` |
+| `ANTHROPIC_API_KEY` | No | For the assistant with Claude, when there is no Gemini key. Without either, the assistant is off |
 | `PORT` | No | Port of the site. Normally 8080 |
 | `API_PORT` | No | Port of the partner API, inside only. Normally 3000 |
 

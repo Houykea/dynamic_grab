@@ -1,6 +1,7 @@
 // The driver app's data: what one driver may see and ask for.
 // Everything about the driver comes from their account, never from what the app sends.
 import { Problem, q, transaction } from './db.mjs'
+import { monthly } from './options.mjs'
 import { repaymentsOf } from './payments.mjs'
 
 const KIND = { tuktuk: 'tuk-tuk', moto: 'moto', car: 'car' }
@@ -131,11 +132,6 @@ export async function driverView(account) {
 }
 
 /* ---------------- asking ---------------- */
-const monthly = (amount, ratePct, term) => {
-  const r = ratePct / 100 / 12
-  return r === 0 ? amount / term : (amount * r) / (1 - (1 + r) ** -term)
-}
-
 /** Sends a request to the bank (loan) or EV maker (rent, rent to buy) the driver picked. */
 export async function apply(account, m) {
   if (m.consent !== true) throw new Problem('Tick the box first.')

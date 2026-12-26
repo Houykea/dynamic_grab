@@ -65,6 +65,14 @@ export type Request = {
 
 export type DriverView = { profile: Profile; requests: Request[]; products: Product[]; models: Model[]; offers: Offer[] }
 
+/** A button the assistant shows. It opens a page; it never sends anything itself. */
+export type AgentAction =
+  | { type: 'loan'; productId: string; modelId: string; term: number; partner: string; model: string; dailyLow: number; daily: number }
+  | { type: 'offer'; offerId: string; plan: MakerPlan; partner: string; model: string; dailyLow: number; daily: number }
+  | { type: 'page'; page: 'my_request' | 'earnings' | 'charging' | 'breakdown' | 'support' }
+/** `company` gets the driver's questions. null: the assistant is off. */
+export type AgentChat = { company: 'google' | 'anthropic' | null; turns: { question: string; reply: string; actions: AgentAction[] }[] }
+
 export type SignUp = { name: string; phone: string; area: string; vehicle: Vehicle; password: string }
 
 export type RegisterForm = { firstName: string; lastName: string; phone: string; city: string; referralCode: string; agreed: boolean }

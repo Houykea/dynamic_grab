@@ -1,7 +1,7 @@
 // The parts every page is built from: green or glass top bar, bottom bar, lists, sections, buttons and fields.
 import { StatusBar } from 'expo-status-bar'
-import { Children, Fragment, useState, type ReactNode } from 'react'
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View, type TextInputProps, type ViewProps } from 'react-native'
+import { Children, Fragment, useRef, useState, type ReactNode } from 'react'
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View, type ScrollViewInstance, type TextInputProps, type ViewProps } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Asset, type AssetName } from '@/components/asset'
 import { Glass, GlassBackdrop } from '@/components/glass'
@@ -72,8 +72,9 @@ export function IconButton({ name, label, onPress }: { name: IconName; label: st
 }
 
 /** White top bar with the title, scrolling body and an optional bottom bar. */
-export function Screen({ title, onBack, right, tabs, footer, partner, children }: { title: string; onBack?: () => void; right?: ReactNode; tabs?: ReactNode; footer?: ReactNode; partner?: boolean; children: ReactNode }) {
+export function Screen({ title, onBack, right, tabs, footer, partner, toEnd, children }: { title: string; onBack?: () => void; right?: ReactNode; tabs?: ReactNode; footer?: ReactNode; partner?: boolean; /** Follow new content, as in a chat */ toEnd?: boolean; children: ReactNode }) {
   const { top, bottom } = useSafeAreaInsets()
+  const body = useRef<ScrollViewInstance>(null)
   return (
     <KeyboardAvoidingView className="flex-1 bg-white" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <StatusBar style="dark" />
@@ -87,7 +88,7 @@ export function Screen({ title, onBack, right, tabs, footer, partner, children }
           <View className="w-1" />
         </View>
       </View>
-      <ScrollView className="flex-1" keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: tabs || footer ? 24 : 24 + bottom }}>
+      <ScrollView ref={body} onContentSizeChange={() => toEnd && body.current?.scrollToEnd()} className="flex-1" keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: tabs || footer ? 24 : 24 + bottom }}>
         {children}
       </ScrollView>
       {footer && (

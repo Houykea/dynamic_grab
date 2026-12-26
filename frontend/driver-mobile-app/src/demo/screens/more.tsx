@@ -42,39 +42,6 @@ export function Support() {
   )
 }
 
-/* ---------- Assistant: prepared answers only ---------- */
-export function Assistant() {
-  const { t } = useT()
-  const { kept, trips, wallets } = useDemo()
-  const [asked, setAsked] = useState<string[]>([])
-  const answers: Record<string, string> = {
-    'How much did I earn today?': `${riel(kept)} · ${trips.length} ${t('trips')}`,
-    'What is in my wallet?': `${t('Cash Wallet')} ${riel(wallets.cash)} · ${t('Credit Wallet')} ${riel(wallets.credit)}`,
-    'How can I earn more?': t('Work 4–7 PM, book guaranteed hours and finish bonus targets.'),
-    'How do I switch to an EV?': t('Open EV Smart Loan and ask Grab to check you.'),
-  }
-  return (
-    <Screen title="Assistant" back>
-      <Card className="bg-primary-soft">
-        <Text>Tap a question. These are prepared answers.</Text>
-      </Card>
-      {asked.map((q, i) => (
-        <View key={i} className="gap-2">
-          <View className="self-end rounded-2xl bg-primary px-4 py-2">
-            <Text className="text-white">{q}</Text>
-          </View>
-          <View className="max-w-[85%] self-start rounded-2xl bg-surface px-4 py-2">
-            <Text>{answers[q]}</Text>
-          </View>
-        </View>
-      ))}
-      {Object.keys(answers).map((q) => (
-        <Button key={q} variant="outline" label={q} onPress={() => setAsked((a) => [...a, q])} />
-      ))}
-    </Screen>
-  )
-}
-
 /* ---------- Short reading pages ---------- */
 export type ArticleId = 'tips' | 'benefits' | 'academy' | 'earn' | 'quality'
 

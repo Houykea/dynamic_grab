@@ -1,1 +1,1 @@
-export { Assistant as default } from '@/demo/screens/more'
+export { Assistant as default } from '@/screens/assistant'
