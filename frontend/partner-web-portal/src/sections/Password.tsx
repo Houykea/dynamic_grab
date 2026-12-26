@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { usePortal } from '../store'
 import { server } from '../api'
 import { useSend } from '../useApi'
+import { PageHead } from '../ui'
 import { ErrorLine } from './ApiUi'
 
 /* ---------------- your own password ---------------- */
@@ -19,12 +20,9 @@ export function Password() {
     setF({ current: '', password: '', again: '' })
   }
   return (
-    <div className="ob-narrow">
-      <form className="ob-card-lg" onSubmit={submit}>
-        <div>
-          <h1>Change password</h1>
-          <p className="ob-sub">Signed in as {session!.login}. Other devices are signed out.</p>
-        </div>
+    <>
+      <PageHead title="Change password" sub={`Signed in as ${session!.login}. Other devices are signed out.`} />
+      <form className="ob-card-lg ob-narrow" onSubmit={submit}>
         <label className="gp-field">
           <span>Current password</span>
           <input type="password" autoComplete="current-password" required value={f.current} onChange={set('current')} />
@@ -39,10 +37,12 @@ export function Password() {
           <input type="password" autoComplete="new-password" required value={f.again} onChange={set('again')} />
         </label>
         <ErrorLine>{error}</ErrorLine>
-        <button className="gp-btn" disabled={busy}>
-          Change password
-        </button>
+        <div>
+          <button className="gp-btn" disabled={busy}>
+            Change password
+          </button>
+        </div>
       </form>
-    </div>
+    </>
   )
 }

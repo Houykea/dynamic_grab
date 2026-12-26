@@ -42,7 +42,7 @@ You need [Docker Desktop](https://www.docker.com/products/docker-desktop/). Open
 A new database is empty, so do these steps in order.
 
 1. **Grab staff:** sign in to the portal with the account from `.env`. Open **Partners** and add a bank and an EV maker.
-2. **Bank and EV maker:** open the invite link, choose a password, add your loan or EV, run the tests and ask to start.
+2. **Bank and EV maker:** open the invite link, choose a password, add your loan or EV, try the API in the sandbox if you connect your own system, and ask to start.
 3. **Grab staff:** open each partner and click **Let them start**.
 4. **Driver:** create an account in the driver app.
 5. **Grab staff:** check the driver under **Driver accounts**.

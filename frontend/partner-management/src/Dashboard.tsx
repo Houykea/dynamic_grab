@@ -1,9 +1,9 @@
 /** Grab's own dashboard, and the journey of one driver. The bank and EV maker pages are in Applications.tsx. */
-import type { ReactNode } from 'react'
 import { usePortal } from '../../partner-web-portal/src/store'
 import { API_STATUS_LABEL, API_STATUSES } from '../../partner-web-portal/src/api'
 import type { Driver, Stage } from '../../partner-web-portal/src/data'
 import { linkTo, navigate } from '../../partner-web-portal/src/router'
+import { Badge, Icon, PageHead } from '../../partner-web-portal/src/ui'
 import { NeedsApi } from '../../partner-web-portal/src/sections/ApiUi'
 import { DashboardSkeleton } from '../../partner-web-portal/src/sections/Skeleton'
 
@@ -12,8 +12,6 @@ const HANDED: Stage[] = ['active']
 const within = (iso: string | undefined, days: number) => !!iso && Date.now() - new Date(iso).getTime() < days * 86400_000
 const handoverAt = (d: Driver) => [...d.events].reverse().find((e) => e.text.startsWith('Given to driver'))?.at
 
-type Tone = 'blue' | 'green' | 'grey'
-const Pill = ({ tone, children }: { tone: Tone | 'amber'; children: ReactNode }) => <span className={'px-pill ' + tone}>{children}</span>
 
 /** Where one driver is in the whole story, so each account sees the steps before and after its own. */
 const JOURNEY: { label: string; done: Stage[]; now: Stage[] }[] = [
@@ -44,7 +42,7 @@ const LEG_OF: Record<string, Stage[]> = {
   maker: ['maker_review', 'ordered', 'prep', 'ready'],
   charge: ['active'],
 }
-const STATUS_PILL: Record<string, { label: string; tone: Tone | 'amber' }> = {
+const STATUS_PILL: Record<string, { label: string; tone: 'blue' | 'green' | 'grey' | 'amber' }> = {
   invited: { label: 'Invited', tone: 'grey' },
   sandbox: { label: 'Testing', tone: 'blue' },
   golive_requested: { label: 'Ready for Grab to check', tone: 'amber' },
@@ -83,15 +81,15 @@ export function GrabDashboard() {
 
   return (
     <>
-      <div className="ob-head">
-        <div>
-          <h1>Dashboard</h1>
-          <p>What is happening today.</p>
-        </div>
-        <a className="gp-btn" {...linkTo('/partner/app/partners/new')}>
-          + Add partner
-        </a>
-      </div>
+      <PageHead
+        title="Dashboard"
+        sub="What is happening today."
+        actions={
+          <a className="gp-btn" {...linkTo('/partner/app/partners/new')}>
+            <Icon name="plus" size={17} /> Add partner
+          </a>
+        }
+      />
 
       <NeedsApi skeleton={<DashboardSkeleton />}>
       <div className="gd-tiles">
@@ -194,7 +192,7 @@ export function GrabDashboard() {
                     </th>
                     <td>{p.type === 'bank' ? 'Bank' : 'EV maker'}</td>
                     <td>
-                      <Pill tone={st.tone}>{st.label}</Pill>
+                      <Badge tone={st.tone}>{st.label}</Badge>
                     </td>
                     <td>{isLive ? `${r.a} ${r.aL}` : '—'}</td>
                     <td>{isLive ? `${r.b} ${r.bL}` : '—'}</td>

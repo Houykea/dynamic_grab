@@ -7,7 +7,7 @@ import { API_STATUS_LABEL } from '../api'
 import type { ApiEvent, ApiStatus, Delivery, List, Webhook } from '../api'
 import { sayError, useApi, useSend } from '../useApi'
 import { Badge, Empty, Icon, PageHead, Panel } from '../ui'
-import { Call, ErrorLine, NeedsApi } from './ApiUi'
+import { Call, ErrorLine, NeedsApi, StatusCode } from './ApiUi'
 import { BlockSkeleton, TableSkeleton } from './Skeleton'
 
 const eventLabel = (type: string) => {
@@ -265,7 +265,7 @@ function Deliveries() {
                     <Badge tone={DELIVERY[x.status].tone}>{DELIVERY[x.status].label}</Badge>
                   </td>
                   <td>{x.attempts}</td>
-                  <td>{x.last_status_code ?? x.last_error ?? '–'}</td>
+                  <td>{x.last_status_code ? <StatusCode code={x.last_status_code} /> : x.last_error ?? '–'}</td>
                   <td>{x.status === 'pending' && x.next_attempt_at ? dayTime(x.next_attempt_at) : '–'}</td>
                 </tr>
               ))}

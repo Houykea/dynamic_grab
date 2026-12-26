@@ -10,7 +10,9 @@ export const Pill = ({ s }: { s: ApiStatus }) => <Badge tone={API_STATUS_TONE[s]
 export const Call = ({ m, path }: { m: Method; path: string }) => (
   <span className="ax-call">
     <span className={'gp-method ' + m.toLowerCase()}>{m}</span>
-    <code>{path}</code>
+    <code>
+      {path.split(/(\{\w+\})/).map((part, i) => (i % 2 ? <em key={i}>{part}</em> : part))}
+    </code>
   </span>
 )
 
@@ -37,6 +39,12 @@ export const ErrorLine = ({ children }: { children?: string }) =>
   ) : null
 
 export type FactRow = [string, ReactNode]
+/** An HTTP status code: green when it worked, amber when the call was wrong, red when the server failed. */
+export function StatusCode({ code }: { code: string | number }) {
+  const first = String(code)[0]
+  return <span className={'gp-method ' + (first === '2' ? 'ok' : first === '4' ? 'warn' : first === '5' ? 'bad' : 'other')}>{code}</span>
+}
+
 export function Facts({ rows }: { rows: FactRow[] }) {
   return (
     <dl className="ax-facts">

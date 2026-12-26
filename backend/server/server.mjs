@@ -34,6 +34,7 @@ const { createKeyTable, newTestKey, partnerCall, partnerView, savePartners } = a
 const portal = await import('./portal.mjs')
 const drivers = await import('./drivers.mjs')
 const payments = await import('./payments.mjs')
+const files = await import('./offer-files.mjs')
 const records = await import('./records.mjs')
 const onboarding = await import('./onboarding.mjs')
 const seed = await import('./seed.mjs')
@@ -43,6 +44,7 @@ await accounts.createAccountTables()
 await onboarding.createOnboardingTables()
 await records.createRecordTable()
 await createKeyTable()
+await files.createFileTable()
 await seed.ensureStaff()
 await portal.createPortalTable(seed.firstPortal())
 await q(readFileSync(new URL('../database/ev_pathway_lock.sql', import.meta.url), 'utf8')) // our own tables are closed too
@@ -77,7 +79,7 @@ async function newPassword({ me, body, req }) {
   return {}
 }
 
-/** Route -> [who may call it, what it does]. Nobody listed = no sign-in needed. */
+/** Route -> [who may call it, what it does, the biggest file it takes instead of JSON]. Nobody listed = no sign-in needed. */
 const ROUTES = {
   // signing in
   'GET /api/me': [[], async ({ me }) => ({ me: me && session(me) })],
@@ -166,6 +168,15 @@ const ROUTES = {
     return viewOf(me)
   }],
 
+  // images and PDFs on a partner's offers
+  'GET /api/offer/files': [['partner', 'grab'], async ({ me }) => ({ files: await files.listFiles(me) })],
+  'GET /api/offer/file': [['partner', 'grab'], ({ me, query, res }) => files.openFile(me, query.get('id'), res)],
+  'POST /api/offer/files': [['partner'], ({ me, body, query, req }) => files.addFile(me, query.get('offer'), req.headers['x-file-name'], body), files.BIGGEST],
+  'POST /api/offer/files/remove': [['partner'], async ({ me, body }) => {
+    await files.removeFile(me, body.id)
+    return {}
+  }],
+
   // Grab staff only: people
   'GET /api/people': [['grab'], people],
   'POST /api/people/add': [['grab'], async ({ body }) => ({ made: await accounts.addAccount(body, await partnersNow()), ...(await people()) })],
@@ -184,28 +195,30 @@ const ROUTES = {
   }],
 }
 
-const readBody = (req) =>
+const readBytes = (req, most) =>
   new Promise((ok, no) => {
     const parts = []
     let size = 0
     req.on('data', (chunk) => {
       size += chunk.length
-      if (size > 1_000_000) {
+      if (size > most) {
         no(new Problem('Too much data.', { status: 413 }))
         req.destroy()
       } else parts.push(chunk)
     })
-    req.on('end', () => {
-      try {
-        const body = JSON.parse(Buffer.concat(parts).toString() || '{}')
-        if (typeof body !== 'object' || !body) throw 0
-        ok(body)
-      } catch {
-        no(new Problem('Not JSON.', { status: 400 }))
-      }
-    })
+    req.on('end', () => ok(Buffer.concat(parts)))
     req.on('error', no)
   })
+async function readBody(req) {
+  const bytes = await readBytes(req, 1_000_000)
+  try {
+    const body = JSON.parse(bytes.toString() || '{}')
+    if (typeof body !== 'object' || !body) throw 0
+    return body
+  } catch {
+    throw new Problem('Not JSON.', { status: 400 })
+  }
+}
 
 /** A change sent by another website's page is refused. The phone app itself sends no origin. */
 function fromOurPage(req) {
@@ -237,14 +250,14 @@ async function apiRoute(path, req, res) {
     const route = ROUTES[`${req.method} ${path}`]
     if (!route) throw new Problem('Not found.', { status: 404 })
     if (req.method !== 'GET' && !fromOurPage(req)) throw new Problem('Open the page again and retry.', { status: 403 })
-    const [roles, work] = route
+    const [roles, work, biggest] = route
     const me = await accounts.whoIs(req, res)
     if (roles.length && !me) throw new Problem('Sign in first.', { status: 401, code: 'signed_out' })
     if (roles.length && !roles.includes(me.role)) throw new Problem('Your account cannot do this.', { status: 403 })
     if (roles.length) await sameAccount(req, me)
-    const body = req.method === 'POST' ? await readBody(req) : null
+    const body = req.method !== 'POST' ? null : biggest ? await readBytes(req, biggest) : await readBody(req)
     const answer = await work({ me, body, req, res, query: new URL(req.url, 'http://x').searchParams })
-    res.end(JSON.stringify(answer))
+    res.end(Buffer.isBuffer(answer) ? answer : JSON.stringify(answer))
   } catch (e) {
     const known = e instanceof Problem
     if (!known) console.error(`${req.method} ${path}:`, e)

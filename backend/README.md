@@ -11,6 +11,7 @@ To just use it, follow the [main guide](GUIDE.md). This page is for changing it.
 | `server/` | Sign-in, and the data for the driver app and the portal (`/api`) |
 | `server/mail.mjs` | Sends the invite emails |
 | `server/payments.mjs` | The payments banks and EV makers add |
+| `server/offer-files.mjs` | The images and PDFs on partners' offers, kept in the database |
 | `api/` | The partner API (`/v1`), made with NestJS |
 | `database/` | The tables. The server makes them at the first start, on plain Postgres and on Supabase |
 | `database/ev_pathway_lock.sql` | Closes Supabase's public API for all our tables |

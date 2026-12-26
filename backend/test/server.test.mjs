@@ -82,6 +82,55 @@ test('a bank and an EV maker add their offers, and rivals do not see them', asyn
   assert.deepEqual(ok(await bank('GET', '/portal')).db.partners.map((p) => p.id), ['p-grab', 'p-aba', 'p-byd', 'p-oinion'])
 })
 
+test('files on an offer: only its owner changes them, only the owner and Grab open them', async () => {
+  const offers = async (who, path) => ok(await call(who, 'GET', path)).result.data
+  const loan = (await offers(bank, '/v1/loan-products'))[0].id
+  const ev = (await offers(maker, '/v1/ev-models'))[0].id
+  const cookies = (who) => ({ cookie: [...who.jar].map((c) => c.join('=')).join('; ') })
+  const upload = async (who, offer, name, bytes) => {
+    const r = await fetch(`${BASE}/api/offer/files?offer=${offer}`, { method: 'POST', headers: { ...cookies(who), origin: BASE, 'x-file-name': encodeURIComponent(name) }, body: bytes })
+    return { status: r.status, json: await r.json() }
+  }
+  const list = async (who) => ok(await who('GET', '/offer/files')).files.map((f) => f.name)
+  const open = (who, id) => fetch(`${BASE}/api/offer/file?id=${id}`, { headers: cookies(who) })
+  const pdf = Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(3_000_000, 7)])
+  const png = Buffer.from('89504e470d0a1a0a00', 'hex')
+
+  const name = "លក្ខខណ្ឌ (2026)'s.pdf"
+  const file = ok(await upload(bank, loan, name, pdf))
+  assert.deepEqual([file.offer_id, file.name, file.type, file.size], [loan, name, 'application/pdf', pdf.length])
+  assert.equal(ok(await upload(maker, ev, 'ev.png', png)).type, 'image/png')
+
+  assert.deepEqual(await list(bank), [name])
+  assert.deepEqual(await list(maker), ['ev.png'])
+  assert.deepEqual(await list(rival), [])
+  assert.deepEqual((await list(grab)).sort(), [name, 'ev.png'].sort())
+  for (const who of [bank, grab]) {
+    const r = await open(who, file.id)
+    assert.equal(r.headers.get('content-type'), 'application/pdf')
+    assert.equal(r.headers.get('content-disposition').split("''")[1], encodeURIComponent(name).replace(/['()]/g, (c) => '%' + c.charCodeAt(0).toString(16)))
+    assert.ok(Buffer.from(await r.arrayBuffer()).equals(pdf))
+  }
+  assert.equal((await open(rival, file.id)).status, 404)
+  assert.equal((await open(maker, file.id)).status, 404)
+  assert.equal((await open(nobody, file.id)).status, 401)
+
+  for (const who of [rival, maker]) assert.equal((await upload(who, loan, 'x.png', png)).status, 404)
+  assert.equal((await upload(grab, loan, 'x.png', png)).status, 403)
+  assert.equal((await upload(nobody, loan, 'x.png', png)).status, 401)
+  assert.equal((await upload(bank, 'nonsense', 'x.png', png)).status, 404)
+  assert.equal((await upload(bank, loan, 'page.pdf', Buffer.from('<script>alert(1)</script>'))).status, 422, 'the name does not make it a PDF')
+
+  ok(await rival('POST', '/offer/files/remove', { id: file.id }))
+  assert.deepEqual(await list(bank), [name], 'another bank cannot remove it')
+  assert.equal((await grab('POST', '/offer/files/remove', { id: file.id })).status, 403)
+  ok(await bank('POST', '/offer/files/remove', { id: file.id }))
+  assert.deepEqual(await list(bank), [])
+  // Sent at the same moment, still at most 10
+  const many = await Promise.all(Array.from({ length: 12 }, (_, i) => upload(bank, loan, i + '.png', png)))
+  assert.equal(many.filter((r) => r.status === 200).length, 10)
+})
+
 test('signing up asks Grab for nothing; the driver asks with the button', async () => {
   const waiting = async () => ok(await grab('GET', '/partner')).signups
   const before = await waiting()

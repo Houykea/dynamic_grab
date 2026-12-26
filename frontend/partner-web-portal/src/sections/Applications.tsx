@@ -180,10 +180,10 @@ function DecideForm({ row: { d, a }, onDone }: { row: Row; onDone?: () => void }
           {loan && (
             <div className="gp-two">
               <label className="gp-field">
-                <span>Interest, % a year</span>
+                <span>Interest (%)</span>
                 <input type="number" min={min} max={max} step={0.1} value={shownRate} onChange={(e) => setRate(e.target.value)} />
                 <small>
-                  {min} to {max}%
+                  {min} to {max}% a year
                 </small>
               </label>
               <label className="gp-field">

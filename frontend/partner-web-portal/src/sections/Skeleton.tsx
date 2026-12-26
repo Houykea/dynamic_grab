@@ -71,6 +71,32 @@ export const BlockSkeleton = ({ h = 44 }: { h?: number }) => (
     <Bone w="100%" h={h} />
   </Skeleton>
 )
+/** Loan offers and EV models. */
+export const OffersSkeleton = () => (
+  <Skeleton>
+    <div className="of-list" aria-hidden>
+      {times(2).map((i) => (
+        <div key={i} className="of-card">
+          <div className="of-head">
+            <Bone w={180} h={18} />
+          </div>
+          <div className="of-figures">
+            {times(4).map((k) => (
+              <div key={k}>
+                <Bone w="50%" h={10} />
+                <Bone w="65%" h={24} />
+              </div>
+            ))}
+          </div>
+          <div className="of-rules">
+            <FactRows n={3} />
+            <FactRows n={2} />
+          </div>
+        </div>
+      ))}
+    </div>
+  </Skeleton>
+)
 /** Numbers on top, a table below. */
 export const PortfolioSkeleton = () => (
   <Skeleton>

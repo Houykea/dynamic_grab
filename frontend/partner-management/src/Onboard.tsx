@@ -10,13 +10,13 @@ import { usePortal } from '../../partner-web-portal/src/store'
 import { TYPE_LABEL, day, initialsOf } from '../../partner-web-portal/src/data'
 import type { Partner } from '../../partner-web-portal/src/data'
 import {
-  REG_DOCS, STATUS_LABEL, STATUS_TONE, allPassed, checksOf, inviteLink, logTo, newInvite, passedCount, statusOf,
+  REG_DOCS, STATUS_LABEL, STATUS_TONE, inviteLink, logTo, newInvite, statusOf,
 } from '../../partner-web-portal/src/onboard'
 import type { ApiPartnerType } from '../../partner-web-portal/src/onboard'
-import { Badge, Icon } from '../../partner-web-portal/src/ui'
+import { Badge, Icon, PageHead } from '../../partner-web-portal/src/ui'
 import { useApi } from '../../partner-web-portal/src/useApi'
 import type { ApiMe, EvModel, List, LoanProduct } from '../../partner-web-portal/src/api'
-import { EvModelsTable, LoanProductsTable } from '../../partner-web-portal/src/sections/Catalog'
+import { EvCard, LoanCard } from '../../partner-web-portal/src/sections/Catalog'
 import { ErrorLine } from '../../partner-web-portal/src/sections/ApiUi'
 import { TableSkeleton } from '../../partner-web-portal/src/sections/Skeleton'
 
@@ -25,16 +25,6 @@ const BASE = '/partner/app/partners'
 export const StatusPill = ({ p }: { p: Partner }) => {
   const s = statusOf(p)
   return <Badge tone={STATUS_TONE[s]}>{STATUS_LABEL[s]}</Badge>
-}
-
-export const Progress = ({ p }: { p: Partner }) => {
-  const n = passedCount(p)
-  const all = checksOf(p).length
-  return (
-    <div className="ob-bar" role="img" aria-label={`${n} of ${all} tests passed`}>
-      <span style={{ width: `${all ? Math.round((100 * n) / all) : 0}%` }} />
-    </div>
-  )
 }
 
 const Back = () => (
@@ -70,13 +60,10 @@ export function RegisterPartner() {
   }
 
   return (
-    <div className="ob-narrow">
+    <>
       <Back />
-      <form className="ob-card-lg" onSubmit={submit} noValidate>
-        <div>
-          <h1>Add a partner</h1>
-          <p className="ob-sub">They get a link to join.</p>
-        </div>
+      <PageHead title="Add a partner" sub="They get a link to join." />
+      <form className="ob-card-lg ob-narrow" onSubmit={submit} noValidate>
         <fieldset className="ob-seg">
           <legend>Partner type</legend>
           <div>
@@ -112,9 +99,11 @@ export function RegisterPartner() {
           <p>{REG_DOCS[type].join(', ')}.</p>
         </details>
         {err && <p className="gp-error">{err}</p>}
-        <button className="gp-btn ob-wide">Add partner</button>
+        <div>
+          <button className="gp-btn">Add partner</button>
+        </div>
       </form>
-    </div>
+    </>
   )
 }
 
@@ -131,7 +120,7 @@ function ApiOffer({ p }: { p: Partner }) {
       <ErrorLine>{list.error ?? me.error}</ErrorLine>
       {(list.loading || me.loading) && <TableSkeleton rows={1} />}
       {id && own && !own.length && <p className="ob-empty">{bank ? 'No loan offers yet.' : 'No EV models yet.'}</p>}
-      {id && !!own?.length && (bank ? <LoanProductsTable rows={own as LoanProduct[]} /> : <EvModelsTable rows={own as EvModel[]} />)}
+      {id && !!own?.length && <div className="of-list">{own.map((r) => ('bank_id' in r ? <LoanCard key={r.id} p={r} /> : <EvCard key={r.id} m={r} />))}</div>}
     </div>
   )
 }
@@ -182,7 +171,7 @@ export function PartnerReview({ p }: { p: Partner }) {
         <StatusPill p={p} />
       </div>
 
-      <div className="ob-split">
+      <div className={'ob-split' + (s === 'invited' ? '' : ' offers')}>
         <div className="ob-stack">
           {s === 'invited' && p.invite ? (
             <section className="ob-panel">
@@ -209,22 +198,6 @@ export function PartnerReview({ p }: { p: Partner }) {
           ) : (
             <>
               <section className="ob-panel">
-                <div className="ob-panel-head">
-                  <h2>Tests</h2>
-                  <Badge tone={allPassed(p) ? 'green' : 'grey'}>
-                    {passedCount(p)} of {checksOf(p).length} passed
-                  </Badge>
-                </div>
-                <ul className="ob-checks two">
-                  {checksOf(p).map((c) => (
-                    <li key={c.id} className={p.checks?.[c.id] ? 'ok' : ''}>
-                      <span className="ob-tick">{p.checks?.[c.id] && <Icon name="check" size={13} />}</span>
-                      {c.label}
-                    </li>
-                  ))}
-                </ul>
-              </section>
-              <section className="ob-panel">
                 <h2>What drivers will see</h2>
                 {api.ready(p.id) ? (
                   <ApiOffer p={p} />
@@ -240,7 +213,7 @@ export function PartnerReview({ p }: { p: Partner }) {
           {s === 'golive_requested' && (
             <section className="ob-panel">
               <h2>Decision</h2>
-              <button className="gp-btn ob-wide" disabled={!allPassed(p)} onClick={approve}>
+              <button className="gp-btn ob-wide" onClick={approve}>
                 Let them start
               </button>
               <p className="ob-sub">Drivers will see {p.name} and can send requests.</p>
@@ -257,8 +230,7 @@ export function PartnerReview({ p }: { p: Partner }) {
           {s === 'sandbox' && (
             <section className="ob-panel">
               <h2>Waiting for the partner</h2>
-              <Progress p={p} />
-              <p className="ob-sub">They ask you when all tests are done.</p>
+              <p className="ob-sub">They are building in the sandbox. They ask you when they are ready.</p>
               {p.goLive?.note && <p className="ob-sub">Last sent back: “{p.goLive.note}”</p>}
             </section>
           )}
@@ -282,7 +254,7 @@ export function PartnerReview({ p }: { p: Partner }) {
               <h2>What happens next</h2>
               <ol className="ob-list">
                 <li>They open the link</li>
-                <li>They run the tests</li>
+                <li>They read the documentation and build in the sandbox</li>
                 <li>They ask to start, and you check</li>
               </ol>
             </section>

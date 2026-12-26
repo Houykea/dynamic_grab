@@ -110,7 +110,7 @@ const PARTS = [
 const JOIN = [
   { id: 'talk', label: 'Sign the contract', who: 'You', text: 'Agree with Grab what you will offer drivers.' },
   { id: 'register', label: 'Grab adds you', who: 'Grab', text: 'Grab sends you a link to join.' },
-  { id: 'sandbox', label: 'Test it', who: 'You', text: 'Open the link and run the tests.' },
+  { id: 'sandbox', label: 'Test it', who: 'You', text: 'Read the documentation and build in the sandbox.' },
   { id: 'live', label: 'Start', who: 'Grab', text: 'Grab checks, and drivers can see your offers.' },
 ]
 

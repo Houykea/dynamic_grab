@@ -56,7 +56,7 @@ function PartnerList() {
         {waiting.length > 0 && (
           <div className="ob-alert" role="status">
             <span>
-              <b>{waiting[0].name}</b> finished all tests and wants to start.
+              <b>{waiting[0].name}</b> wants to start.
               {waiting.length > 1 && ` ${waiting.length - 1} more waiting.`}
             </span>
             <a className="gp-btn outline" {...linkTo('/partner/app/partners/' + waiting[0].id)}>

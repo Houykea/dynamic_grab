@@ -1,7 +1,7 @@
 /**
  * Partner onboarding through the API.
  * Grab registers a bank or EV maker and invites it. The partner signs in to the portal,
- * gets a test key, passes the go-live checks with test calls, and asks for go-live. Grab then issues a production key.
+ * gets a test key and a sandbox to build against, and asks for go-live. Grab then issues a production key.
  * The API itself is in backend/api.
  */
 import type { Note, Partner, PartnerType } from './data'
@@ -37,29 +37,6 @@ export const REG_DOCS: Record<ApiPartnerType, string[]> = {
   oem: ['Business registration', 'Patent tax certificate', 'Director ID or passport', 'Vehicle type approval or distributor letter', 'Signed contract'],
 }
 
-/** Go-live checks. Each is ticked by a successful sandbox call. */
-export type Check = { id: string; label: string; call: string }
-export const CHECKS: Record<ApiPartnerType, Check[]> = {
-  bank: [
-    { id: 'me', label: 'Key works', call: 'GET /v1/me' },
-    { id: 'offer', label: 'Loan offer added', call: 'POST /v1/loan-products' },
-    { id: 'webhook', label: 'Webhook added', call: 'POST /v1/webhooks' },
-    { id: 'approve', label: 'One test request approved', call: 'POST /v1/applications/{id}/decision' },
-    { id: 'decline', label: 'One test request rejected, with a reason', call: 'POST /v1/applications/{id}/decision' },
-    { id: 'disburse', label: 'Payment date sent', call: 'POST /v1/applications/{id}/decision' },
-  ],
-  oem: [
-    { id: 'me', label: 'Key works', call: 'GET /v1/me' },
-    { id: 'offer', label: 'EV models added with prices', call: 'POST /v1/ev-models' },
-    { id: 'webhook', label: 'Webhook added', call: 'POST /v1/webhooks' },
-    { id: 'lead_status', label: 'One test order moved to preparing', call: 'POST /v1/applications/{id}/progress' },
-    { id: 'handover', label: 'One rental handover recorded', call: 'POST /v1/applications/{id}/handover' },
-  ],
-}
-export const checksOf = (p: Partner) => (isApiType(p.type) ? CHECKS[p.type] : [])
-export const passedCount = (p: Partner) => checksOf(p).filter((c) => p.checks?.[c.id]).length
-export const allPassed = (p: Partner) => checksOf(p).length > 0 && passedCount(p) === checksOf(p).length
-
 export const maskKey = (k: string) => k.slice(0, 12) + '••••••••' + k.slice(-4)
 export const keyOf = (p: Partner, env: ApiKey['env']) => p.keys?.find((k) => k.env === env)
 
@@ -79,7 +56,7 @@ export function apiAccess(p: Partner) {
   if (!isApiType(p.type)) return '–'
   const s = statusOf(p)
   if (s === 'invited') return 'Not signed in yet'
-  if (s === 'sandbox') return `Testing, ${passedCount(p)} of ${checksOf(p).length} tests`
+  if (s === 'sandbox') return 'Sandbox'
   if (s === 'golive_requested') return 'Waiting for you'
   return 'Live'
 }

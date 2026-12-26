@@ -1,78 +1,59 @@
 /**
- * Grab staff: package offers, designed and first built by yiyi. A package is a vehicle from an EV maker,
- * either rented or bought with a bank's loan. The list is kept in this browser; "Roll out" only marks it.
+ * Grab staff: package offers, designed and first built by yiyi. A package has the same fields as a bank's loan offer
+ * or an EV maker's model, plus a photo, a poster, and images or PDFs. The list is kept in this browser; "Roll out" only marks it.
+ * The offers partners send through the API are the other tab (PartnerOffers.tsx).
  */
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { usePortal } from '../../partner-web-portal/src/store'
-import { partnerName, usd, usd2 } from '../../partner-web-portal/src/data'
-import type { EvModel, List } from '../../partner-web-portal/src/api'
-import { sayError } from '../../partner-web-portal/src/useApi'
+import { partnerName } from '../../partner-web-portal/src/data'
+import type { EvModel, LoanProduct } from '../../partner-web-portal/src/api'
 import { Badge, Drawer, Empty, Icon, PageHead, Panel } from '../../partner-web-portal/src/ui'
-import { ErrorLine } from '../../partner-web-portal/src/sections/ApiUi'
+import { FormDrawer, Group, PictureField } from '../../partner-web-portal/src/sections/FormParts'
+import { EvFields, LoanFields } from '../../partner-web-portal/src/sections/OfferFields'
+import { FileList, FilesField } from '../../partner-web-portal/src/sections/FileParts'
+import type { DraftFile } from '../../partner-web-portal/src/sections/files'
+import { evForm, loanForm, readEv, readLoan } from '../../partner-web-portal/src/sections/offerForm'
+import { EvPreview, LoanPreview, PartnerOffers } from './PartnerOffers'
+import { lineOf, stateOf, usePartnerOffers, useRollouts } from './offers'
+import { loadPackages, storePackages } from './packageStore'
+import type { Pkg } from './packageStore'
+import { dropFiles, keepFiles, readFile } from './fileStore'
 
-type Kind = 'rent' | 'loan'
-type Pkg = {
-  id: string
-  kind: Kind
-  model: string
-  makerId: string
-  bankId?: string
-  rentPerDay?: number
-  deposit?: number
-  price?: number
-  rate?: number
-  term?: number
-  downPct?: number
-  rolledOut?: boolean
-}
+const fileIds = (list: Pkg[]) => list.flatMap((p) => p.files?.map((f) => f.id) ?? [])
+const nameOf = (p: Pkg) => (p.kind === 'loan' ? p.loan.name : p.ev.model_name)
 
-const KEY = 'gp-packages'
-function load(): Pkg[] {
-  try {
-    return (JSON.parse(localStorage.getItem(KEY) ?? '') as Pkg[]) ?? []
-  } catch {
-    return []
-  }
-}
-
-/** A loan's payment each month, from the yearly rate. */
-const monthly = (amount: number, rate: number, term: number) => (rate ? (amount * (rate / 1200)) / (1 - (1 + rate / 1200) ** -term) : amount / term)
-
-/** What the driver pays, in one line, for either kind of package. */
-function priceOf(p: Pkg) {
-  if (p.kind === 'rent') return { main: usd2(p.rentPerDay ?? 0) + ' a day', note: (p.deposit ? usd(p.deposit) : 'No') + ' deposit' }
-  const down = ((p.price ?? 0) * (p.downPct ?? 0)) / 100
-  return { main: usd2(monthly((p.price ?? 0) - down, p.rate ?? 0, p.term ?? 1)) + ' a month', note: `${usd(down)} down · ${p.term} months · ${p.rate}% a year` }
-}
-
-/** Every EV maker's models, read as that maker. */
-function useModels() {
-  const { db, api } = usePortal()
-  const { call, ready } = api
-  const makers = db.partners.filter((p) => p.type === 'oem' && ready(p.id)).map((p) => p.id)
-  const key = makers.join(' ')
-  const [got, setGot] = useState<{ models: EvModel[]; error?: string }>({ models: [] })
-  useEffect(() => {
-    let stop = false
-    Promise.all((key ? key.split(' ') : []).map((id) => call<List<EvModel>>('GET', '/v1/ev-models', undefined, id))).then(
-      (lists) => !stop && setGot({ models: lists.flatMap((l) => l.data) }),
-      (e) => !stop && setGot({ models: [], error: sayError(e) }),
-    )
-    return () => {
-      stop = true
-    }
-  }, [key, call])
-  return got
+/** Where a package stands, and what stops it from going to drivers. */
+function standing(p: Pkg): { label: string; tone: 'green' | 'amber' | 'grey'; why?: string } {
+  if (!(p.kind === 'loan' ? p.loan : p.ev).is_active) return { label: 'Not active', tone: 'grey', why: 'This package is not active. Edit it and tick Active to roll it out.' }
+  if (p.rolledOut) return { label: 'Rolled out', tone: 'green' }
+  if (!p.photo || !p.poster) return { label: 'Needs pictures', tone: 'amber', why: 'Add a photo and a poster before you roll it out.' }
+  return { label: 'Ready', tone: 'amber' }
 }
 
 export function AdminPackages() {
-  const { db } = usePortal()
-  const [list, setList] = useState<Pkg[]>(load)
-  const [adding, setAdding] = useState(false)
+  const { db, toast } = usePortal()
+  const [list, setList] = useState(loadPackages)
+  const [edit, setEdit] = useState<Pkg | 'new' | null>(null)
+  const [openId, setOpenId] = useState<string | null>(null)
+  const [tab, setTab] = useState<'partners' | 'staff'>('partners')
+  const fromPartners = usePartnerOffers()
+  const rollouts = useRollouts()
+  const toCheck = fromPartners.offers.filter((o) => stateOf(o, rollouts.rolled) === 'check').length
+  const open = list.find((p) => p.id === openId)
+  /** False when this browser has no room left. */
   const save = (next: Pkg[]) => {
+    if (!storePackages(next)) return false
     setList(next)
-    localStorage.setItem(KEY, JSON.stringify(next))
+    const kept = new Set(fileIds(next))
+    // A file that stays behind only takes room
+    dropFiles(fileIds(list).filter((id) => !kept.has(id))).catch(() => {})
+    return true
+  }
+  const roll = (p: Pkg, rolledOut: boolean) => {
+    save(list.map((x) => (x.id === p.id ? { ...x, rolledOut } : x)))
+    toast(nameOf(p) + (rolledOut ? ' is marked as rolled out' : ' is no longer rolled out'))
+    setOpenId(null)
   }
 
   return (
@@ -81,71 +62,108 @@ export function AdminPackages() {
         title="Package offers"
         sub="What a driver can choose: a vehicle from an EV maker, rented or bought with a bank loan."
         actions={
-          <button className="gp-btn" onClick={() => setAdding(true)}>
-            <Icon name="plus" size={17} /> New package
+          <button className="gp-btn" onClick={() => setEdit('new')}>
+            <Icon name="plus" size={17} /> Add package
           </button>
         }
       />
-      <Panel flush>
-        {list.length ? (
-          <div className="px-scroll">
-            <table className="px-table ax-static">
-              <thead>
-                <tr>
-                  <th scope="col">Package</th>
-                  <th scope="col">Partner</th>
-                  <th scope="col">Type</th>
-                  <th scope="col">Driver pays</th>
-                  <th scope="col">Driver app</th>
-                  <th scope="col">
-                    <span className="gp-sr">Remove</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {list.map((p) => {
-                  const pr = priceOf(p)
-                  return (
-                    <tr key={p.id}>
-                      <th scope="row">{p.model}</th>
-                      <td>{partnerName(db, p.kind === 'loan' ? p.bankId : p.makerId)}</td>
-                      <td>
-                        <Badge tone={p.kind === 'rent' ? 'blue' : 'green'}>{p.kind === 'rent' ? 'Rent' : 'Loan'}</Badge>
-                      </td>
-                      <td>
-                        {pr.main}
-                        <small>{pr.note}</small>
-                      </td>
-                      <td>
-                        {p.rolledOut ? (
-                          <Badge tone="green">Rolled out</Badge>
-                        ) : (
-                          <button className="gp-btn small" onClick={() => save(list.map((x) => (x.id === p.id ? { ...x, rolledOut: true } : x)))}>
-                            Roll out to driver app
-                          </button>
-                        )}
-                      </td>
-                      <td>
-                        <button className="gp-btn small outline" onClick={() => save(list.filter((x) => x.id !== p.id))} aria-label={'Remove ' + p.model}>
-                          Remove
-                        </button>
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <Empty title="No packages yet">Create one to offer a rental or a loan to drivers.</Empty>
-        )}
-      </Panel>
-      {adding && (
-        <NewPackage
-          onClose={() => setAdding(false)}
+      <div className="pk-tabs" role="group" aria-label="Whose offers">
+        <button aria-pressed={tab === 'partners'} onClick={() => setTab('partners')}>
+          From partners {toCheck > 0 && <em>{toCheck} to check</em>}
+        </button>
+        <button aria-pressed={tab === 'staff'} onClick={() => setTab('staff')}>
+          Made by Grab staff <span>{list.length}</span>
+        </button>
+      </div>
+      {tab === 'partners' ? (
+        <PartnerOffers {...fromPartners} rollouts={rollouts} />
+      ) : (
+        <Panel flush>
+          {list.length ? (
+            <div className="px-scroll">
+              <table className="px-table ax-static">
+                <thead>
+                  <tr>
+                    <th scope="col">Package</th>
+                    <th scope="col">Partner</th>
+                    <th scope="col">Type</th>
+                    <th scope="col">Driver pays</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">
+                      <span className="gp-sr">Actions</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {list.map((p) => {
+                    const line = lineOf(p)
+                    const now = standing(p)
+                    const name = nameOf(p)
+                    return (
+                      <tr key={p.id}>
+                        <th scope="row">
+                          <span className="pk-name">
+                            {p.photo ? <img src={p.photo} alt="" /> : <i aria-hidden />}
+                            {name}
+                          </span>
+                        </th>
+                        <td>{partnerName(db, p.kind === 'loan' ? p.loan.bank_id : p.ev.maker_id)}</td>
+                        <td>
+                          <Badge tone={p.kind === 'loan' ? 'green' : 'blue'}>{p.kind === 'loan' ? 'Loan' : 'EV'}</Badge>
+                        </td>
+                        <td>
+                          {line.main}
+                          <small>{line.note}</small>
+                        </td>
+                        <td>
+                          <Badge tone={now.tone}>{now.label}</Badge>
+                        </td>
+                        <td>
+                          <div className="pk-acts">
+                            <button className="gp-btn small" onClick={() => setOpenId(p.id)} aria-label={'Preview ' + name}>
+                              Preview
+                            </button>
+                            <button className="gp-btn small outline" onClick={() => setEdit(p)} aria-label={'Edit ' + name}>
+                              Edit
+                            </button>
+                            <button className="gp-btn small outline" onClick={() => save(list.filter((x) => x.id !== p.id))} aria-label={'Remove ' + name}>
+                              Remove
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <Empty title="No packages yet">Add one to offer an EV or a loan to drivers.</Empty>
+          )}
+        </Panel>
+      )}
+      {open && (
+        <PackagePreview
+          p={open}
+          evs={[...fromPartners.offers, ...list].flatMap((x) => (x.kind === 'ev' ? [x.ev] : []))}
+          onRoll={(on) => roll(open, on)}
+          onEdit={() => {
+            setOpenId(null)
+            setEdit(open)
+          }}
+          onClose={() => setOpenId(null)}
+        />
+      )}
+      {edit && (
+        <PackageForm
+          p={edit === 'new' ? null : edit}
+          onClose={() => setEdit(null)}
           onSave={(p) => {
-            save([...list, p])
-            setAdding(false)
+            if (!save(edit === 'new' ? [...list, p] : list.map((x) => (x.id === p.id ? p : x)))) return false
+            toast(edit === 'new' ? 'Package added' : 'Package saved')
+            setEdit(null)
+            setTab('staff')
+            return true
           }}
         />
       )}
@@ -153,105 +171,150 @@ export function AdminPackages() {
   )
 }
 
-const TYPES: { kind: Kind; title: string; text: string }[] = [
-  { kind: 'rent', title: 'EV maker', text: 'Rent a vehicle' },
-  { kind: 'loan', title: 'Loan from bank', text: 'Buy with a loan' },
+function PackagePreview({ p, evs, onRoll, onEdit, onClose }: { p: Pkg; evs: EvModel[]; onRoll: (on: boolean) => void; onEdit: () => void; onClose: () => void }) {
+  const now = standing(p)
+  return (
+    <Drawer
+      title={nameOf(p)}
+      sub="Made by Grab staff"
+      onClose={onClose}
+      footer={
+        <>
+          <button className="gp-btn outline" onClick={onEdit}>
+            {now.why && !(p.photo && p.poster) ? 'Add pictures' : 'Edit'}
+          </button>
+          {p.rolledOut ? (
+            <button className="gp-btn outline" onClick={() => onRoll(false)}>
+              Undo roll out
+            </button>
+          ) : (
+            <button className="gp-btn" disabled={!!now.why} onClick={() => onRoll(true)}>
+              Roll out to driver app
+            </button>
+          )}
+        </>
+      }
+    >
+      <p>
+        <Badge tone={now.tone}>{now.label}</Badge>
+      </p>
+      {now.why && <p className="gd-muted">{now.why}</p>}
+      {p.poster && (
+        <figure className="pk-pic">
+          <figcaption>Poster</figcaption>
+          <img src={p.poster} alt={'Poster for ' + nameOf(p)} />
+        </figure>
+      )}
+      {p.photo && (
+        <figure className="pk-pic">
+          <figcaption>Photo</figcaption>
+          <img src={p.photo} alt={'Photo for ' + nameOf(p)} />
+        </figure>
+      )}
+      {!!p.files?.length && (
+        <section className="pk-pic">
+          <h3>Files</h3>
+          <FileList files={p.files} load={readFile} />
+        </section>
+      )}
+      {p.kind === 'loan' ? <LoanPreview l={p.loan} evs={evs} heading="Details" /> : <EvPreview m={p.ev} heading="Details" />}
+    </Drawer>
+  )
+}
+
+const TYPES: { kind: Pkg['kind']; title: string; text: string }[] = [
+  { kind: 'loan', title: 'Bank loan', text: 'Same fields as a bank’s loan offer' },
+  { kind: 'ev', title: 'EV', text: 'Same fields as an EV maker’s model' },
 ]
 
-function NewPackage({ onClose, onSave }: { onClose: () => void; onSave: (p: Pkg) => void }) {
+function PackageForm({ p, onClose, onSave }: { p: Pkg | null; onClose: () => void; onSave: (p: Pkg) => boolean }) {
   const { db } = usePortal()
-  const { models, error: modelError } = useModels()
-  const banks = db.partners.filter((p) => p.type === 'bank')
-  const [kind, setKind] = useState<Kind | null>(null)
-  const [f, setF] = useState({ modelId: '', bankId: banks[0]?.id ?? '', rent: '', deposit: '', rate: '', term: '', down: '' })
+  const [kind, setKind] = useState<Pkg['kind']>(p?.kind ?? 'loan')
+  const [loan, setLoan] = useState(() => loanForm(p?.kind === 'loan' ? p.loan : null))
+  const [ev, setEv] = useState(() => evForm(p?.kind === 'ev' ? p.ev : null))
+  const [partnerId, setPartnerId] = useState(p ? (p.kind === 'loan' ? p.loan.bank_id : p.ev.maker_id) : '')
+  const [photo, setPhoto] = useState(p?.photo)
+  const [poster, setPoster] = useState(p?.poster)
+  const [files, setFiles] = useState<DraftFile[]>(p?.files ?? [])
+  const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value })
-  const model = models.find((m) => m.id === f.modelId) ?? models[0]
+  const partners = db.partners.filter((x) => x.type === (kind === 'loan' ? 'bank' : 'oem'))
+  const partner = partners.find((x) => x.id === partnerId) ?? partners[0]
+  const who = kind === 'loan' ? 'bank' : 'EV maker'
 
-  const base = { id: '', model: model?.model_name ?? '', makerId: model?.maker_id ?? '' }
-  const draft: Pkg =
-    kind === 'loan'
-      ? { ...base, kind, bankId: f.bankId, price: model?.price_usd, rate: Number(f.rate), term: Number(f.term), downPct: Number(f.down || 0) }
-      : { ...base, kind: 'rent', rentPerDay: Number(f.rent), deposit: Number(f.deposit || 0) }
-  const valid = !!model && (kind === 'rent' ? draft.rentPerDay! > 0 : kind === 'loan' && !!f.bankId && draft.term! > 0 && f.rate !== '')
-
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault()
-    if (!kind) return
-    if (!valid) return setError(!model ? 'No EV maker has added a model yet.' : kind === 'rent' ? 'Enter the rent a day.' : 'Choose a bank and enter the rate and the term.')
-    onSave({ ...draft, id: crypto.randomUUID() })
+    if (busy) return
+    if (!partner) return setError(`Add ${kind === 'loan' ? 'a bank' : 'an EV maker'} on the Partners page first.`)
+    const id = p?.id ?? crypto.randomUUID()
+    const base = { id, photo, poster, files: files.map(({ id, name, type, size }) => ({ id, name, type, size })), rolledOut: p?.rolledOut }
+    const updated_at = new Date().toISOString()
+    let next: Pkg
+    if (kind === 'loan') {
+      const read = readLoan(loan)
+      if (!read.body) return setError(read.error)
+      const full: LoanProduct = { ...read.body, id, bank_id: partner.id, bank_name: partner.name, updated_at }
+      next = { ...base, kind, loan: full }
+    } else {
+      const read = readEv(ev)
+      if (!read.body) return setError(read.error)
+      const full: EvModel = { ...read.body, id, maker_id: partner.id, maker_name: partner.name, updated_at }
+      next = { ...base, kind, ev: full }
+    }
+    const noRoom = 'This browser has no room left. Remove an old package or use fewer pictures and files.'
+    setBusy(true)
+    try {
+      await keepFiles(files)
+    } catch {
+      setBusy(false)
+      return setError(noRoom)
+    }
+    if (onSave(next)) return
+    dropFiles(files.filter((f) => f.blob).map((f) => f.id)).catch(() => {})
+    setBusy(false)
+    setError(noRoom)
   }
 
   return (
-    <Drawer title="New package" onClose={onClose}>
-      <div className="pk-types">
-        {TYPES.map((t) => (
-          <button key={t.kind} type="button" className="pk-type" aria-pressed={kind === t.kind} onClick={() => setKind(t.kind)}>
-            <b>{t.title}</b>
-            <span>{t.text}</span>
-          </button>
-        ))}
-      </div>
-      {kind && (
-        <form className="gp-form plain" onSubmit={submit} noValidate>
-          <label className="gp-field">
-            <span>Vehicle</span>
-            <select value={model?.id ?? ''} onChange={set('modelId')}>
-              {models.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.model_name} · {m.maker_name} · {usd(m.price_usd)}
-                </option>
-              ))}
-            </select>
-          </label>
-          {kind === 'rent' ? (
-            <div className="gp-two">
-              <label className="gp-field">
-                <span>Rent a day, USD</span>
-                <input type="number" min={0} step={0.5} value={f.rent} onChange={set('rent')} />
-              </label>
-              <label className="gp-field">
-                <span>Deposit, USD</span>
-                <input type="number" min={0} value={f.deposit} onChange={set('deposit')} />
-              </label>
-            </div>
-          ) : (
-            <>
-              <label className="gp-field">
-                <span>Bank</span>
-                <select value={f.bankId} onChange={set('bankId')}>
-                  {banks.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {b.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <div className="gp-two">
-                <label className="gp-field">
-                  <span>Rate, % a year</span>
-                  <input type="number" min={0} step={0.1} value={f.rate} onChange={set('rate')} />
-                </label>
-                <label className="gp-field">
-                  <span>Term, months</span>
-                  <input type="number" min={1} value={f.term} onChange={set('term')} />
-                </label>
-              </div>
-              <label className="gp-field">
-                <span>Down payment, %</span>
-                <input type="number" min={0} max={100} value={f.down} onChange={set('down')} />
-              </label>
-            </>
-          )}
-          {valid && (
-            <p className="gd-muted" role="status">
-              Driver pays <b>{priceOf(draft).main}</b> · {priceOf(draft).note}
-            </p>
-          )}
-          <ErrorLine>{error || modelError}</ErrorLine>
-          <button className="gp-btn">Add package</button>
-        </form>
-      )}
-    </Drawer>
+    <FormDrawer title={p ? 'Edit package' : 'Add a package'} save={p ? 'Save changes' : 'Add package'} busy={busy} error={error} onSubmit={submit} onClose={onClose}>
+      <Group title="The package">
+        {!p && (
+          <div className="pk-types" role="group" aria-label="Type of package">
+            {TYPES.map((t) => (
+              <button
+                key={t.kind}
+                type="button"
+                className="pk-type"
+                aria-pressed={kind === t.kind}
+                onClick={() => {
+                  setKind(t.kind)
+                  setError('')
+                }}
+              >
+                <b>{t.title}</b>
+                <span>{t.text}</span>
+              </button>
+            ))}
+          </div>
+        )}
+        <label className="gp-field">
+          <span>{kind === 'loan' ? 'Bank' : 'EV maker'}</span>
+          <select value={partner?.id ?? ''} onChange={(e) => setPartnerId(e.target.value)}>
+            {!partner && <option value="">No {who} yet</option>}
+            {partners.map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      </Group>
+      <Group title="Pictures">
+        <PictureField label="Photo" hint="The EV or the offer. JPG, PNG or WebP." value={photo} onChange={setPhoto} />
+        <PictureField label="Poster" hint="A wide banner for the home page. JPG, PNG or WebP." value={poster} onChange={setPoster} />
+      </Group>
+      <FilesField files={files} setFiles={setFiles} load={readFile} />
+      {kind === 'loan' ? <LoanFields f={loan} setF={setLoan} /> : <EvFields f={ev} setF={setEv} />}
+    </FormDrawer>
   )
 }

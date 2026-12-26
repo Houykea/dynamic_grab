@@ -175,10 +175,15 @@ export const headers = (body?: unknown): Record<string, string> => ({ ...(body ?
 export const OTHER_ACCOUNT = 'other_account'
 
 /** One call to our server. Throws with a sentence to show when it was refused. */
-export async function server<T>(path: string, body?: object): Promise<T> {
+export const server = <T>(path: string, body?: object) => ask<T>(path, { headers: headers(body), ...(body && { method: 'POST', body: JSON.stringify(body) }) })
+/** Sends one image or PDF of the partner's own offer. */
+export const sendFile = <T>(offerId: string, name: string, file: Blob) =>
+  ask<T>('/offer/files?offer=' + offerId, { method: 'POST', headers: { ...headers(), 'X-File-Name': encodeURIComponent(name) }, body: file })
+
+async function ask<T>(path: string, init: RequestInit): Promise<T> {
   let r: Response
   try {
-    r = await fetch('/api' + path, { headers: headers(body), ...(body && { method: 'POST', body: JSON.stringify(body) }) })
+    r = await fetch('/api' + path, init)
   } catch {
     throw new ApiCallError('The server is not answering. Check your connection.')
   }

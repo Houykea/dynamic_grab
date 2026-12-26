@@ -51,7 +51,7 @@ export function SiteLogin() {
 
 type Invite = { state: 'unknown' | 'expired' | 'accepted' } | { state: 'open'; name: string; type: string; contact: string; email: string; expires: string }
 
-/** The partner accepts the invite with a password, then lands on the API connection page. */
+/** The partner accepts the invite with a password, then lands on the documentation, to read the rules before testing. */
 export function SiteInvite({ token = '' }: { token?: string }) {
   const { session, me, signIn, signOut } = usePortal()
   const { busy, error, setError, send } = useSend()
@@ -74,7 +74,7 @@ export function SiteInvite({ token = '' }: { token?: string }) {
     if (password !== again) return setError('The two passwords are not the same.')
     send(async () => {
       signIn((await server<{ me: Session }>('/invite', { token, name, password })).me)
-      navigate('/partner/app/developers')
+      navigate('/partner/app/docs')
     })
   }
   if ((!invite && !failed) || session === undefined) return null
