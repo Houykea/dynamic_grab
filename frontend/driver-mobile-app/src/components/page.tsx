@@ -1,14 +1,16 @@
 // The parts every page is built from: green or glass top bar, bottom bar, lists, sections, buttons and fields.
 import { StatusBar } from 'expo-status-bar'
-import { Children, Fragment, useRef, useState, type ReactNode } from 'react'
+import { Children, Fragment, useCallback, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View, type ScrollViewInstance, type TextInputProps, type ViewProps } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Asset, type AssetName } from '@/components/asset'
-import { Glass, GlassBackdrop } from '@/components/glass'
+import { Glass } from '@/components/glass'
 import { Icon, type IconName } from '@/components/icon'
+import { Popup } from '@/components/popup'
 import { Text } from '@/components/text'
 import { useT } from '@/lib/i18n'
 import { nav, type Tab } from '@/lib/nav'
+import { useDriver } from '@/lib/store'
 import { cn } from '@/lib/utils'
 
 export const GREEN = '#0B7A45'
@@ -33,27 +35,28 @@ export function LangToggle() {
 const TABS: { tab: Tab; label: string; icon: IconName }[] = [
   { tab: 'index', label: 'Home', icon: 'home' },
   { tab: 'earnings', label: 'Earnings', icon: 'chart' },
-  { tab: 'smartloan', label: 'EV Smart Loan', icon: 'bank' },
+  { tab: 'bookings', label: 'Bookings', icon: 'calendar' },
+  { tab: 'inbox', label: 'Inbox', icon: 'chat' },
   { tab: 'account', label: 'Account', icon: 'user' },
 ]
 
 export function BottomNav({ active }: { active: Tab }) {
   const { bottom } = useSafeAreaInsets()
-  const { lang } = useT()
+  const { hasNews } = useDriver()
   // As in the demo design: plain tabs, grey until chosen, green when chosen
   return (
     <View className="flex-row border-t border-line bg-white" style={{ paddingBottom: bottom }}>
       {TABS.map(({ tab, label, icon }) => {
         const on = tab === active
-        const loan = tab === 'smartloan'
         return (
           <Pressable key={tab} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => !on && nav.tab(tab)} className="min-h-[56px] flex-1 items-center justify-center gap-0.5 py-1.5">
-            {/* EV Smart Loan is the product: its icon always sits on a soft green dot */}
-            <View className={cn('items-center justify-center', loan && 'h-8 w-8 rounded-full', loan && (on ? 'bg-primary' : 'bg-primary-soft'))}>
-              <Icon name={icon} size={loan ? 18 : 22} color={loan ? (on ? '#fff' : GREEN) : on ? GREEN : '#66756c'} />
+            <View>
+              <Icon name={icon} size={22} color={on ? GREEN : '#66756c'} />
+              {/* Something in the Inbox is waiting */}
+              {tab === 'inbox' && hasNews && <View className="absolute -right-1 -top-0.5 h-2.5 w-2.5 rounded-full bg-danger" />}
             </View>
-            <Text weight={on ? 'semibold' : 'regular'} numberOfLines={1} adjustsFontSizeToFit className={cn('px-0.5 text-center text-[11px] leading-4', on || loan ? 'text-primary' : 'text-muted')}>
-              {loan && lang === 'km' ? 'កម្ចីឆ្លាតវៃ' : label}
+            <Text weight={on ? 'semibold' : 'regular'} numberOfLines={1} adjustsFontSizeToFit className={cn('px-0.5 text-center text-[11px] leading-4', on ? 'text-primary' : 'text-muted')}>
+              {label}
             </Text>
           </Pressable>
         )
@@ -72,7 +75,7 @@ export function IconButton({ name, label, onPress }: { name: IconName; label: st
 }
 
 /** White top bar with the title, scrolling body and an optional bottom bar. */
-export function Screen({ title, onBack, right, tabs, footer, partner, toEnd, children }: { title: string; onBack?: () => void; right?: ReactNode; tabs?: ReactNode; footer?: ReactNode; partner?: boolean; /** Follow new content, as in a chat */ toEnd?: boolean; children: ReactNode }) {
+export function Screen({ title, onBack, right, tabs, footer, partner, toEnd, scroller, children }: { title: string; onBack?: () => void; right?: ReactNode; tabs?: ReactNode; footer?: ReactNode; partner?: boolean; /** Follow new content, as in a chat */ toEnd?: boolean; /** To scroll the page from outside */ scroller?: RefObject<ScrollViewInstance | null>; children: ReactNode }) {
   const { top, bottom } = useSafeAreaInsets()
   const body = useRef<ScrollViewInstance>(null)
   return (
@@ -88,7 +91,7 @@ export function Screen({ title, onBack, right, tabs, footer, partner, toEnd, chi
           <View className="w-1" />
         </View>
       </View>
-      <ScrollView ref={body} onContentSizeChange={() => toEnd && body.current?.scrollToEnd()} className="flex-1" keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: tabs || footer ? 24 : 24 + bottom }}>
+      <ScrollView ref={scroller ?? body} showsVerticalScrollIndicator={false} onContentSizeChange={() => toEnd && body.current?.scrollToEnd()} className="flex-1" keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: tabs || footer ? 24 : 24 + bottom }}>
         {children}
       </ScrollView>
       {footer && (
@@ -174,45 +177,6 @@ export function Tiles({ items }: { items: Tile[] }) {
   )
 }
 
-/** Full-screen glass page: colour wash behind, a glass top bar, scrolling content. */
-export function GlassPage({ title, onBack, tabs, footer, children }: { title: string; onBack?: () => void; tabs?: ReactNode; footer?: ReactNode; children: ReactNode }) {
-  const { top, bottom } = useSafeAreaInsets()
-  const { t } = useT()
-  return (
-    <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <StatusBar style="dark" />
-      <GlassBackdrop />
-      <View style={{ paddingTop: top + 6, paddingHorizontal: 12, paddingBottom: 6 }}>
-        <Glass strong radius={22} style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6 }}>
-          {onBack ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={t('Back')} onPress={onBack} className="h-12 w-12 items-center justify-center rounded-full active:opacity-60">
-              <Icon name="back" />
-            </Pressable>
-          ) : (
-            <View className="w-3" />
-          )}
-          <Text weight="bold" className="flex-1 px-1 text-xl" numberOfLines={1}>
-            {title}
-          </Text>
-          <LangToggle />
-          <View className="w-1" />
-        </Glass>
-      </View>
-      <ScrollView className="flex-1" keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingTop: 8, gap: 14, paddingBottom: tabs || footer ? 24 : 24 + bottom }}>
-        {children}
-      </ScrollView>
-      {footer && (
-        <View style={{ paddingHorizontal: 12, paddingBottom: 10 + (tabs ? 0 : bottom) }}>
-          <Glass strong style={{ padding: 12, gap: 8 }}>
-            {footer}
-          </Glass>
-        </View>
-      )}
-      {tabs}
-    </KeyboardAvoidingView>
-  )
-}
-
 export function Section({ title, right, children, tint }: { title: string; right?: ReactNode; children: ReactNode; tint?: boolean }) {
   return (
     <Glass tint={tint} style={{ padding: 16, gap: 10 }}>
@@ -287,7 +251,8 @@ export function StatRow({ items }: { items: [name: string, value: string][] }) {
   return (
     <View className="flex-row rounded-2xl" style={{ backgroundColor: '#F4F6F5' }}>
       {items.map(([name, value], i) => (
-        <View key={name} className="flex-1 px-3 py-2.5" style={i ? { borderLeftWidth: 1, borderLeftColor: '#DDE5DF' } : undefined}>
+        // as wide as its number needs, so an amount never breaks over two lines
+        <View key={name} className="px-3 py-2.5" style={[{ flexGrow: 1, flexShrink: 1, flexBasis: 'auto' }, i ? { borderLeftWidth: 1, borderLeftColor: '#DDE5DF' } : null]}>
           <Text className="text-xs text-muted">{name}</Text>
           <Text weight="bold" className="text-base">
             {value}
@@ -344,32 +309,48 @@ export function Problem({ text }: { text: string }) {
   )
 }
 
-/** Asks before something that cannot be taken back: the first tap shows the question. */
-export function Confirm({ label, question, yes, onYes, busy }: { label: string; question: string; yes: string; onYes: () => void; busy?: boolean }) {
+/** Asks before something that cannot be taken back, in a popup. */
+export function Confirm({ label, question, text, yes, onYes, busy }: { label: string; question: string; /** What it means, under the question */ text?: string; yes: string; onYes: () => void; busy?: boolean }) {
   const [ask, setAsk] = useState(false)
-  if (!ask)
-    return (
-      <Pressable accessibilityRole="button" onPress={() => setAsk(true)} className="min-h-12 items-center justify-center active:opacity-60">
+  const close = useCallback(() => setAsk(false), [])
+  return (
+    <>
+      <Pressable accessibilityRole="button" disabled={busy} onPress={() => setAsk(true)} className="min-h-[52px] items-center justify-center rounded-2xl bg-white px-4 active:opacity-70" style={{ borderWidth: 1.5, borderColor: '#EBC4BF', opacity: busy ? 0.5 : 1 }}>
         <Text weight="semibold" style={{ color: RED }}>
           {label}
         </Text>
       </Pressable>
-    )
-  return (
-    <View className="gap-2 rounded-2xl p-3" style={{ backgroundColor: '#FDECEA' }}>
-      <Text weight="semibold" className="text-center">
-        {question}
-      </Text>
-      <View className="flex-row gap-2">
-        <Pressable accessibilityRole="button" onPress={() => setAsk(false)} className="min-h-12 flex-1 items-center justify-center rounded-full bg-white">
-          <Text weight="semibold">No</Text>
-        </Pressable>
-        <Pressable accessibilityRole="button" disabled={busy} onPress={onYes} className="min-h-12 flex-1 items-center justify-center rounded-full px-2" style={{ backgroundColor: RED, opacity: busy ? 0.5 : 1 }}>
-          <Text weight="semibold" style={{ color: '#fff' }}>
-            {yes}
-          </Text>
-        </Pressable>
-      </View>
-    </View>
+      {ask && (
+        <Popup onClose={close}>
+          <View className="items-center gap-2">
+            <View className="mb-1 h-14 w-14 items-center justify-center rounded-full" style={{ backgroundColor: '#FDECEA' }}>
+              <Icon name="alert" size={28} color={RED} />
+            </View>
+            <Text weight="bold" className="text-center text-xl">
+              {question}
+            </Text>
+            {!!text && <Text className="text-center text-sm text-muted">{text}</Text>}
+          </View>
+          <View className="flex-row gap-3">
+            <Pressable accessibilityRole="button" onPress={close} className="min-h-[52px] flex-1 items-center justify-center rounded-2xl border border-line bg-white active:opacity-70">
+              <Text weight="semibold">No</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                close()
+                onYes()
+              }}
+              className="min-h-[52px] flex-1 items-center justify-center rounded-2xl px-2 active:opacity-80"
+              style={{ backgroundColor: RED }}
+            >
+              <Text weight="semibold" style={{ color: '#fff' }}>
+                {yes}
+              </Text>
+            </Pressable>
+          </View>
+        </Popup>
+      )}
+    </>
   )
 }

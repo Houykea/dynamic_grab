@@ -1,4 +1,4 @@
-// "New driver registration": the page where the driver gives name, phone, city and, if they have one, a referral code.
+// "New driver registration": the page where the driver gives name, phone and city.
 import { Check } from 'lucide-react-native'
 import { useState } from 'react'
 import { Linking, Pressable, ScrollView, View } from 'react-native'
@@ -22,7 +22,7 @@ export const phoneOk = (typed: string) => /^[1-9]\d{7,8}$/.test(localDigits(type
 export function Details({ first, last, onClose, onSent, onExisting }: { first: string; last: string; onClose: () => void; onSent: (form: RegisterForm, sent: CodeSent) => void; onExisting: (phone: string) => Promise<void> }) {
   const { t } = useT()
   const { top, bottom } = useSafeAreaInsets()
-  const [f, setF] = useState({ first, last, phone: '', city: 'Phnom Penh', referral: '', agreed: true })
+  const [f, setF] = useState({ first, last, phone: '', city: 'Phnom Penh', agreed: true })
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState('')
   const set = (part: Partial<typeof f>) => setF({ ...f, ...part })
@@ -32,13 +32,12 @@ export function Details({ first, last, onClose, onSent, onExisting }: { first: s
     if (!f.first.trim()) return setProblem(t('Fill in your first name.'))
     if (!phoneOk(f.phone)) return setProblem(t('Enter a Cambodian phone number, for example 012 345 678.'))
     if (!f.agreed) return setProblem(t('Agree to the Privacy Notice and the Terms to continue.'))
-    const form: RegisterForm = { firstName: f.first.trim(), lastName: f.last.trim(), phone: '+855' + localDigits(f.phone), city: f.city, referralCode: f.referral.trim(), agreed: f.agreed }
-    if (!form.referralCode) track('step_skipped', 'referral')
+    const form: RegisterForm = { firstName: f.first.trim(), lastName: f.last.trim(), phone: '+855' + localDigits(f.phone), city: f.city, agreed: f.agreed }
     setBusy(true)
     setProblem('')
     try {
       const sent = await api<CodeSent>('/register/start', form)
-      track('details_submitted', form.referralCode ? 'with referral' : 'no referral')
+      track('details_submitted')
       if (sent.demoCode) showSms(sent.demoCode, form.phone)
       onSent(form, sent)
     } catch (e) {
@@ -60,7 +59,7 @@ export function Details({ first, last, onClose, onSent, onExisting }: { first: s
           onClose()
         }}
       />
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: bottom + 24, gap: 16 }}>
+      <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: bottom + 24, gap: 16 }}>
         <Pressable
           accessibilityRole="link"
           onPress={() => Linking.openURL('https://www.grab.com/kh/download/')}
@@ -103,7 +102,6 @@ export function Details({ first, last, onClose, onSent, onExisting }: { first: s
         </View>
 
         <Select label="City" required value={f.city} options={CITIES} onChange={(city) => set({ city })} />
-        <LabeledInput label="Referral code" placeholder={t('Referral code')} value={f.referral} onChangeText={(referral) => set({ referral })} autoCapitalize="characters" maxLength={24} />
 
         <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: f.agreed }} onPress={() => set({ agreed: !f.agreed })} className="flex-row gap-3 pt-1">
           <View style={{ width: 24, height: 24, borderRadius: 6, marginTop: 2, borderWidth: 2, borderColor: f.agreed ? GREEN : '#9CA3AF', backgroundColor: f.agreed ? GREEN : '#fff', alignItems: 'center', justifyContent: 'center' }}>

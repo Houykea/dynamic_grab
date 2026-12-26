@@ -5,9 +5,10 @@ import type { GrabRecord } from '@/lib/api'
 export type Kind = 'tuk-tuk' | 'moto' | 'car'
 export const KIND_LABEL: Record<Kind, string> = { 'tuk-tuk': 'Tuk-tuk', moto: 'Moto', car: 'Car' }
 
-export type LoanDoc = 'id' | 'family' | 'licence' | 'earnings' | 'statement' | 'quote' | 'insurance' | 'guarantor' | 'collateral'
+export type LoanDoc = 'id' | 'selfie' | 'family' | 'licence' | 'earnings' | 'statement' | 'quote' | 'insurance' | 'guarantor' | 'collateral'
 const DOCS: Record<LoanDoc, [label: string, who: 'you' | 'grab' | 'maker']> = {
   id: ['National ID card or passport', 'you'],
+  selfie: ['A photo of your face', 'you'],
   family: ['Family book or residence book', 'you'],
   licence: ['Driving licence', 'you'],
   earnings: ['Grab earnings report', 'grab'],
@@ -36,6 +37,8 @@ export type Product = {
   approvalDays: number
   rules: { grabMonths: number; minRating: number; maxShare: number; minEarnings: number }
   docs: string[]
+  /** Where the driver signs. Without it the app only helps to find a branch */
+  office?: { address: string; phone: string }
 }
 
 export type Model = { id: string; makerId: string; maker: string; kind: Kind; name: string; range: number | null; battery: number | null; warranty: number | null; price: number }

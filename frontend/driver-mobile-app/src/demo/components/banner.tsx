@@ -19,7 +19,7 @@ const PICTURES = {
   },
 } satisfies Record<string, Record<Lang, number> & { alt: string; open: () => void }>
 
-export function PictureBanner({ name, still }: { name: keyof typeof PICTURES; still?: boolean }) {
+export function PictureBanner({ name, still, plain }: { name: keyof typeof PICTURES; still?: boolean; /** Without the Demo tag */ plain?: boolean }) {
   const { lang, t } = useT()
   const p = PICTURES[name]
   return (
@@ -27,9 +27,11 @@ export function PictureBanner({ name, still }: { name: keyof typeof PICTURES; st
       {/* The picture is placed over a box of its own shape: on the web it would stretch the box to the height of the file */}
       <View className="w-full overflow-hidden rounded-2xl" style={{ aspectRatio: 1536 / 666 }}>
         <Image source={p[lang]} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} />
-        <View style={{ position: 'absolute', left: 10, bottom: 8 }}>
-          <DemoTag />
-        </View>
+        {!plain && (
+          <View style={{ position: 'absolute', left: 10, bottom: 8 }}>
+            <DemoTag />
+          </View>
+        )}
       </View>
     </Pressable>
   )

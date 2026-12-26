@@ -2,6 +2,8 @@
 // The sign-in is a cookie the phone or browser keeps by itself; the app never sees it.
 import { Platform } from 'react-native'
 import type { Kind, MakerPlan, Model, Offer, Product } from '@/data/loans'
+import { MOCK } from '@/data/sample'
+import { mockApi } from './mock'
 
 export type Vehicle = 'tuktuk' | 'moto' | 'car'
 
@@ -58,6 +60,8 @@ export type Request = {
   handover: { date: string; plate: string | null } | null
   repayment: Repayment | null
   canCancel: boolean
+  /** How many photos of papers the driver sent along */
+  photos?: number
   sentAt: string
   updatedAt: string
   events: { at: string; status: Status }[]
@@ -70,12 +74,19 @@ export type AgentAction =
   | { type: 'loan'; productId: string; modelId: string; term: number; partner: string; model: string; dailyLow: number; daily: number }
   | { type: 'offer'; offerId: string; plan: MakerPlan; partner: string; model: string; dailyLow: number; daily: number }
   | { type: 'page'; page: 'my_request' | 'earnings' | 'charging' | 'breakdown' | 'support' }
+/** What the agent did before it answered, shown to the driver. */
+export type AgentStep = 'earnings' | 'offers' | 'compare' | 'costs' | 'draft' | 'status' | 'rules'
+/** One choice, by its ids only: the app works out every price itself. */
+export type AgentPick = { plan: 'loan'; productId: string; modelId: string; term: number } | { plan: MakerPlan; modelId: string }
+export type AgentCard = { kind: 'options'; picks: AgentPick[] } | { kind: 'draft'; pick: AgentPick } | { kind: 'status' }
+/** `steps`, `card` and `at` (when, in ms) come from the made-up agent for now; the backend's one sends only `actions`. */
+export type AgentTurn = { question: string; reply: string; actions: AgentAction[]; steps?: AgentStep[]; card?: AgentCard; at?: number; /** The AI that answered, while trying the app */ by?: string }
 /** `company` gets the driver's questions. null: the assistant is off. */
-export type AgentChat = { company: 'google' | 'anthropic' | null; turns: { question: string; reply: string; actions: AgentAction[] }[] }
+export type AgentChat = { company: 'google' | 'anthropic' | null; turns: AgentTurn[] }
 
 export type SignUp = { name: string; phone: string; area: string; vehicle: Vehicle; password: string }
 
-export type RegisterForm = { firstName: string; lastName: string; phone: string; city: string; referralCode: string; agreed: boolean }
+export type RegisterForm = { firstName: string; lastName: string; phone: string; city: string; agreed: boolean }
 /** The server sent a text message. In the demo it also hands the code back, to show in the test panel. */
 export type CodeSent = { sentTo: string; resendIn: number; demoCode?: string }
 
@@ -94,6 +105,7 @@ const SITE = (process.env.EXPO_PUBLIC_SITE_URL ?? '').replace(/\/$/, '')
 const BASE = `${Platform.OS === 'web' ? '' : SITE}/api/driver`
 
 export async function api<T>(path: string, body?: object): Promise<T> {
+  if (MOCK) return mockApi<T>(path, body)
   let r: Response
   try {
     r = await fetch(BASE + path, body && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })

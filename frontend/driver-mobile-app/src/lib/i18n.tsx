@@ -16,6 +16,9 @@ type Ctx = {
 
 const MONTHS = ['មករា', 'កុម្ភៈ', 'មីនា', 'មេសា', 'ឧសភា', 'មិថុនា', 'កក្កដា', 'សីហា', 'កញ្ញា', 'តុលា', 'វិច្ឆិកា', 'ធ្នូ']
 
+export const translate = (lang: Lang, en: string, vars: Vars = {}) =>
+  Object.entries(vars).reduce((s, [k, v]) => s.split(`{${k}}`).join(String(v)), lang === 'km' ? (KM[en] ?? REGISTER_KM[en] ?? DEMO_KM[en] ?? en) : en)
+
 const LangContext = createContext<Ctx | null>(null)
 const STORE = 'lang'
 
@@ -32,8 +35,7 @@ export function LangProvider({ children }: { children: ReactNode }) {
     AsyncStorage.setItem(STORE, l)
   }
 
-  const t = (en: string, vars: Vars = {}) =>
-    Object.entries(vars).reduce((s, [k, v]) => s.split(`{${k}}`).join(String(v)), lang === 'km' ? (KM[en] ?? REGISTER_KM[en] ?? DEMO_KM[en] ?? en) : en)
+  const t = (en: string, vars?: Vars) => translate(lang, en, vars)
 
   const date = (iso: string, how: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' }) =>
     new Intl.DateTimeFormat('en-GB', how)

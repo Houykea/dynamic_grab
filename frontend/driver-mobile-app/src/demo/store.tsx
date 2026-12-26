@@ -20,7 +20,7 @@ import { useDriver, useView } from '@/lib/store'
 import { VEHICLES } from '@/screens/auth'
 import { currentOf } from '@/screens/loans'
 
-export type TryStep = 'own' | 'options' | 'register' | 'done'
+export type TryStep = 'ways' | 'register' | 'done'
 
 const href = (r: Route) => (r === 'home' ? '/' : `/${r}`) as Href
 
@@ -66,7 +66,7 @@ function useDemoState(restart: () => void) {
   const [driverPos, setDriverPos] = useState<LatLngTuple>(DRIVER_START)
   const [lastRide, setLastRide] = useState<Ride>(RIDES[0])
   const [added, setAdded] = useState<Vehicle | null>(null)
-  const [tryStep, setTryStep] = useState<TryStep>('own')
+  const [tryStep, setTryStep] = useState<TryStep>('ways')
   const [evType, setEvType] = useState<EvType>(profile.vehicle)
   const [repairAsked, setRepairAsked] = useState(false)
   const fundToday = trips.filter((t) => t.tags.includes('EV')).length * FUND_PER_TRIP

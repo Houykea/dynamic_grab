@@ -20,7 +20,6 @@ export const REGISTER_KM: Record<string, string> = {
   'Last name': 'នាមត្រកូល',
   'Mobile number': 'លេខទូរសព្ទ',
   City: 'ក្រុង/ខេត្ត',
-  'Referral code': 'លេខកូដណែនាំ',
   Next: 'បន្ទាប់',
   'Privacy Notice': 'សេចក្តីជូនដំណឹងអំពីឯកជនភាព',
   'Terms & Conditions': 'លក្ខខណ្ឌ',

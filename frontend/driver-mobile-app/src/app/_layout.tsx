@@ -8,6 +8,7 @@ import { useFonts } from 'expo-font'
 import { Stack } from 'expo-router'
 import { useEffect } from 'react'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
+import { AgentBubble } from '@/components/agent-bubble'
 import { Shell } from '@/components/device-frame'
 import { track } from '@/lib/events'
 import { LangProvider } from '@/lib/i18n'
@@ -30,10 +31,11 @@ function Pages() {
     <DemoProvider>
       <Stack screenOptions={{ headerShown: false }}>
         {/* Bottom-bar destinations switch without a slide */}
-        {['index', 'earnings', 'incentives', 'wallet', 'smartloan', 'account'].map((name) => (
+        {['index', 'earnings', 'bookings', 'inbox', 'incentives', 'wallet', 'account'].map((name) => (
           <Stack.Screen key={name} name={name} options={{ animation: 'none' }} />
         ))}
       </Stack>
+      <AgentBubble />
     </DemoProvider>
   )
 }

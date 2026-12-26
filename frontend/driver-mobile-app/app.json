@@ -41,6 +41,14 @@
         {
           "locationWhenInUsePermission": "Grab EV shows where you are on the map."
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Grab EV uses the camera to take photos of your loan papers.",
+          "photosPermission": "Grab EV lets you choose photos of your loan papers.",
+          "microphonePermission": false
+        }
       ]
     ],
     "experiments": {

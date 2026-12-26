@@ -4,11 +4,12 @@ import { AppState } from 'react-native'
 import type { Kind } from '@/data/loans'
 import { ApiError, api, type DriverView, type RegisterForm, type SignUp, type Status } from './api'
 import { nav } from './nav'
+import { clearPapers } from './papers'
 
 const EVERY = 3000 // ms between looks for news from Grab, the bank or the maker
 
 /** What the driver did themself is not news. */
-const OWN: Status[] = ['sent_to_bank', 'sent_to_maker', 'cancelled']
+export const OWN: Status[] = ['sent_to_bank', 'sent_to_maker', 'cancelled']
 
 const KIND = { tuktuk: 'tuk-tuk', moto: 'moto', car: 'car' } as const
 
@@ -82,12 +83,16 @@ function useAccount() {
       /** Asks Grab to check this driver. Nothing goes to Grab staff before this. */
       ask: () => send('/ask', {}),
       resend: (s: Omit<SignUp, 'password' | 'phone'>) => send('/profile', s),
-      applyLoan: (productId: string, model: string, term: number) => send('/apply', { plan: 'loan', productId, modelId: model, term, consent: true }),
+      /** `papers`: which photos the driver added. The photos themselves are not sent yet. */
+      applyLoan: (productId: string, model: string, term: number, papers: string[]) => send('/apply', { plan: 'loan', productId, modelId: model, term, consent: true, papers }),
       applyOffer: (plan: 'rent' | 'rtb', model: string) => send('/apply', { plan, modelId: model, consent: true }),
+      /** Only with made-up data: the driver picks up the EV that is ready. */
+      mockPickUp: () => send('/mock/pickup', {}),
       cancel: (id: string) => send('/cancel', { id }),
       changePassword: (current: string, password: string) => api('/password', { current, password }),
       signOut: async () => {
         await api('/logout', {})
+        clearPapers()
         nav.tab('index')
         setKind(null)
         setModelId(null)
@@ -97,13 +102,8 @@ function useAccount() {
     [enter, send, show],
   )
 
-  // Which EV the driver looks at: first the kind they drive today, if someone offers it
-  const models = view?.models ?? []
-  const kinds = (['tuk-tuk', 'moto', 'car'] as const).filter((k) => models.some((m) => m.kind === k))
-  const mine = view ? KIND[view.profile.vehicle] : 'tuk-tuk'
-  const shown = kind && kinds.includes(kind) ? kind : kinds.includes(mine) ? mine : (kinds[0] ?? mine)
-  const ofKind = models.filter((m) => m.kind === shown)
-  const model = ofKind.find((m) => m.id === modelId) ?? ofKind[0]
+  // The kind of EV the driver looks at: first the kind they drive today
+  const shown = kind ?? (view ? KIND[view.profile.vehicle] : 'tuk-tuk')
 
   // The newest thing Grab, the bank or the maker did, and the newest one the driver has seen in the Inbox
   const checkedAt = view?.profile.record?.checkedAt
@@ -121,7 +121,7 @@ function useAccount() {
     AsyncStorage.setItem(seenKey, latest)
   }, [seenKey, latest])
 
-  return { view, offline, look, hasNews, sawNews, kinds, kind: shown, setKind, ofKind, model, setModelId, ...actions }
+  return { view, offline, look, hasNews, sawNews, kind: shown, setKind, modelId, setModelId, ...actions }
 }
 
 const Store = createContext<ReturnType<typeof useAccount> | null>(null)

@@ -16,7 +16,7 @@ import { cn } from '@/lib/utils'
 const FAQ: [question: string, answer: string][] = [
   ['How do I get paid?', 'Digital trips go to your Cash Wallet. Open Wallet, then Cash out.'],
   ['Why am I not getting jobs?', 'Check that you are online and wait in a busy area.'],
-  ['How do I switch to an EV?', 'Open EV Smart Loan and ask Grab to check you.'],
+  ['How do I switch to an EV?', 'Open Try out EV, then choose Loan or Rent.'],
   ['My EV broke down. What now?', 'Open Get help. Call the hotline or ask for a tow.'],
   ['How do I change the language?', 'Open Account and pick ខ្មែរ or English.'],
 ]

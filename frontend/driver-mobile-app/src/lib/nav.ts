@@ -1,7 +1,13 @@
 import { router, type Href } from 'expo-router'
 import type { MakerPlan } from '@/data/loans'
 
-export type Tab = 'index' | 'earnings' | 'smartloan' | 'account'
+export type Tab = 'index' | 'earnings' | 'bookings' | 'inbox' | 'account'
+
+/** The two ways to get an EV: a loan from a bank, or renting from an EV maker. Each has its own page and steps. */
+export type Way = 'loan' | 'rent'
+export const wayOf = (plan: 'loan' | MakerPlan): Way => (plan === 'loan' ? 'loan' : 'rent')
+
+const page = (way: Way, params: Record<string, string> = {}) => ({ pathname: way === 'loan' ? '/evloan' : '/evrent', params }) as unknown as Href
 
 export const nav = {
   back: () => (router.canGoBack() ? router.back() : router.replace('/')),
@@ -9,14 +15,21 @@ export const nav = {
     if (router.canDismiss()) router.dismissAll()
     router.replace(t === 'index' ? '/' : `/${t}`)
   },
-  /** The EV Smart Loan tab, opened on bank loans or on what EV makers rent out. */
-  smartloan: (from: 'bank' | 'maker') => {
+  /** The loan or the rental page: the driver's request if they have one there, and the first step. */
+  ev: (way: Way) => router.push(page(way)),
+  /** A later step of that page. Each step is a page of its own, so Back goes one step back. */
+  evStep: (way: Way, params: { step: string; model: string; cash?: string }) => router.push(page(way, params)),
+  /** After sending: the page that follows the request, without the steps behind it. */
+  request: (way: Way) => {
     if (router.canDismiss()) router.dismissAll()
-    router.replace({ pathname: '/smartloan', params: { from } })
+    router.push(page(way))
   },
-  offer: (id: 'rent' | 'loan' | 'charge') => router.push({ pathname: '/offer', params: { id } } as unknown as Href),
+  /** Grab's check of the driver, which comes before any loan or rental. */
+  check: () => router.push('/check' as Href),
   inbox: () => router.push('/inbox'),
   settings: () => router.push('/settings'),
   loan: (id: string, model: string, term: number) => router.push({ pathname: '/loan', params: { id, model, term: String(term) } }),
+  /** The photos and the visit to the bank, then sending */
+  loanRequest: (id: string, model: string, term: number) => router.push({ pathname: '/loanrequest', params: { id, model, term: String(term) } } as unknown as Href),
   makerOffer: (id: string, plan: MakerPlan) => router.push({ pathname: '/makeroffer', params: { id, plan } }),
 }

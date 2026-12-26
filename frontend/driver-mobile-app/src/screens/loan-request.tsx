@@ -1,0 +1,426 @@
+// What a driver needs for a loan: photos to add in the app, papers that others send, and what to take to the bank.
+import * as ImagePicker from 'expo-image-picker'
+import { useLocalSearchParams } from 'expo-router'
+import { useState, type ReactNode } from 'react'
+import { Image, Linking, Pressable, View } from 'react-native'
+import { Icon, type IconName } from '@/components/icon'
+import { Logo } from '@/components/logo'
+import { BigButton, Fact, GREEN, Problem, Screen, Section } from '@/components/page'
+import { Popup } from '@/components/popup'
+import { Text } from '@/components/text'
+import { docOf, packageOf, usd, type Product } from '@/data/loans'
+import { currentOf, inProgress } from '@/data/requests'
+import { MOCK } from '@/data/sample'
+import { nav as go } from '@/demo/store'
+import { DemoTag } from '@/demo/ui/tag'
+import type { GrabRecord } from '@/lib/api'
+import { useT } from '@/lib/i18n'
+import { nav } from '@/lib/nav'
+import { setPassport, setPhoto, slotsOf, usePapers, type Slot } from '@/lib/papers'
+import { useCheckedView, useDriver } from '@/lib/store'
+import { useSend } from '@/screens/auth'
+import { Applied } from '@/screens/loans'
+
+/** The papers the driver takes along: everything that is theirs, except the photo of their face. */
+const toBring = (p: Product) => p.docs.filter((d) => docOf(d)[1] === 'you' && d !== 'selfie')
+
+function Line({ icon, title, note }: { icon: IconName; title: string; note?: string }) {
+  return (
+    <View className="flex-row items-start gap-3">
+      <View style={{ paddingTop: 3 }}>
+        <Icon name={icon} size={18} color={GREEN} />
+      </View>
+      <View className="flex-1">
+        <Text>{title}</Text>
+        {!!note && <Text className="text-sm text-muted">{note}</Text>}
+      </View>
+    </View>
+  )
+}
+
+/** On the page of a loan: everything it takes, in three short lists. */
+export function Requirements({ product, down }: { product: Product; down: number }) {
+  const { t } = useT()
+  const upload = product.docs.filter((d) => slotsOf(d, false))
+  const others = product.docs.filter((d) => docOf(d)[1] !== 'you')
+  const Part = ({ icon, title, children }: { icon: IconName; title: string; children: ReactNode }) => (
+    <View className="gap-2 rounded-2xl p-3" style={{ backgroundColor: '#F5F8F5' }}>
+      <View className="flex-row items-center gap-2">
+        <Icon name={icon} size={20} color={GREEN} />
+        <Text weight="bold" className="flex-1">
+          {title}
+        </Text>
+      </View>
+      {children}
+    </View>
+  )
+  const Item = ({ text }: { text: string }) => (
+    <View className="flex-row gap-2">
+      <Text className="text-muted">•</Text>
+      <Text className="flex-1">{text}</Text>
+    </View>
+  )
+  return (
+    <Section title="What you need for this loan">
+      <Part icon="camera" title={t('Add photos in the app')}>
+        {upload.map((d) => (
+          <Item key={d} text={t(docOf(d)[0])} />
+        ))}
+      </Part>
+      {others.length > 0 && (
+        <Part icon="check" title={t('Sent for you')}>
+          {others.map((d) => (
+            <Item key={d} text={t(docOf(d)[0])} />
+          ))}
+        </Part>
+      )}
+      <Part icon="bank" title={t('Take to {p} after it says yes', { p: product.bank })}>
+        <Item text={t('The original papers')} />
+        <Item text={t('Money you pay first: {a}', { a: usd(down) })} />
+      </Part>
+    </Section>
+  )
+}
+
+const openMap = (query: string) => Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`)
+
+function SmallButton({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} className="flex-1 flex-row items-center justify-center gap-2 rounded-2xl bg-primary-soft px-2 active:opacity-80" style={{ minHeight: 48 }}>
+      <Icon name={icon} size={18} color={GREEN} />
+      <Text weight="semibold" className="text-primary">
+        {label}
+      </Text>
+    </Pressable>
+  )
+}
+
+/** What to take to the bank, where it is, and how to reach it. */
+export function VisitBank({ product, down, maker }: { product: Product; down: number; maker: string }) {
+  const { t } = useT()
+  const { office } = product
+  return (
+    <>
+      <View className="gap-3">
+        {toBring(product).map((d) => (
+          <Line key={d} icon="list" title={t(docOf(d)[0])} note={t('The original, not a copy')} />
+        ))}
+        <Line icon="wallet" title={t('Money you pay first: {a}', { a: usd(down) })} note={t('Ask the bank if you pay it there or to {m}.', { m: maker })} />
+      </View>
+      <View className="gap-3 rounded-2xl p-3" style={{ backgroundColor: '#F5F8F5' }}>
+        <View className="flex-row items-center gap-3">
+          <Logo id={product.bankId} name={product.bank} size={42} />
+          <View className="flex-1">
+            <Text weight="bold">{office ? `${product.bank} · ${t('Head office')}` : product.bank}</Text>
+            {office && <Text className="text-sm text-muted">{office.address}</Text>}
+          </View>
+        </View>
+        <View className="flex-row gap-2">
+          {office && <SmallButton icon="phone" label="Call" onPress={() => Linking.openURL(`tel:${office.phone.replace(/\s/g, '')}`)} />}
+          <SmallButton icon="pin" label={office ? 'Map' : 'Find a branch'} onPress={() => openMap(office ? `${product.bank}, ${office.address}` : `${product.bank} branch`)} />
+        </View>
+        {office && (
+          <Pressable accessibilityRole="link" onPress={() => openMap(`${product.bank} branch near me`)} className="min-h-11 items-center justify-center active:opacity-70">
+            <Text weight="semibold" className="text-primary">
+              Find a branch near me
+            </Text>
+          </Pressable>
+        )}
+      </View>
+      {/* A rule of the National Bank of Cambodia */}
+      <View className="flex-row gap-3 rounded-2xl bg-reward-soft p-3">
+        <Icon name="shield" size={20} color="#8A5A12" />
+        <Text className="flex-1 text-sm">The bank looks at your ID card and family book, then gives them back. Do not leave them there.</Text>
+      </View>
+    </>
+  )
+}
+
+/** A small place for one photo. The name is under it when a paper has two sides. */
+function PhotoTile({ slot, title, named, uri, onPress }: { slot: Slot; title: string; named: boolean; uri?: string; onPress: () => void }) {
+  const { t } = useT()
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`${title}, ${t(uri ? 'Added' : 'Add photo')}`} onPress={onPress} className="items-center gap-0.5 active:opacity-80">
+      <View className="items-center justify-center overflow-hidden" style={{ width: 62, height: 48, borderRadius: 10, borderWidth: 1.5, borderStyle: uri ? 'solid' : 'dashed', borderColor: uri ? GREEN : '#A9BDB0', backgroundColor: '#F5F8F5' }}>
+        {uri ? (
+          <>
+            <Image source={{ uri }} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} />
+            <View className="items-center justify-center rounded-full bg-primary" style={{ width: 22, height: 22 }}>
+              <Icon name="check" size={14} color="#fff" />
+            </View>
+          </>
+        ) : (
+          <Icon name="camera" size={20} color={GREEN} />
+        )}
+      </View>
+      {named && (
+        <Text className="text-muted" style={{ fontSize: 11, lineHeight: 17 }}>
+          {t(slot.label)}
+        </Text>
+      )}
+    </Pressable>
+  )
+}
+
+/** What the bank gets from Grab: the same numbers the driver sees here. */
+export function EarningsReport({ record }: { record: GrabRecord }) {
+  const { date } = useT()
+  const most = Math.max(1, ...record.monthly.map((m) => m.earnings_usd))
+  return (
+    <View className="gap-3">
+      <View className="gap-1.5">
+        <Fact strong name="Average a month" value={usd(record.avgMonthly)} />
+        <Fact name="Months with Grab" value={String(record.grabMonths)} />
+        <Fact name="Trips a month" value={String(record.tripsPerMonth)} />
+        <Fact name="Rating" value={record.rating.toFixed(1)} />
+      </View>
+      {record.monthly.length > 0 && (
+        <View className="flex-row items-end gap-2 rounded-2xl px-3 py-3" style={{ backgroundColor: '#F5F8F5' }}>
+          {record.monthly.map((m) => (
+            <View key={m.month} className="flex-1 items-center">
+              <Text weight="semibold" style={{ fontSize: 12, lineHeight: 18 }}>
+                {usd(m.earnings_usd)}
+              </Text>
+              <View style={{ width: '72%', height: Math.max(4, Math.round((56 * m.earnings_usd) / most)), borderRadius: 5, backgroundColor: GREEN }} />
+              <Text className="text-muted" style={{ fontSize: 12, lineHeight: 20 }}>
+                {date(`${m.month}-15`, { month: 'short' })}
+              </Text>
+            </View>
+          ))}
+        </View>
+      )}
+    </View>
+  )
+}
+
+/** One step: a line that opens and closes, with a tick when it is done. */
+function Step({ n, title, note, done, open, last, onToggle, children }: { n: number; title: string; note: string; done: boolean; open: boolean; last?: boolean; onToggle: () => void; children: ReactNode }) {
+  return (
+    <View className="flex-row gap-3">
+      <View className="items-center">
+        <View className="items-center justify-center rounded-full" style={{ width: 32, height: 32, marginTop: 8, borderWidth: 2, borderColor: done || open ? GREEN : '#C9D3CC', backgroundColor: done ? GREEN : '#fff' }}>
+          {done ? (
+            <Icon name="check" size={17} color="#fff" />
+          ) : (
+            <Text key={String(open)} weight="bold" style={{ fontSize: 14, lineHeight: 20, color: open ? GREEN : '#66756c' }}>
+              {String(n)}
+            </Text>
+          )}
+        </View>
+        {!last && <View style={{ flex: 1, width: 2, marginTop: 4, marginBottom: -4, backgroundColor: done ? GREEN : '#DDE5DF' }} />}
+      </View>
+      <View className="flex-1" style={{ paddingBottom: last ? 0 : 14 }}>
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={onToggle} className="min-h-12 flex-row items-center gap-2 active:opacity-70">
+          <View className="flex-1">
+            <Text weight="bold" className="text-lg">
+              {title}
+            </Text>
+            <Text key={note} className="text-sm" style={{ color: done ? GREEN : '#66756c' }}>
+              {note}
+            </Text>
+          </View>
+          <Icon name={open ? 'up' : 'down'} size={20} color="#66756c" />
+        </Pressable>
+        {open && <View className="gap-3 pt-2">{children}</View>}
+      </View>
+    </View>
+  )
+}
+
+/** Take a photo or choose one. After a new photo it asks for the next one, so the driver does not go back and forth. */
+function PhotoMenu({ slot, title, count, has, onAdded, onClose }: { slot: Slot; title: string; count: string; has: boolean; onAdded: () => void; onClose: () => void }) {
+  const { t } = useT()
+  const [problem, setProblem] = useState('')
+  // The popup stays until there is a photo: on an iPhone the camera cannot open from a popup that is closing
+  const pick = async (camera: boolean) => {
+    setProblem('')
+    try {
+      if (camera && !(await ImagePicker.requestCameraPermissionsAsync()).granted) return setProblem('Allow the camera in your phone settings, or choose a photo.')
+      const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.6 }
+      const r = camera ? await ImagePicker.launchCameraAsync({ ...options, cameraType: slot.id === 'selfie' ? ImagePicker.CameraType.front : ImagePicker.CameraType.back }) : await ImagePicker.launchImageLibraryAsync(options)
+      if (r.canceled) return
+      setPhoto(slot.id, r.assets[0].uri)
+      onAdded()
+    } catch {
+      setProblem('This photo did not open. Try another one.')
+    }
+  }
+  return (
+    <Popup onClose={onClose}>
+      <View className="gap-1">
+        <Text weight="semibold" className="text-center text-sm text-primary">
+          {count}
+        </Text>
+        <Text weight="bold" className="text-center text-xl">
+          {title}
+        </Text>
+        <Text className="text-center text-sm text-muted">{slot.id === 'selfie' ? t('Look at the camera, in good light.') : t('Show all 4 corners. The words must be easy to read.')}</Text>
+      </View>
+      <View className="gap-3">
+        <BigButton label="Take a photo" onPress={() => pick(true)} />
+        <BigButton outline label="Choose from my phone" onPress={() => pick(false)} />
+        {has && (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              setPhoto(slot.id, null)
+              onClose()
+            }}
+            className="min-h-11 items-center justify-center active:opacity-70"
+          >
+            <Text weight="semibold" style={{ color: '#C0392B' }}>
+              Remove photo
+            </Text>
+          </Pressable>
+        )}
+        {!!problem && <Problem text={problem} />}
+      </View>
+    </Popup>
+  )
+}
+
+/** Two short steps, one open at a time: the photos, then what the bank sees. The visit comes after the bank says yes. */
+export function LoanRequest() {
+  const { id, model: modelId, term } = useLocalSearchParams<{ id: string; model: string; term: string }>()
+  const { t } = useT()
+  const { applyLoan } = useDriver()
+  const { busy, problem, send } = useSend()
+  const { products, models, requests, record } = useCheckedView()
+  const { photos, passport } = usePapers()
+  const [ok, setOk] = useState(false)
+  const [missed, setMissed] = useState(false)
+  const [asking, setAsking] = useState<{ slot: Slot; title: string } | null>(null)
+  // null: the step to do next. 0: all closed
+  const [picked, setPicked] = useState<number | null>(null)
+  const product = products.find((p) => p.id === id)
+  const model = models.find((m) => m.id === modelId && product?.kinds.includes(m.kind))
+  if (!product || !model) {
+    return (
+      <Screen title="Request loan" onBack={nav.back}>
+        <Text>This loan is not available now.</Text>
+      </Screen>
+    )
+  }
+  const months = product.months.includes(Number(term)) ? Number(term) : Math.min(...product.months)
+  const k = packageOf(product, model, months, null, record)
+  const mine = currentOf(requests)
+  const sent = inProgress(mine)
+  const papers = product.docs.flatMap((d) => {
+    const s = slotsOf(d, passport)
+    if (!s) return []
+    const name = t(d === 'id' ? (passport ? 'Passport' : 'ID card') : docOf(d)[0])
+    return [{ d, name, hint: s.hint, slots: s.slots.map((slot) => ({ slot, title: s.slots.length > 1 ? `${name}: ${t(slot.label)}` : name })) }]
+  })
+  const all = papers.flatMap((p) => p.slots)
+  const missing = all.filter((x) => !photos[x.slot.id])
+  const left = missing.length
+  const next = left ? 1 : 2
+  const open = picked ?? (sent ? 0 : next)
+  const toggle = (n: number) => setPicked(open === n ? 0 : n)
+  const added = () => {
+    // Only when the driver replaces a photo is there nothing to go on to
+    const fresh = asking && missing.some((x) => x.slot.id === asking.slot.id)
+    const after = fresh ? missing.filter((x) => x.slot.id !== asking.slot.id) : []
+    setAsking(after[0] ?? null)
+    if (fresh && !after.length) setPicked(null)
+  }
+  const submit = () => {
+    if (!ok) return setMissed(true)
+    send(() => applyLoan(product.id, model.id, k.term, all.map((x) => x.slot.id)))
+  }
+
+  return (
+    <Screen
+      title="Request loan"
+      onBack={nav.back}
+      right={MOCK && <DemoTag />}
+      footer={
+        sent ? (
+          <Applied r={mine!} />
+        ) : left ? (
+          <BigButton label={t(left === all.length ? 'Add {n} photos' : 'Continue: {n} photos left', { n: left })} disabled={k.fails.length > 0} onPress={() => setAsking(missing[0])} />
+        ) : (
+          <>
+            <Pressable
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: ok }}
+              onPress={() => {
+                setOk(!ok)
+                setMissed(false)
+              }}
+              className="min-h-11 flex-row items-center gap-3"
+            >
+              <View className="h-7 w-7 items-center justify-center rounded-lg border-2" style={{ backgroundColor: ok ? GREEN : '#fff', borderColor: ok ? GREEN : missed ? '#C0392B' : '#9CA3AF' }}>
+                {ok && <Icon name="check" size={17} color="#fff" />}
+              </View>
+              <Text className="flex-1 text-sm">{t('Grab can show {bank} my earnings and these photos', { bank: product.bank })}</Text>
+            </Pressable>
+            {missed && <Problem text="Tick the box first." />}
+            {!!problem && <Problem text={problem} />}
+            <BigButton label={busy ? 'Sending…' : t('Send to {b}', { b: product.bank })} disabled={busy || k.fails.length > 0} onPress={submit} />
+          </>
+        )
+      }
+    >
+      <View className="flex-row items-center gap-3">
+        <Logo id={product.bankId} name={product.bank} size={48} />
+        <View className="flex-1">
+          <Text weight="bold" className="text-lg">
+            {product.bank}
+          </Text>
+          <Text className="text-sm text-muted">{`${model.name} · ${t('Loan')} ${usd(k.loan)} · ${t('{n} months', { n: k.term })}`}</Text>
+        </View>
+      </View>
+
+      <View>
+        <Step n={1} title={t('Your photos')} note={left ? t('{a} of {b} added', { a: all.length - left, b: all.length }) : t('All {n} added', { n: all.length })} done={!left} open={open === 1} onToggle={() => toggle(1)}>
+          {papers.map(({ d, name, hint, slots }) => (
+            <View key={d} className="flex-row items-center gap-3 border-t border-line pt-3">
+              <View className="flex-1">
+                <Text weight="semibold">{name}</Text>
+                {!!hint && <Text className="text-xs text-muted">{t(hint)}</Text>}
+                {d === 'id' && !sent && (
+                  <Pressable accessibilityRole="button" onPress={() => setPassport(!passport)} hitSlop={8} className="self-start justify-center active:opacity-70" style={{ minHeight: 32 }}>
+                    <Text key={String(passport)} weight="semibold" className="text-sm text-primary">
+                      {passport ? 'Use my ID card' : 'Use my passport'}
+                    </Text>
+                  </Pressable>
+                )}
+              </View>
+              {slots.map((x) => (
+                <PhotoTile key={x.slot.id} slot={x.slot} title={x.title} named={slots.length > 1} uri={photos[x.slot.id]} onPress={() => !sent && setAsking(x)} />
+              ))}
+            </View>
+          ))}
+          {MOCK && <Text className="text-xs text-muted">Demo: your photos stay on this phone. No bank gets them.</Text>}
+        </Step>
+
+        <Step n={2} title={t('Your earnings report')} note={sent ? t('Sent to {b}', { b: product.bank }) : t('See what {p} will see', { p: product.bank })} done={sent} open={open === 2} onToggle={() => toggle(2)}>
+          <EarningsReport record={record} />
+          <Text className="text-sm text-muted">{t('Grab made this from your trips. {p} sees only this and your photos.', { p: product.bank })}</Text>
+          <Pressable accessibilityRole="link" onPress={() => go.push('support')} className="min-h-11 justify-center self-start active:opacity-70">
+            <Text weight="semibold" className="text-primary">
+              Is a number wrong? Tell Grab
+            </Text>
+          </Pressable>
+        </Step>
+
+        <Step n={3} last title={t('Go to the bank')} note={t('Later, after {p} says yes', { p: product.bank })} done={false} open={open === 3} onToggle={() => toggle(3)}>
+          <Text className="text-sm text-muted">{t('Wait until {p} says yes. It takes about {n} days. Then take:', { p: product.bank, n: product.approvalDays })}</Text>
+          <VisitBank product={product} down={k.down} maker={model.maker} />
+        </Step>
+      </View>
+      {asking && (
+        <PhotoMenu
+          key={asking.slot.id}
+          slot={asking.slot}
+          title={asking.title}
+          count={t('Photo {a} of {b}', { a: all.findIndex((x) => x.slot.id === asking.slot.id) + 1, b: all.length })}
+          has={!!photos[asking.slot.id]}
+          onAdded={added}
+          onClose={() => setAsking(null)}
+        />
+      )}
+    </Screen>
+  )
+}

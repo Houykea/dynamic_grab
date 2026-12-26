@@ -1,10 +1,6 @@
-import { CheckedOnly } from '@/screens/auth'
-import { SmartLoan } from '@/screens/loans'
+import { Redirect } from 'expo-router'
 
+/** The old address of the loan tab. Loans and rentals are under Try out EV now. */
 export default function Page() {
-  return (
-    <CheckedOnly>
-      <SmartLoan />
-    </CheckedOnly>
-  )
+  return <Redirect href="/tryev" />
 }

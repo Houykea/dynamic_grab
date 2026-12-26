@@ -1,12 +1,14 @@
-// Sign in, sign up, and what the EV Smart Loan tab shows until Grab has checked the account.
+// Sign in, sign up, and what the loan and rental pages show until Grab has checked the account.
 import { useState, type ReactNode } from 'react'
 import { ActivityIndicator, Pressable, View } from 'react-native'
 import { Asset } from '@/components/asset'
 import { Glass, GlassBackdrop } from '@/components/glass'
-import { BigButton, BottomNav, Fact, Field, GREEN, GlassTabs, LangToggle, Problem, Screen, Section } from '@/components/page'
+import { BigButton, Fact, Field, GREEN, GlassTabs, LangToggle, Problem, Screen, Section } from '@/components/page'
+import { Road } from '@/components/road'
 import { Text } from '@/components/text'
 import type { Vehicle } from '@/lib/api'
 import { useT } from '@/lib/i18n'
+import { nav, type Way } from '@/lib/nav'
 import { useDriver, useView } from '@/lib/store'
 
 export const VEHICLES: [Vehicle, string][] = [
@@ -124,17 +126,23 @@ function DetailFields({ value, onChange }: { value: Details; onChange: (d: Detai
 const complete = (d: Details) => !!(d.name.trim() && d.area.trim())
 
 /** Loans and rentals are only for a driver Grab has checked. The page moves on by itself when Grab is done. */
-export function CheckedOnly({ children }: { children: ReactNode }) {
-  return useView().record ? children : <Waiting />
+export function CheckedOnly({ way, children }: { way?: Way; children: ReactNode }) {
+  return useView().record ? children : <Waiting way={way} />
 }
 
+const pageTitle = (way?: Way) => (way === 'loan' ? 'EV loan' : way === 'rent' ? 'Rent an EV' : 'Try out EV')
+
 /** A driver who has not asked yet: what Grab looks at, why, and the one button that asks. */
-function Ask() {
+function Ask({ way }: { way?: Way }) {
   const { ask } = useDriver()
   const { busy, problem, send } = useSend()
   return (
-    <Screen title="EV Smart Loan" right={<LangToggle />} tabs={<BottomNav active="smartloan" />}>
-      <Hero title="Get your own EV" text="Loans and rentals for Grab drivers. You pay a little each day." />
+    <Screen title={pageTitle(way)} onBack={nav.back} right={<LangToggle />}>
+      {way ? (
+        <Road way={way} title={way === 'loan' ? 'Buy your EV with a loan' : 'Rent, with no loan'} text={way === 'loan' ? 'A bank pays for it. You pay the bank back a little each day.' : 'You pay the EV maker for each day.'} />
+      ) : (
+        <Hero title="Get your own EV" text="Loans and rentals for Grab drivers. You pay a little each day." />
+      )}
       <Section title="First, Grab checks you">
         <Text>Banks and EV makers want to know that you can pay. Your work with Grab shows it, so you do not need a credit history.</Text>
         {(
@@ -159,15 +167,15 @@ function Ask() {
   )
 }
 
-function Waiting() {
+function Waiting({ way }: { way?: Way }) {
   const { view, resend } = useDriver()
   const p = view!.profile
   const { busy, problem, send } = useSend()
   const [d, setD] = useState<Details>({ name: p.name, area: p.area, vehicle: p.vehicle })
-  if (p.status === 'new') return <Ask />
+  if (p.status === 'new') return <Ask way={way} />
   if (p.status === 'sent_back')
     return (
-      <Screen title="Check your details" right={<LangToggle />} tabs={<BottomNav active="smartloan" />}>
+      <Screen title="Check your details" onBack={nav.back} right={<LangToggle />}>
         <View className="gap-1 p-4" style={{ borderRadius: 24, backgroundColor: '#FFF4E0' }}>
           <Text weight="bold">Grab sent this back to you</Text>
           <Text>{p.note}</Text>
@@ -180,7 +188,7 @@ function Waiting() {
       </Screen>
     )
   return (
-    <Screen title="EV Smart Loan" right={<LangToggle />} tabs={<BottomNav active="smartloan" />}>
+    <Screen title={pageTitle(way)} onBack={nav.back} right={<LangToggle />}>
       <Hero title="Grab is checking your account" text="You will see loans and rentals here when Grab is done." />
       <Section title="What you sent">
         <ProfileFacts />

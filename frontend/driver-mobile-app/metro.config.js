@@ -7,6 +7,8 @@ const { withNativeWind } = require('nativewind/metro')
 const BACKEND = new URL(process.env.BACKEND_URL ?? 'http://localhost:8090')
 
 function toBackend(req, res, next) {
+  // The EV agent with a real AI, while the app runs on made-up data
+  if (req.url === '/dev/agent') return import('./dev/agent.mjs').then((agent) => agent.serve(req, res), next)
   if (!req.url.startsWith('/api/')) return next()
   // The server only takes changes from its own pages, so it must see this page's address: the headers stay as they are
   const onward = request({ host: BACKEND.hostname, port: BACKEND.port || 80, method: req.method, path: req.url, headers: req.headers }, (r) => {

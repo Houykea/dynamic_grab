@@ -4,6 +4,14 @@ The app drivers use, in Khmer and English. Made with Expo (React Native) and Typ
 
 To just use the app, follow the [main guide](../../backend/GUIDE.md). This page is for changing it.
 
+## Made-up data (no backend)
+
+`MOCK` in `src/data/sample.ts` is `true` now: the app runs on made-up data and never calls the backend, so `npm start` is enough. `src/lib/mock.ts` gives the answers. Set `MOCK` to `false` to use the real backend, and always before real drivers use the app.
+
+### A real AI for the EV agent
+
+With a Gemini key, the EV agent uses Gemini while everything else stays made up. Put `GEMINI_API_KEY=your key` in `backend/.env` and start again with `npm start`. The tag at the top of the agent then says Gemini. Without a key, it gives ready-made answers. `dev/agent.mjs` does this on your PC only: the key is never in the app, and a built app does not use it. On Gemini's free tier Google may use what you type, so do not type real personal details.
+
 ## Run it while you work
 
 You need Node 22, and the site running on your PC (see the main guide). Then use a phone with the **Expo Go** app:

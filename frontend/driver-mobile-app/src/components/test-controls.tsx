@@ -1,8 +1,10 @@
 // The panel next to the phone on a wide browser. For whoever tests the app: it is not part of the app.
-import { Bell, Download, FlaskConical, MessageCircle, RotateCcw } from 'lucide-react-native'
-import type { ReactNode } from 'react'
+import { Bell, Camera, Car, Download, FlaskConical, MessageCircle, RotateCcw } from 'lucide-react-native'
+import { useState, type ReactNode } from 'react'
 import { Text as NativeText, Pressable, ScrollView, View, type TextProps } from 'react-native'
 import { STEPS, clearLog, progress, restart, sendReminder, track, useTestState } from '@/lib/events'
+import { MOCK } from '@/data/sample'
+import { addSamplePhotos } from '@/lib/papers'
 import { useDriver } from '@/lib/store'
 
 const RED = '#C0392B'
@@ -53,7 +55,8 @@ const minutes = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(
 
 export function TestControls() {
   const { events, startedAt, sms } = useTestState()
-  const { view, signOut } = useDriver()
+  const { view, signOut, mockPickUp } = useDriver()
+  const [note, setNote] = useState('')
   const p = progress(events, startedAt)
   const startOver = async () => {
     if (view) await signOut()
@@ -62,7 +65,7 @@ export function TestControls() {
   }
 
   return (
-    <View style={{ width: 380, maxHeight: '100%', borderRadius: 24, backgroundColor: '#fff', padding: 20 }}>
+    <View style={{ width: 390, maxHeight: '100%', borderRadius: 24, backgroundColor: '#fff', padding: 20 }}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 12 }}>
         <View>
           <View className="flex-row items-center gap-2">
@@ -103,6 +106,22 @@ export function TestControls() {
 
         <Action icon={<Bell size={20} color="#111" />} label="Send reminder (push)" onPress={() => sendReminder('push')} />
         <Action icon={<MessageCircle size={20} color="#111" />} label="Send reminder (chat)" onPress={() => sendReminder('chat')} />
+        {MOCK && view && <Action icon={<Camera size={20} color="#111" />} label="Add sample photos" onPress={addSamplePhotos} />}
+        {MOCK && view && (
+          <Action
+            icon={<Car size={20} color="#111" />}
+            label="Pick up the EV"
+            onPress={() => {
+              setNote('')
+              mockPickUp().catch((e: Error) => setNote(e.message))
+            }}
+          />
+        )}
+        {!!note && (
+          <Text className="text-sm" style={{ color: RED }}>
+            {note}
+          </Text>
+        )}
         <Action icon={<RotateCcw size={20} color="#111" />} label="Restart registration" onPress={startOver} />
         <Action icon={<Download size={20} color="#111" />} label="Export events" onPress={() => download(events)} />
         <Action

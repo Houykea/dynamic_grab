@@ -59,7 +59,7 @@ export function Chooser({ provider, onClose, onPick }: { provider: Provider; onC
           </View>
         </View>
       ) : (
-        <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: bottom + 20 }}>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 20, paddingBottom: bottom + 20 }}>
           <Text className="text-3xl">Choose an account</Text>
           <Text className="mt-2 pb-5 text-sm" style={{ color: '#4B5563' }}>
             to continue to GrabEV

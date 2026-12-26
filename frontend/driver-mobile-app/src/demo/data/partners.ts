@@ -1,5 +1,5 @@
 // Other companies a driver could ask. They are real, and what is said here comes from the public pages in `source`,
-// but they do not work with Grab: the ones that do come from the server and are on the EV Smart Loan tab.
+// but they do not work with Grab: the ones that do come from the server and are under Try out EV.
 import type { Way } from './plans'
 
 /** The three kinds of EV Grab drivers use: 2-wheel, 3-wheel, 4-wheel. */

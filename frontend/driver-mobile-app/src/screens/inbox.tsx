@@ -3,7 +3,7 @@ import { router, type Href } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { Pressable, TextInput, View } from 'react-native'
 import { Icon, type IconName } from '@/components/icon'
-import { Group, IconButton, Row, Screen } from '@/components/page'
+import { BottomNav, Group, IconButton, Row, Screen } from '@/components/page'
 import { Text } from '@/components/text'
 import { UC_PRICE, networkOf, rate } from '@/demo/data/chargeData'
 import { riel } from '@/demo/data/types'
@@ -12,8 +12,8 @@ import { Empty, Segmented } from '@/demo/ui/bits'
 import { DemoTag } from '@/demo/ui/tag'
 import type { DriverView, GrabRecord, Status } from '@/lib/api'
 import { useT } from '@/lib/i18n'
-import { nav } from '@/lib/nav'
-import { useDriver, useView } from '@/lib/store'
+import { nav, wayOf, type Way } from '@/lib/nav'
+import { OWN, useDriver, useView } from '@/lib/store'
 import { PLAN_TITLE } from '@/screens/loans'
 
 const WHAT: Record<Status, string> = {
@@ -29,7 +29,7 @@ const WHAT: Record<Status, string> = {
   cancelled: 'The request was cancelled.',
 }
 
-type News = { key: string; at: string; icon: IconName; text: string; vars: Record<string, string>; about?: [plan: string, partner: string]; more?: [text: string, vars: Record<string, string>] }
+export type News = { key: string; /** The driver did this themself */ own?: boolean; at: string; icon: IconName; text: string; vars: Record<string, string>; about?: [plan: string, partner: string]; way?: Way; more?: [text: string, vars: Record<string, string>] }
 
 export function newsOf({ requests, record }: Pick<DriverView, 'requests'> & { record: GrabRecord | null }): News[] {
   const all: News[] = requests.flatMap((r) =>
@@ -37,10 +37,12 @@ export function newsOf({ requests, record }: Pick<DriverView, 'requests'> & { re
       const reason = r.loan?.reason ?? r.offer?.reason
       return {
         key: r.id + e.at + e.status,
+        own: OWN.includes(e.status),
         at: e.at,
         icon: 'bank' as const,
         text: WHAT[e.status],
         vars: { p: r.partner, maker: r.maker },
+        way: wayOf(r.plan),
         about: [PLAN_TITLE[r.plan], r.partner] as [string, string],
         more: e.status === 'rejected' && reason ? ['Reason: {r}', { r: reason }] : e.status === 'handed_over' && r.handover?.plate ? ['Plate number {n}', { n: r.handover.plate }] : undefined,
       }
@@ -99,6 +101,7 @@ export function Inbox() {
     <Screen
       title="Inbox"
       onBack={nav.back}
+      tabs={<BottomNav active="inbox" />}
       right={
         <>
           <Pressable accessibilityRole="button" onPress={() => go.push('chats')} className="ml-2 min-h-10 flex-row items-center gap-1 rounded-full bg-surface px-3">
@@ -117,7 +120,7 @@ export function Inbox() {
       {news.length > 0 && (
         <Group>
           {news.map((n) => (
-            <Row key={n.key} icon={n.icon} title={n.title} sub={n.sub} right={<Text className="text-xs text-muted">{when(n.at)}</Text>} onPress={() => nav.tab(n.about ? 'smartloan' : 'earnings')} />
+            <Row key={n.key} icon={n.icon} title={n.title} sub={n.sub} right={<Text className="text-xs text-muted">{when(n.at)}</Text>} onPress={() => (n.way ? nav.ev(n.way) : nav.tab('earnings'))} />
           ))}
         </Group>
       )}

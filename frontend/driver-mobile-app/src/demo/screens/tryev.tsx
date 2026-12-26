@@ -1,12 +1,9 @@
-import { useLocalSearchParams } from 'expo-router'
 import * as ImagePicker from 'expo-image-picker'
 import { useState } from 'react'
 import { Image, Pressable, TextInput, View } from 'react-native'
-import { Logo } from '@/components/logo'
 import { Screen as Page } from '@/components/page'
 import { PictureBanner } from '@/demo/components/banner'
-import { nav as main } from '@/lib/nav'
-import { useView } from '@/lib/store'
+import { nav as main, wayOf } from '@/lib/nav'
 import { Bar } from '@/demo/components/compare'
 import { Screen } from '@/demo/components/screen'
 import { Bullets, Pill, Segmented, Success } from '@/demo/ui/bits'
@@ -16,23 +13,19 @@ import { Group, Row } from '@/demo/ui/row'
 import { Text } from '@/components/text'
 import { Asset } from '@/components/asset'
 import { offerById } from '@/demo/data/offerData'
-import type { Way } from '@/demo/data/plans'
 import { DemoTag } from '@/demo/ui/tag'
 import { keptEV, keptLPG } from '@/demo/data/rides'
-import { riel, type OfferId } from '@/demo/data/types'
+import { riel } from '@/demo/data/types'
 import { EV_MODELS, type Vehicle } from '@/demo/data/vehicle'
 import { useT } from '@/lib/i18n'
-import { PLAN_TITLE } from '@/screens/loans'
+import { EvOffers } from '@/screens/ev-offers'
+import { PLAN_TITLE, RequestTracker, inProgress } from '@/screens/loans'
 import { nav, useDemo } from '@/demo/store'
+import { MOCK } from '@/data/sample'
 import { cn } from '@/lib/utils'
 
-/* ---------- One offer: what it is, then where to get it ---------- */
+/* ---------- The charging offer ---------- */
 export function OfferScreen() {
-  const { id } = useLocalSearchParams<{ id: OfferId }>()
-  return id === 'charge' ? <ChargeOffer /> : <PartnerOffer way={id === 'loan' ? 'loan' : 'rent'} />
-}
-
-function ChargeOffer() {
   const { interest, addInterest, ev, setLayers, discount } = useDemo()
   const { t } = useT()
   const o = offerById('charge')
@@ -58,70 +51,6 @@ function ChargeOffer() {
         <Button label="I want this" onPress={() => addInterest(o.id)} />
       )}
     </Screen>
-  )
-}
-
-/** Rent or loan. Real: the banks and EV makers here are the ones that work with Grab today. */
-function PartnerOffer({ way }: { way: Way }) {
-  const o = offerById(way)
-  const { products, offers } = useView()
-  const partners = way === 'loan' ? products.map((p) => [p.bankId, p.bank]) : offers.filter((x) => x.rent || x.rtb).map((x) => [x.makerId, x.maker])
-  const once = [...new Map(partners as [string, string][])]
-  return (
-    <Page
-      title={o.title}
-      onBack={nav.pop}
-      footer={
-        <>
-          <Button label={o.cta} onPress={() => main.smartloan(way === 'loan' ? 'bank' : 'maker')} />
-          <Button variant="soft" label={way === 'loan' ? 'Other lenders to ask' : 'Other companies to ask'} onPress={() => nav.apply(way)} />
-        </>
-      }
-    >
-      <View className="items-center gap-3 rounded-3xl bg-primary p-6">
-        <Asset name={way === 'rent' ? 'tuktuk' : 'money'} size={84} />
-        <Text weight="bold" className="text-center text-2xl text-white">
-          {o.title}
-        </Text>
-        <Text className="text-center text-white">{o.intro!}</Text>
-      </View>
-      <Card className="gap-3">
-        <Text weight="bold" className="text-lg">
-          What you get
-        </Text>
-        <Bullets items={o.points} />
-      </Card>
-      {once.length > 0 && (
-        <Card className="gap-3">
-          <Text weight="bold" className="text-lg">
-            {way === 'rent' ? 'EV makers with Grab' : 'Banks with Grab'}
-          </Text>
-          {once.map(([id, name]) => (
-            <View key={id} className="flex-row items-center gap-3">
-              <Logo id={id} name={name} size={40} />
-              <Text weight="semibold" className="flex-1">
-                {name}
-              </Text>
-            </View>
-          ))}
-        </Card>
-      )}
-      <Card className="gap-3">
-        <Text weight="bold" className="text-lg">
-          How it works
-        </Text>
-        {o.steps!.map((s, i) => (
-          <View key={s} className="flex-row items-center gap-3">
-            <View className="h-8 w-8 items-center justify-center rounded-full bg-primary-soft">
-              <Text weight="bold" className="text-primary">
-                {String(i + 1)}
-              </Text>
-            </View>
-            <Text className="flex-1">{s}</Text>
-          </View>
-        ))}
-      </Card>
-    </Page>
   )
 }
 
@@ -161,39 +90,6 @@ export function Paycheck() {
 }
 
 /* ---------- Try out EV ---------- */
-const WAYS: { id: OfferId; title: string; price: string; unit: string; sub: string; tag?: string }[] = [
-  { id: 'rent', title: 'Rent an EV', price: 'Rent', unit: 'no loan', sub: 'From an EV or rental company', tag: 'Best to start' },
-  { id: 'loan', title: 'EV loan', price: 'Buy', unit: 'your own', sub: 'From a bank or microfinance' },
-]
-
-function Options() {
-  return (
-    <>
-      <Card className="gap-2 bg-primary-soft">
-        <Text weight="bold">Your Grab record helps you qualify</Text>
-        <Text className="text-sm text-muted">Banks and EV makers look at your trips, earnings and rating.</Text>
-      </Card>
-      <Text weight="bold">Pick how you start</Text>
-      {WAYS.map((w) => (
-        <Pressable key={w.id} onPress={() => nav.offer(w.id)} className="flex-row items-center gap-3 rounded-2xl border border-line p-4 active:opacity-80">
-          <View className="flex-1 gap-1">
-            <Text weight="semibold">{w.title}</Text>
-            {w.tag && <Pill label={w.tag} />}
-            <Text className="text-sm text-muted">{w.sub}</Text>
-          </View>
-          <View className="items-end">
-            <Text weight="bold" className="text-lg text-primary">
-              {w.price}
-            </Text>
-            <Text className="text-xs text-muted">{w.unit}</Text>
-          </View>
-        </Pressable>
-      ))}
-      <Text className="text-center text-xs text-muted">Nothing is sent until you ask in EV Smart Loan.</Text>
-    </>
-  )
-}
-
 function Register({ vehicle, onSubmit }: { vehicle: Vehicle; onSubmit: (v: Vehicle) => void }) {
   const { t } = useT()
   const [kind, setKind] = useState<keyof typeof EV_MODELS>('EV tuk-tuk')
@@ -260,32 +156,25 @@ export function TryEV() {
   // The driver's own EV is only shown to be added; asking for one is real
   const demo = step === 'register' || step === 'done'
 
-  const back = () => (step === 'options' || step === 'register' ? setStep('own') : nav.pop())
-  const title = { own: 'Try out EV', options: 'Ways to get an EV', register: 'Add your EV', done: 'EV submitted' }[step]
+  const asked = request && (inProgress(request) || request.stage === 'active') ? request : null
+  const back = () => (demo ? setStep('ways') : nav.pop())
+  const title = { ways: 'Try out EV', register: 'Add your EV', done: 'EV submitted' }[step]
 
   return (
-    <Page title={title} onBack={back} right={demo ? <DemoTag /> : undefined}>
-      {request && (step === 'own' || step === 'options') && (
-        <Group>
-          <Row icon="bolt" title="See my request" sub={`${t(PLAN_TITLE[request.plan])} · ${request.partner}`} onPress={() => main.tab('smartloan')} />
-        </Group>
-      )}
-      {step === 'own' && (
+    <Page title={title} onBack={back} right={demo || MOCK ? <DemoTag /> : undefined}>
+      {/* Once they asked for a loan or rental, or have the EV, the page is about that. The offers come back after a no or a cancel */}
+      {step === 'ways' && asked && <RequestTracker r={asked} />}
+      {step === 'ways' && !asked && (
         <>
-          <Card className="flex-row items-center gap-3 bg-primary-soft">
-            <Asset name="tuktuk" size={60} />
-            <Text className="flex-1">{"See how you can get an EV. Nothing is sent until you ask."}</Text>
-          </Card>
-          <Text weight="bold" className="text-xl">
-            Do you already have an EV?
-          </Text>
-          <Group>
-            <Row icon="car" tone="grey" title="No, not yet" sub="See ways to get one" onPress={() => setStep('options')} />
-            <Row icon="bolt" title="Yes, I have one" sub="Add it to your profile" onPress={() => setStep('register')} />
-          </Group>
+          {request && (
+            <Group>
+              <Row icon="bank" title="See my request" sub={`${t(PLAN_TITLE[request.plan])} · ${request.partner}`} onPress={() => main.ev(wayOf(request.plan))} />
+            </Group>
+          )}
+          <EvOffers first={!request} />
+          <Text className="text-center text-sm text-muted">Nothing is sent until you apply.</Text>
         </>
       )}
-      {step === 'options' && <Options />}
       {step === 'register' && (
         <Register
           vehicle={vehicle}
@@ -309,7 +198,13 @@ export function TryEV() {
             <Text className="text-muted">After approval you get</Text>
             <Bullets items={[t('{p}% off at partner charging stations', { p: discount }), 'EV badge shown to passengers', 'EV-only incentives']} />
           </Card>
-          <Button label="Back to Home" onPress={() => nav.reset('home')} />
+          <Button
+            label="Back to Home"
+            onPress={() => {
+              setStep('ways')
+              nav.reset('home')
+            }}
+          />
         </>
       )}
     </Page>

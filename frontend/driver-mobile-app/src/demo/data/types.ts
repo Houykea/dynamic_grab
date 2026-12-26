@@ -16,7 +16,6 @@ export type Route =
   | 'offer'
   | 'tryev'
   | 'apply'
-  | 'smartloan'
   | 'paycheck'
   // EV driver side
   | 'evwelcome'

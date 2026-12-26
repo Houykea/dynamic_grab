@@ -3,7 +3,7 @@ import { OfferDetail } from '@/screens/loans'
 
 export default function Page() {
   return (
-    <CheckedOnly>
+    <CheckedOnly way="rent">
       <OfferDetail />
     </CheckedOnly>
   )

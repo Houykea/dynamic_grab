@@ -188,7 +188,7 @@ function IncomeReport() {
       ) : profile.status === 'new' ? (
         <>
           <Text className="text-muted">Lenders and rental companies ask for proof of income. Grab can make it from your trips after it checks your account.</Text>
-          <Button label="Ask Grab to check me" onPress={() => main.tab('smartloan')} />
+          <Button label="Ask Grab to check me" onPress={() => main.check()} />
         </>
       ) : (
         <Text className="text-muted">Your report shows here after Grab checks your account.</Text>
@@ -210,7 +210,7 @@ function NotWithGrab({ many }: { many?: boolean }) {
   )
 }
 
-/** Other companies to ask, outside Grab. The ones that work with Grab are on the EV Smart Loan tab. */
+/** Other companies to ask, outside Grab. The ones that work with Grab are on the loan and rental pages. */
 export function Apply() {
   const { id } = useLocalSearchParams<{ id: Way }>()
   const way: Way = id === 'loan' ? 'loan' : 'rent'
@@ -221,7 +221,7 @@ export function Apply() {
   const supporters = forType(SUPPORTERS)
   return (
     <Page title={way === 'rent' ? 'Rent an EV' : 'EV loan'} onBack={nav.pop}>
-      <Pressable accessibilityRole="button" onPress={() => main.smartloan(way === 'loan' ? 'bank' : 'maker')}>
+      <Pressable accessibilityRole="button" onPress={() => main.ev(way)}>
         <Card className="flex-row items-center gap-3 border-2 border-primary bg-primary-soft">
           <View className="h-11 w-11 items-center justify-center rounded-full bg-primary">
             <Text weight="bold" className="text-white">
@@ -230,7 +230,7 @@ export function Apply() {
           </View>
           <View className="flex-1">
             <Text weight="bold">{way === 'loan' ? 'See loans that fit you' : 'See rentals that fit you'}</Text>
-            <Text className="text-sm text-muted">In EV Smart Loan: cost per day, what you need, apply in the app</Text>
+            <Text className="text-sm text-muted">Cost per day, what you need, apply in the app</Text>
           </View>
           <Text weight="bold" className="text-primary">
             ›

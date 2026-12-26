@@ -5,9 +5,10 @@ import { useFocusEffect } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import BottomSheet, { BottomSheetScrollView } from '@gorhom/bottom-sheet'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Modal, Pressable, Switch, View } from 'react-native'
+import { Modal, Platform, Pressable, View, type ViewStyle } from 'react-native'
+import Animated, { useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Carousel, useBanners } from '@/components/banner'
+import { Banner, Slides, SwitchBanner, useBanners } from '@/components/banner'
 import { PictureBanner } from '@/demo/components/banner'
 import { EVCompare } from '@/demo/components/compare'
 import { BatteryFund } from '@/demo/components/battery-fund'
@@ -30,8 +31,8 @@ import { RIDES, fetchRoute } from '@/demo/data/rides'
 import { STATIONS, km, nearest, type Station } from '@/demo/data/stations'
 import { riel } from '@/demo/data/types'
 import { useT } from '@/lib/i18n'
-import { useDriver, useView } from '@/lib/store'
-import { nav as main } from '@/lib/nav'
+import { useView } from '@/lib/store'
+import { nav as main, wayOf } from '@/lib/nav'
 import { nav, openArticle, useDemo } from '@/demo/store'
 import { cn } from '@/lib/utils'
 import { GetHelp } from '@/demo/screens/ev'
@@ -42,6 +43,12 @@ import { PLAN_TITLE, SAY, currentOf } from '@/screens/loans'
 // A plain style, not the shadow-md class: that class adding itself when a driver switches to EV
 // crashed the app on phones (react-native-css-interop fails while logging its warning).
 const FLOATING = { boxShadow: '0 3px 10px rgba(0, 0, 0, 0.18)' }
+
+// In a browser the sheet ignores showsVerticalScrollIndicator, so its scrollbar is hidden this way
+const NO_BAR = Platform.OS === 'web' ? ({ scrollbarWidth: 'none' } as ViewStyle) : undefined
+
+// How much of the page the sheet covers when it opens
+const MIDDLE = 0.62
 
 type StationPhase = 'view' | 'going' | 'here'
 type Drive = { id: 1 | 2 | 3; path: LatLngTuple[]; ms: number }
@@ -77,30 +84,63 @@ function MapControl({ icon, label, on, onPress }: { icon: IconName; label: strin
   )
 }
 
-function Chip({ icon, label, on, onPress }: { icon: IconName; label: string; on?: boolean; onPress: () => void }) {
+/** One of the round-ended buttons that ride on top of the sheet. */
+const PILL = { height: 44, borderRadius: 22, backgroundColor: '#fff', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, ...FLOATING } as const
+
+function Recenter({ onPress }: { onPress: () => void }) {
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected: on }}
-      onPress={onPress}
-      className={cn('min-h-12 flex-row items-center gap-2 rounded-full border border-line px-4', on ? 'bg-primary' : 'bg-white')}
-    >
-      <Icon name={icon} size={22} color={on ? '#fff' : '#0B7A45'} />
-      <Text weight="semibold" className={on ? 'text-white' : 'text-primary'}>
-        {label}
+    <Pressable accessibilityRole="button" onPress={onPress} style={PILL}>
+      <Icon name="pin" size={18} color="#0B7A45" />
+      <Text className="text-primary" numberOfLines={1} style={{ fontSize: 15, lineHeight: 22 }}>
+        Re-center
       </Text>
     </Pressable>
   )
 }
 
-/** Opens the Inbox. The red dot means something there is waiting. */
-function InboxBell() {
+/** Going online, and back to the tuk-tuk (once the map was moved). The agent's button floats next to them: components/agent-bubble. They follow the top edge of the sheet. */
+function Controls({ sheet, online, onOnline, moved, onRecenter }: { sheet: SharedValue<number>; online: boolean; onOnline: () => void; moved: boolean; onRecenter: () => void }) {
   const { t } = useT()
-  const { hasNews: dot } = useDriver()
+  const follow = useAnimatedStyle(() => ({ transform: [{ translateY: Math.max(8, sheet.get() - 92) }] }))
+  const word = online ? "You're online" : "You're offline"
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={t('Inbox')} onPress={() => nav.push('inbox')} className="h-12 w-12 items-center justify-center rounded-full border border-line bg-white">
-      <Icon name="bell" size={24} color="#0B7A45" />
-      {dot && <View className="absolute right-2.5 top-2.5 h-2.5 w-2.5 rounded-full bg-danger" />}
+    <Animated.View pointerEvents="box-none" style={[{ position: 'absolute', top: 0, left: 14, right: 74, height: 56, flexDirection: 'row', alignItems: 'center', gap: 8 }, follow]}>
+      <Pressable
+        accessibilityRole="switch"
+        accessibilityState={{ checked: online }}
+        accessibilityLabel={t(word)}
+        onPress={onOnline}
+        style={{ width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: online ? '#0B7A45' : '#98A59D', ...FLOATING }}
+      >
+        <Icon name="power" size={22} color="#fff" />
+      </Pressable>
+      <View pointerEvents="none" style={[PILL, { flexShrink: 1 }]}>
+        <Text key={word} weight="semibold" numberOfLines={1} style={{ fontSize: 13, lineHeight: 20, color: online ? '#0B7A45' : '#66756c', flexShrink: 1 }}>
+          {word}
+        </Text>
+      </View>
+      <View pointerEvents="none" style={{ flexGrow: 1 }} />
+      {moved && <Recenter onPress={onRecenter} />}
+    </Animated.View>
+  )
+}
+
+function AutoAccept({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <Pressable
+      accessibilityRole="switch"
+      accessibilityState={{ checked: on }}
+      onPress={() => onChange(!on)}
+      className="flex-row items-center border border-line bg-white"
+      style={{ minHeight: 48, borderRadius: 14, paddingHorizontal: 14, gap: 11 }}
+    >
+      <Icon name="bolt" size={18} color={on ? '#0B7A45' : '#17261d'} />
+      <Text className="flex-1" style={{ fontSize: 16, lineHeight: 24 }}>
+        {on ? 'Auto-accept is on' : 'Accept jobs automatically'}
+      </Text>
+      <View style={{ width: 38, height: 22, borderRadius: 11, padding: 3, backgroundColor: on ? '#0B7A45' : '#DDE5DF', alignItems: on ? 'flex-end' : 'flex-start' }}>
+        <View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: '#fff' }} />
+      </View>
     </Pressable>
   )
 }
@@ -111,12 +151,12 @@ function Section({ title, children, collapsible, demo }: { title: string; childr
     <View className="gap-2">
       <Pressable className="min-h-10 flex-row items-center justify-between" disabled={!collapsible} onPress={() => setOpen(!open)}>
         <View className="flex-row items-center gap-2">
-          <Text weight="bold" className="text-lg">
+          <Text weight={collapsible ? 'regular' : 'bold'} style={{ fontSize: 16, lineHeight: 26 }}>
             {title}
           </Text>
           {demo && <DemoTag />}
         </View>
-        {collapsible && <Icon name={open ? 'down' : 'chevron'} size={22} />}
+        {collapsible && <Icon name={open ? 'up' : 'down'} size={20} color="#66756c" />}
       </Pressable>
       {open && children}
     </View>
@@ -236,13 +276,13 @@ function MyRequest() {
   if (profile.status === 'sent_back')
     return (
       <Group>
-        <Row icon="user" title="Check your details" sub={t('Grab sent this back to you')} onPress={() => main.tab('smartloan')} />
+        <Row icon="user" title="Check your details" sub={t('Grab sent this back to you')} onPress={() => main.check()} />
       </Group>
     )
   if (profile.status === 'pending')
     return (
       <Group>
-        <Row icon="shield" title="Grab is checking your account" sub="You will see loans and rentals when Grab is done." onPress={() => main.tab('smartloan')} />
+        <Row icon="shield" title="Grab is checking your account" sub="You will see loans and rentals when Grab is done." onPress={() => main.check()} />
       </Group>
     )
   if (!record) return null
@@ -253,7 +293,7 @@ function MyRequest() {
           icon="bank"
           title={`${t(PLAN_TITLE[mine.plan])} · ${mine.partner}`}
           sub={behind > 0 ? t('{amt} to pay now', { amt: usd2(behind) }) : t(SAY[mine.stage], { p: mine.partner, maker: mine.maker })}
-          onPress={() => main.tab('smartloan')}
+          onPress={() => main.ev(wayOf(mine.plan))}
         />
       )}
       {latest && <Row icon="bell" title={t(latest.text, latest.vars)} sub={date(latest.at)} onPress={main.inbox} />}
@@ -264,28 +304,71 @@ function MyRequest() {
 function PetrolSheet() {
   const { t } = useT()
   const { kept, trips } = useDemo()
+  const banners = useBanners()
   const [showHi, setShowHi] = useState(true)
   return (
     <>
       <Section title="Switch to EV">
-        <Carousel items={useBanners()} last={<PictureBanner name="charging" />} />
+        <Slides
+          auto
+          slides={[
+            ['switch', <SwitchBanner key="switch" onPress={() => nav.push('tryev')} />],
+            ...banners.map((b): [string, ReactNode] => [b.from, <Banner key={b.from} b={b} />]),
+            ['charging', <PictureBanner key="charging" name="charging" plain />],
+            ['invite', <PictureBanner key="invite" name="invite" plain />],
+          ]}
+        />
       </Section>
-      <Section title="Today's highlights" collapsible demo>
+      <Section title="Today's highlights" collapsible>
         {showHi ? (
-          <Card className="gap-3">
-            <Text>{`👏 ${t('Nice! You earned')} ${riel(kept - YESTERDAY_KEPT)} ${t('more than yesterday.')}`}</Text>
+          <Card style={{ gap: 12 }}>
+            <View className="flex-row items-center" style={{ gap: 14, paddingLeft: 4 }}>
+              <Text style={{ fontSize: 24, lineHeight: 34 }}>👏</Text>
+              <Text className="flex-1" style={{ fontSize: 14, lineHeight: 20 }}>
+                {`${t('Nice! You earned')} `}
+                <Text weight="bold" style={{ fontSize: 14, lineHeight: 20 }}>
+                  {riel(kept - YESTERDAY_KEPT)}
+                </Text>
+                {` ${t('more than yesterday.')}`}
+              </Text>
+            </View>
             <EVCompare kept={kept} trips={trips.length} />
-            <Button variant="soft" icon="bolt" label="Try out EV" onPress={() => nav.push('tryev')} />
-            <Button variant="outline" label="Close" onPress={() => setShowHi(false)} />
+            <View className="h-px bg-line" />
+            <View className="flex-row items-center" style={{ gap: 18, marginTop: -6 }}>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => nav.push('tryev')}
+                className="flex-1 flex-row items-center justify-center bg-primary active:opacity-80"
+                style={{ height: 48, borderRadius: 13, gap: 10, boxShadow: '0 4px 12px rgba(11, 122, 69, 0.28)' }}
+              >
+                <Icon name="bolt" size={18} color="#fff" />
+                <Text style={{ color: '#fff', fontSize: 16, lineHeight: 24 }}>Try out EV</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" onPress={() => setShowHi(false)} className="min-h-12 justify-center active:opacity-60">
+                <Text className="text-muted" style={{ fontSize: 16, lineHeight: 24 }}>
+                  Close
+                </Text>
+              </Pressable>
+            </View>
           </Card>
         ) : (
           <Text className="text-muted">No more highlights today.</Text>
         )}
       </Section>
-      <Section title="News" collapsible demo>
-        <Group>
-          <Row icon="bulb" tone="grey" title="Rainy afternoon, more requests" sub="Go online 4–7 PM near Chroy Changvar to earn more." onPress={() => openArticle('earn')} />
-        </Group>
+      <Section title="News" collapsible>
+        <Pressable accessibilityRole="button" onPress={() => openArticle('earn')} className="flex-row border border-line bg-surface active:opacity-70" style={{ borderRadius: 16, padding: 16, gap: 12 }}>
+          <View className="items-center justify-center rounded-full" style={{ width: 36, height: 36, backgroundColor: '#ECEFEC' }}>
+            <Icon name="bulb" size={20} color="#4c5b52" />
+          </View>
+          <View className="flex-1">
+            <Text weight="bold" style={{ fontSize: 14, lineHeight: 21 }}>
+              Rainy afternoon, more requests
+            </Text>
+            <Text className="text-muted" style={{ fontSize: 13, lineHeight: 18 }}>
+              Go online 4–7 PM near Chroy Changvar to earn more.
+            </Text>
+          </View>
+        </Pressable>
       </Section>
     </>
   )
@@ -319,6 +402,11 @@ function HomeView() {
     }, []),
   )
   const [recenter, setRecenter] = useState(0)
+  const [moved, setMoved] = useState(false)
+  const onMoved = useCallback(() => setMoved(true), [])
+  // Where the top edge of the sheet is, so the buttons above it can follow. Far down until the sheet is there
+  const sheetTop = useSharedValue(2000)
+  const [room, setRoom] = useState(0)
   const [me, setMe] = useState<LatLngTuple | null>(null)
   // The driver's own place is asked for only when they tap Re-center, and stays on this phone
   const findMe = async () => {
@@ -331,6 +419,7 @@ function HomeView() {
       // no place: the map goes back to the tuk-tuk
     }
     setRecenter((n) => n + 1)
+    setMoved(false)
   }
 
   // A job: tap passenger → offer → pickup → drop-off → pay-check
@@ -426,59 +515,55 @@ function HomeView() {
   const panel = onTrip || station
 
   return (
-    <View className="flex-1 bg-white">
+    <View className="flex-1 bg-white" style={{ paddingTop: top }}>
       <StatusBar style="dark" />
-      <View className="flex-1 overflow-hidden">
-        <LiveMap
+      <View className="flex-1 overflow-hidden" onLayout={(e) => setRoom(e.nativeEvent.layout.height)}>
+        {/* The map is centered for the size it starts with, so it waits for it */}
+        {room > 0 && <LiveMap
           driver={carPos}
           me={me}
-          passenger={online && canBook && !onTrip && !station ? { pos: ride.pickup.pos, name: ride.passenger } : null}
+          passenger={online && canBook && !onTrip && !station ? { pos: ride.pickup.pos, name: `${ride.passenger} · ${t('Ride request')}` } : null}
           onPassengerTap={openOffer}
           route={route}
           dropoff={onTrip ? ride.dropoff.pos : null}
           stations={stations}
           onStationTap={pickStation}
           recenter={recenter}
-          bottomPad={320}
-        />
+          onMoved={onMoved}
+          bottomPad={Math.round(room * MIDDLE)}
+        />}
 
-        {/* Status and language on top, then one even bar of map controls */}
-        <View pointerEvents="box-none" className="absolute left-3 right-3 gap-2" style={{ top: top + 8 }}>
-          <View pointerEvents="box-none" className="flex-row items-center justify-between gap-2">
-            <Chip icon="power" label={online ? "You're online" : "You're offline"} on={online} onPress={() => setOnline(!online)} />
-            <View className="flex-1 items-start">
-              <DemoTag />
-            </View>
-            <InboxBell />
-          </View>
+        {/* What belongs on the map itself. The rest rides on the sheet, below */}
+        <View pointerEvents="box-none" className="absolute left-3 right-3 gap-2" style={{ top: 24 }}>
           {!canBook && !onTrip && <Button variant="danger" label={t('Top up {amt} to get bookings', { amt: riel(MIN_WALLET - wallets.credit) })} onPress={() => nav.push('credit')} />}
-          {ev ? (
+          {ev && (
             <View className="flex-row gap-1 rounded-3xl border border-line bg-white p-1.5" style={FLOATING}>
               {!panel && <MapControl icon="bolt" label="Charging" on={layers.charge} onPress={() => setLayers({ ...layers, charge: !layers.charge })} />}
               {!panel && <MapControl icon="wrench" label="Service" on={layers.service} onPress={() => setLayers({ ...layers, service: !layers.service })} />}
               <MapControl icon="shield" label="Help" onPress={() => (onTrip ? setHelpOver(true) : nav.push('help'))} />
-              <MapControl icon="pin" label="Re-center" onPress={findMe} />
             </View>
-          ) : (
+          )}
+          {panel && (
             <View pointerEvents="box-none" className="items-end">
-              <View className="w-24 rounded-3xl border border-line bg-white p-1.5" style={FLOATING}>
-                <MapControl icon="pin" label="Re-center" onPress={findMe} />
-              </View>
+              <Recenter onPress={findMe} />
             </View>
           )}
         </View>
 
+        {!panel && <Controls sheet={sheetTop} online={online} onOnline={() => setOnline(!online)} moved={moved} onRecenter={findMe} />}
+
         {!panel && (
-          <BottomSheet snapPoints={['12%', '55%', '80%']} index={1} enableDynamicSizing={false}>
-            <BottomSheetScrollView contentContainerStyle={{ padding: 16, gap: 16 }}>
-              <View className="min-h-12 flex-row items-center gap-2">
-                <Icon name="bolt" size={22} color="#0B7A45" />
-                <Text weight="semibold" className="flex-1">
-                  {auto ? 'Auto-accept is on' : 'Accept jobs automatically'}
-                </Text>
-                <DemoTag />
-                <Switch value={auto} onValueChange={setAuto} trackColor={{ true: '#0B7A45' }} />
-              </View>
+          <BottomSheet
+            snapPoints={[96, `${MIDDLE * 100}%`, '80%']}
+            index={1}
+            enableDynamicSizing={false}
+            animatedPosition={sheetTop}
+            backgroundStyle={{ borderRadius: 24, boxShadow: '0 -2px 14px rgba(23, 38, 29, 0.10)' }}
+            handleStyle={{ paddingTop: 15, paddingBottom: 14 }}
+            handleIndicatorStyle={{ width: 40, height: 5, backgroundColor: '#DDE5DF' }}
+          >
+            <BottomSheetScrollView showsVerticalScrollIndicator={false} style={NO_BAR} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 28, gap: 14 }}>
+              <AutoAccept on={auto} onChange={setAuto} />
               <Tiles items={ev ? EV_TILES.map((x) => (x.badge ? { ...x, badge: chargingIncluded || !discount ? undefined : `-${discount}%` } : x)) : PETROL_TILES} />
               <MyRequest />
               {ev ? <EVSheet onPick={pickStation} /> : <PetrolSheet />}
