@@ -9,20 +9,22 @@ export const wayOf = (plan: 'loan' | MakerPlan): Way => (plan === 'loan' ? 'loan
 
 const page = (way: Way, params: Record<string, string> = {}) => ({ pathname: way === 'loan' ? '/evloan' : '/evrent', params }) as unknown as Href
 
+const tryEv = (way: Way) => ({ pathname: '/tryev', params: { way } }) as unknown as Href
+
 export const nav = {
   back: () => (router.canGoBack() ? router.back() : router.replace('/')),
   tab: (t: Tab) => {
     if (router.canDismiss()) router.dismissAll()
     router.replace(t === 'index' ? '/' : `/${t}`)
   },
-  /** The loan or the rental page: the driver's request if they have one there, and the first step. */
-  ev: (way: Way) => router.push(page(way)),
+  /** Try out EV, on the Loan or the Rent tab. A request the driver has is on the tab it belongs to. */
+  ev: (way: Way) => router.push(tryEv(way)),
   /** A later step of that page. Each step is a page of its own, so Back goes one step back. */
   evStep: (way: Way, params: { step: string; model: string; cash?: string }) => router.push(page(way, params)),
   /** After sending: the page that follows the request, without the steps behind it. */
   request: (way: Way) => {
     if (router.canDismiss()) router.dismissAll()
-    router.push(page(way))
+    router.push(tryEv(way))
   },
   /** Grab's check of the driver, which comes before any loan or rental. */
   check: () => router.push('/check' as Href),

@@ -14,7 +14,7 @@ import { DemoTag } from '@/demo/ui/tag'
 import { ApiError, api, type AgentAction, type AgentChat, type AgentStep } from '@/lib/api'
 import { useAgentNews } from '@/lib/agent-news'
 import { useT } from '@/lib/i18n'
-import { nav } from '@/lib/nav'
+import { nav, wayOf } from '@/lib/nav'
 import { useView } from '@/lib/store'
 import { Bubble, StatusCard, Steps, TurnCard } from '@/screens/agent-cards'
 import type { News } from '@/screens/inbox'
@@ -38,7 +38,9 @@ const PAGES: Record<Extract<AgentAction, { type: 'page' }>['page'], [label: stri
 
 function Action({ a }: { a: AgentAction }) {
   const { t } = useT()
-  if (a.type === 'page') return <BigButton outline label={PAGES[a.page][0]} onPress={PAGES[a.page][1]} />
+  const request = currentOf(useView().requests)
+  // The tab their request is on
+  if (a.type === 'page') return <BigButton outline label={PAGES[a.page][0]} onPress={a.page === 'my_request' && request ? () => nav.ev(wayOf(request.plan)) : PAGES[a.page][1]} />
   const day = a.dailyLow === a.daily ? usd2(a.daily) : `${usd2(a.dailyLow)}–${usd2(a.daily)}`
   return (
     <Card className="gap-3">

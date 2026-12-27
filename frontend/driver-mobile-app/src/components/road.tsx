@@ -8,7 +8,7 @@ import { useT } from '@/lib/i18n'
 import type { Way } from '@/lib/nav'
 
 export const LANE: Record<Way, { back: string; ink: string; stops: string[] }> = {
-  loan: { back: '#FFC72C', ink: '#3A2A00', stops: ['Pick EV', 'Pay first', 'Bank', 'Apply'] },
+  loan: { back: '#FFC72C', ink: '#3A2A00', stops: ['Pick bank', 'Check', 'Photos', 'Send'] },
   rent: { back: '#BFE5CE', ink: '#0F3D24', stops: ['Pick EV', 'Plan', 'Ask'] },
 }
 

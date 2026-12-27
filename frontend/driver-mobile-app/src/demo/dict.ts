@@ -733,4 +733,13 @@ export const DEMO_KM: Record<string, string> = {
   'Use my passport': 'ប្រើលិខិតឆ្លងដែន',
   'Use my ID card': 'ប្រើអត្តសញ្ញាណប័ណ្ណ',
   'Sent to {b}': 'បានផ្ញើទៅ {b}',
+  'To ask for this one, cancel that request first.': 'ដើម្បីស្នើសុំមួយនេះ សូមបោះបង់សំណើនោះសិន។',
+  'You can ask for another one after you get that EV.': 'អ្នកអាចស្នើសុំមួយទៀត បន្ទាប់ពីអ្នកទទួលបានយាននោះ។',
+  'Pick bank': 'រើសធនាគារ',
+  'Check': 'ពិនិត្យ',
+  'Photos': 'រូបថត',
+  'Choose how many months': 'ជ្រើសរើសចំនួនខែ',
+  'What you pay': 'អ្វីដែលអ្នកបង់',
+  'More months: you pay less each day. Fewer months: you pay less interest.': 'ខែច្រើន៖ បង់តិចក្នុងមួយថ្ងៃ។ ខែតិច៖ បង់ការប្រាក់តិច។',
+  'You can choose: {l} months': 'អ្នកអាចជ្រើស៖ {l} ខែ',
 }

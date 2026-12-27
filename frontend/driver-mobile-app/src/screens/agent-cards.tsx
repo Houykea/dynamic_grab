@@ -10,10 +10,9 @@ import { usd, usd2 } from '@/data/loans'
 import { optionOf, type Option } from '@/data/options'
 import { currentOf, inProgress } from '@/data/requests'
 import { ENERGY_A_DAY } from '@/data/sample'
-import { nav as go } from '@/demo/store'
 import type { AgentPick, AgentStep, AgentTurn, Request } from '@/lib/api'
 import { useT } from '@/lib/i18n'
-import { nav } from '@/lib/nav'
+import { nav, wayOf } from '@/lib/nav'
 import { useDriver, useView } from '@/lib/store'
 import { useSend } from '@/screens/auth'
 import { PLAN_TITLE, SAY } from '@/screens/loans'
@@ -244,7 +243,7 @@ export function StatusCard({ request }: { request?: Request }) {
       <Text weight="bold" style={{ fontSize: 16, lineHeight: 24 }}>
         {t(SAY[r.stage], { p: r.partner, maker: r.maker })}
       </Text>
-      <Pressable accessibilityRole="button" onPress={() => go.push('tryev')} className="items-center justify-center rounded-2xl bg-primary-soft active:opacity-80" style={{ minHeight: 48 }}>
+      <Pressable accessibilityRole="button" onPress={() => nav.ev(wayOf(r.plan))} className="items-center justify-center rounded-2xl bg-primary-soft active:opacity-80" style={{ minHeight: 48 }}>
         <Text weight="semibold" className="text-primary">
           Open my request
         </Text>

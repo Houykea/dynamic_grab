@@ -115,48 +115,44 @@ export function GrabDashboard() {
         </a>
       </div>
 
-      <div className="gd-cols">
-        <section className="gd-card">
-          <h2>To do</h2>
-          {todo.length ? (
-            <ul className="gd-todo">
-              {todo.map((t) => (
-                <li key={t.label}>
-                  <b>{t.n}</b>
-                  <span>{t.label}</span>
-                  <a className="gp-btn small outline" {...linkTo(t.to)}>
-                    {t.act}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="gd-muted">Nothing to do right now.</p>
-          )}
-        </section>
-
-        <section className="gd-card">
-          <h2>Applications by status</h2>
-          <ul className="gd-pipe">
-            {API_STATUSES.map((s) => {
-              const n = count(s)
-              return (
-                <li key={s}>
-                  <a {...linkTo('/partner/app/drivers?status=' + s)}>
-                    <span className="gd-pipe-label">
-                      <b>{API_STATUS_LABEL[s]}</b>
-                    </span>
-                    <span className="gd-pipe-bar" aria-hidden>
-                      <i style={{ width: `${Math.round((100 * n) / max)}%` }} />
-                    </span>
-                    <span className="gd-pipe-n">{n}</span>
-                  </a>
-                </li>
-              )
-            })}
+      <section className="gd-card">
+        <h2>To do</h2>
+        {todo.length ? (
+          <ul className="gd-todo">
+            {todo.map((t) => (
+              <li key={t.label}>
+                <b>{t.n}</b>
+                <span>{t.label}</span>
+                <a className="gp-btn small outline" {...linkTo(t.to)}>
+                  {t.act}
+                </a>
+              </li>
+            ))}
           </ul>
-        </section>
-      </div>
+        ) : (
+          <p className="gd-muted">Nothing to do right now.</p>
+        )}
+      </section>
+
+      <section className="gd-card">
+        <h2>Applications by status</h2>
+        <ul className="gd-pipe">
+          {API_STATUSES.map((s) => {
+            const n = count(s)
+            return (
+              <li key={s}>
+                <a {...linkTo('/partner/app/drivers?status=' + s)}>
+                  <span className="gd-pipe-n">{n}</span>
+                  <span className="gd-pipe-bar" aria-hidden>
+                    <i style={{ width: `${Math.round((100 * n) / max)}%` }} />
+                  </span>
+                  <span className="gd-pipe-label">{API_STATUS_LABEL[s]}</span>
+                </a>
+              </li>
+            )
+          })}
+        </ul>
+      </section>
 
       <section className="gd-card">
         <div className="gd-card-head">

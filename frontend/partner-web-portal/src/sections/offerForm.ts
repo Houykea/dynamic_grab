@@ -1,5 +1,6 @@
 /** Loan offers and EV models as form text, and back to what the API takes. Partners and Grab staff fill in the same fields. */
 import type { EvModel, LoanProduct, VehicleType } from '../api'
+import { PAPERS, USUAL, paperId } from '../papers'
 
 export type LoanBody = Omit<LoanProduct, 'id' | 'bank_id' | 'bank_name' | 'updated_at'>
 export type EvBody = Omit<EvModel, 'id' | 'maker_id' | 'maker_name' | 'updated_at'>
@@ -12,17 +13,25 @@ const split = (s: string) =>
     .split(',')
     .map((x) => x.trim())
     .filter(Boolean)
+const listed = (id: string) => PAPERS.some((p) => p.id === id)
 const orNull = (s: string) => (s.trim() ? Number(s) : null)
+
+/** The times to pay back most banks offer. Another number goes in the box for other months. */
+export const MONTHS = [12, 18, 24, 36, 48, 60]
 
 export const loanForm = (p?: LoanBody | null) => ({
   name: p?.name ?? '',
   min: String(p?.rate_min_pct ?? ''),
   max: String(p?.rate_max_pct ?? ''),
-  terms: p?.term_months.join(', ') ?? '',
+  /** What the driver can choose from: the ticked ones, and others as text */
+  months_on: p?.term_months.filter((n) => MONTHS.includes(n)) ?? [],
+  terms: p?.term_months.filter((n) => !MONTHS.includes(n)).join(', ') ?? '',
   amount: String(p?.max_amount_usd ?? ''),
   months: String(p?.min_months_on_grab ?? 0),
   earn: String(p?.min_monthly_earnings_usd ?? 0),
-  docs: p?.documents_needed.map((x) => x.replaceAll('_', ' ')).join(', ') ?? '',
+  papers: p ? [...new Set(p.documents_needed.map(paperId))].filter(listed) : USUAL,
+  /** Papers that are not in the list, as text */
+  docs: p?.documents_needed.filter((x) => !listed(paperId(x))).map((x) => x.replaceAll('_', ' ')).join(', ') ?? '',
   down: String(p?.down_payment_pct ?? 10),
   share: String(p?.max_share_pct ?? 35),
   rating: String(p?.min_rating ?? 4.5),
@@ -32,16 +41,19 @@ export const loanForm = (p?: LoanBody | null) => ({
 })
 export type LoanForm = ReturnType<typeof loanForm>
 export function readLoan(f: LoanForm): Read<LoanBody> {
-  if (![f.name, f.min, f.max, f.terms, f.amount].every((x) => x.trim())) return { error: 'Fill in the name, interest, months and biggest loan.' }
+  if (![f.name, f.min, f.max, f.amount].every((x) => x.trim())) return { error: 'Fill in the name, interest and biggest loan.' }
+  const term_months = [...new Set([...f.months_on, ...split(f.terms).map(Number)])].sort((a, b) => a - b)
+  if (!term_months.length) return { error: 'Choose at least one number of months.' }
+  if (term_months.some((n) => !Number.isInteger(n) || n < 1 || n > 120)) return { error: 'Months are whole numbers from 1 to 120.' }
   const body = {
     name: f.name.trim(),
     rate_min_pct: Number(f.min),
     rate_max_pct: Number(f.max),
-    term_months: split(f.terms).map(Number),
+    term_months,
     max_amount_usd: Number(f.amount),
     min_months_on_grab: Number(f.months),
     min_monthly_earnings_usd: Number(f.earn),
-    documents_needed: split(f.docs).map((x) => x.toLowerCase().replaceAll(' ', '_')),
+    documents_needed: [...new Set([...PAPERS.map((x) => x.id).filter((id) => f.papers.includes(id)), ...split(f.docs).map(paperId)])],
     down_payment_pct: Number(f.down),
     max_share_pct: Number(f.share),
     min_rating: Number(f.rating),
@@ -49,7 +61,7 @@ export function readLoan(f: LoanForm): Read<LoanBody> {
     vehicle_types: f.types,
     is_active: f.active,
   }
-  if (bad([...body.term_months, body.rate_min_pct, body.rate_max_pct, body.max_amount_usd])) return { error: 'Use numbers only.' }
+  if (bad([body.rate_min_pct, body.rate_max_pct, body.max_amount_usd])) return { error: 'Use numbers only.' }
   if (!f.types.length) return { error: 'Choose at least one vehicle type.' }
   return { body }
 }
@@ -70,6 +82,10 @@ export const evForm = (m?: EvBody | null) => ({
   active: m?.is_active ?? true,
 })
 export type EvForm = ReturnType<typeof evForm>
+/** The two ways a driver gets an EV: buying it with a bank loan, or renting it from the maker. */
+export type EvPart = 'sale' | 'rent'
+export const isForRent = (m: Pick<EvBody, 'rent_per_day_usd' | 'rtb_per_day_usd'>) => m.rent_per_day_usd != null || m.rtb_per_day_usd != null
+
 export function readEv(f: EvForm): Read<EvBody> {
   if (!f.name.trim() || !f.price.trim()) return { error: 'Fill in the model name and price.' }
   const body = {

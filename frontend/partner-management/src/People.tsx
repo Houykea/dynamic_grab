@@ -1,4 +1,4 @@
-/** Accounts. Grab checks new drivers and looks after sign-ins; everyone can change their own password. */
+/** Accounts. Grab checks new drivers and looks after portal sign-ins; everyone can change their own password. */
 import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { usePortal } from '../../partner-web-portal/src/store'
@@ -98,7 +98,6 @@ const DriverStatus = ({ d }: { d: DriverAccount }) => (d.disabled_at ? <Badge to
 export function SignUps() {
   const { people, failed, change, busy, error, setError } = usePeople()
   const [openId, setOpenId] = useState<string | null>(null)
-  const [made, setMade] = useState<Made>()
   const [q, setQ] = useState('')
   const [list, setList] = useState<'check' | 'all'>('check')
   const all = people?.drivers ?? []
@@ -113,7 +112,6 @@ export function SignUps() {
   return (
     <>
       <PageHead title="Driver accounts" sub="Check the drivers who asked for an EV. Then they can apply for a loan or rental." />
-      {made && <NewPassword made={made} onClose={() => setMade(undefined)} />}
       <ErrorLine>{failed}</ErrorLine>
       {!people && !failed && <TableSkeleton cols={5} />}
       {people && (
@@ -192,27 +190,6 @@ export function SignUps() {
             ) : (
               <DriverRecord key={open.id} d={open} busy={busy} error={error} setError={setError} change={change} onDone={() => show(null)} />
             )}
-            <div className="ax-act">
-              <h3>Sign-in</h3>
-              <div className="px-actions">
-                <button
-                  className="gp-btn small outline"
-                  disabled={busy}
-                  onClick={async () => {
-                    const done = await change('reset', { id: open.id })
-                    if (done) {
-                      setMade(done.made)
-                      show(null)
-                    }
-                  }}
-                >
-                  New password
-                </button>
-                <button className="gp-btn small outline" disabled={busy} onClick={() => change('switch', { id: open.id, off: !open.disabled_at })}>
-                  {open.disabled_at ? 'Switch on' : 'Switch off'}
-                </button>
-              </div>
-            </div>
           </div>
         </Drawer>
       )}

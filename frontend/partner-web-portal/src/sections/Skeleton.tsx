@@ -162,14 +162,12 @@ export const DashboardSkeleton = () => (
         </div>
       ))}
     </div>
-    <div className="gd-cols" aria-hidden>
-      {[2, 8].map((n) => (
-        <div key={n} className="gd-card">
-          <Bone w="35%" h={16} />
-          <FactRows n={n} />
-        </div>
-      ))}
-    </div>
+    {[2, 3].map((n) => (
+      <div key={n} className="gd-card" aria-hidden>
+        <Bone w="35%" h={16} />
+        <FactRows n={n} />
+      </div>
+    ))}
     <Rows cols={5} rows={5} />
   </Skeleton>
 )

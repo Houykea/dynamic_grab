@@ -14,6 +14,7 @@ import { useApi, useSend } from '../useApi'
 import { Drawer, Empty, PageHead, Panel, PracticeTag, Stat, Timeline } from '../ui'
 import { ErrorLine, Facts, NeedsApi, Pill } from './ApiUi'
 import { Paying, Payments } from './Payments'
+import { DriverPapers } from './DriverPapers'
 import { GrabDocs } from './GrabDocs'
 import type { FactRow } from './ApiUi'
 import { ApplicationsSkeleton, BoardSkeleton, Bone, PortfolioSkeleton } from './Skeleton'
@@ -94,6 +95,7 @@ export function ApplicationFacts({ a, d }: Row) {
           <GrabDocs a={a} report={full ?? null} showEarnings={mayRead} />
         </>
       )}
+      <DriverPapers a={a} />
       {a.loan && (
         <>
           <h3 className="gp-dh">Loan</h3>
@@ -102,7 +104,7 @@ export function ApplicationFacts({ a, d }: Row) {
               ['Loan', a.loan.product_name],
               ['Bank', a.loan.bank_name],
               ['Amount', usd(a.loan.amount_usd)],
-              ['Time to pay back', a.loan.term_months + ' months'],
+              ['Driver chose', a.loan.term_months + ' months'],
               ['Daily payment', a.loan.daily_payment_usd == null ? '–' : usd2(a.loan.daily_payment_usd)],
               ['Interest', a.loan.offered_rate_pct == null ? '–' : a.loan.offered_rate_pct + '% a year'],
               ['Pays the seller on', a.loan.payout_date ? day(a.loan.payout_date) : '–'],
@@ -390,7 +392,7 @@ export function MakerDashboard() {
         </div>
       </div>
       {!open && <ErrorLine>{error}</ErrorLine>}
-      <div className="ax-board" tabIndex={0} role="region" aria-label="Applications by status">
+      <div className="ax-board" role="region" aria-label="Applications by status">
         {LANES.map((s) => {
           const list = rows.filter((r) => r.a.status === s)
           if (!list.length && (s === 'rejected' || s === 'cancelled')) return null
@@ -420,7 +422,7 @@ export function MakerDashboard() {
                   )}
                   {(s === 'sent_to_maker' || s === 'ready') && (
                     <button type="button" className="gp-btn small ob-card-btn" onClick={() => setOpenId(d.id)}>
-                      {s === 'ready' ? 'EV given to driver' : 'Decide'}
+                      {s === 'ready' ? 'EV given' : 'Decide'}
                     </button>
                   )}
                 </div>

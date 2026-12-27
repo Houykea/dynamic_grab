@@ -1567,6 +1567,12 @@ code {
   flex-direction: column;
   gap: 16px;
 }
+/* A page with only a form: the title and the form share one column, in the middle */
+.sb-main:has(> .ob-narrow) > * {
+  width: 100%;
+  max-width: 560px;
+  margin-inline: auto;
+}
 .ob-narrow.wide {
   max-width: 760px;
 }
@@ -2054,15 +2060,6 @@ code {
   background: var(--gp-amber-soft);
   border-color: #f3d58b;
 }
-.gd-cols {
-  display: flex;
-  gap: 20px;
-  flex-wrap: wrap;
-  align-items: flex-start;
-}
-.gd-cols > .gd-card {
-  flex: 1 1 420px;
-}
 .gd-card {
   background: #fff;
   border: 1px solid var(--gp-line);
@@ -2121,37 +2118,30 @@ code {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 8px;
 }
 .gd-pipe a {
-  display: grid;
-  grid-template-columns: 170px 1fr 36px;
-  align-items: center;
-  gap: 14px;
-  padding: 8px 10px;
-  margin: 0 -10px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
   border-radius: 10px;
+  color: inherit;
   text-decoration: none;
 }
 .gd-pipe a:hover {
   background: #f6f7f9;
 }
 .gd-pipe-label {
-  display: flex;
-  flex-direction: column;
+  font-size: 13px;
+  font-weight: 600;
   line-height: 1.3;
 }
-.gd-pipe-label b {
-  font-size: 14px;
-}
-.gd-pipe-label small {
-  font-size: 12px;
-  color: var(--gp-mut);
-}
 .gd-pipe-bar {
-  height: 10px;
+  height: 8px;
   border-radius: 99px;
   background: #eef0f2;
   overflow: hidden;
@@ -2164,8 +2154,8 @@ code {
 }
 .gd-pipe-n {
   font-weight: 700;
-  font-size: 18px;
-  text-align: right;
+  font-size: 22px;
+  line-height: 1.1;
 }
 .gd-org {
   display: inline-flex;
@@ -2181,9 +2171,14 @@ code {
   background: var(--gp-amber-soft);
   color: #7a4d00;
 }
+@media (max-width: 1240px) {
+  .gd-pipe {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
 @media (max-width: 560px) {
-  .gd-pipe a {
-    grid-template-columns: 1fr 60px 30px;
+  .gd-pipe {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 .gd-table th,
@@ -2561,12 +2556,25 @@ a.gd-tile:hover {
 }
 .ax-board {
   display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(196px, 1fr);
+  /* As many as fit side by side, the rest below: never cut off, never a sideways scrollbar */
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   gap: 12px;
-  align-items: start;
-  overflow-x: auto;
-  padding-bottom: 8px;
+}
+.ax-board .px-lane {
+  min-width: 0;
+  padding: 12px 8px;
+}
+.ax-board .px-lead {
+  padding: 12px 10px;
+  overflow-wrap: anywhere;
+}
+.gp-console .ax-board .gp-btn.small.ob-card-btn {
+  padding-inline: 4px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.ax-board .px-muted {
+  margin: 0 4px;
 }
 .ax-open {
   display: flex;
@@ -3175,6 +3183,44 @@ a.gd-tile:hover {
 .gp-ob-article .fd-now h3 {
   margin: 0;
 }
+/* On a computer the demo fills the screen exactly: only the middle scrolls, so Back and Next step are always in view */
+@media (min-width: 901px) and (min-height: 600px) {
+  .sb-main:has(.fd) {
+    height: 100vh;
+    padding-top: 24px;
+    padding-bottom: 24px;
+  }
+  .sb-main:has(.fd) > .gp-ob-docs-layout {
+    flex: 1;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .sb-main:has(.fd) .gp-ob-toc {
+    position: static;
+    align-self: start;
+    max-height: 100%;
+    overflow-y: auto;
+  }
+  .sb-main:has(.fd) .gp-ob-article {
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .sb-main:has(.fd) .gp-ob-article section {
+    min-height: 0;
+    grid-template-rows: auto auto minmax(0, 1fr);
+  }
+  .fd {
+    min-height: 0;
+  }
+  .fd-now {
+    flex: 1;
+    min-height: 0;
+    grid-auto-rows: max-content;
+    align-content: start;
+    overflow-y: auto;
+  }
+}
 
 /* a button and a link that looks like one have the same text */
 .gp-site .gp-btn,
@@ -3671,4 +3717,68 @@ a.gd-tile:hover {
 }
 .ax-endpoint > .ax-call code {
   font-size: 16px;
+}
+
+/* ---------- papers of a loan, the same as in the driver app ---------- */
+.cf-papers {
+  display: grid;
+}
+.cf-papers label {
+  padding: 8px 14px;
+}
+.cf-papers small,
+.dp small {
+  display: block;
+  font-size: 12.5px;
+  color: var(--gp-mut);
+}
+.dp {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px;
+}
+.dp section {
+  padding: 12px;
+  border: 1px solid var(--gp-line);
+  border-radius: 12px;
+  font-size: 14px;
+}
+.dp ul,
+.dp-steps,
+.pk-needs ul {
+  margin: 6px 0;
+  padding-left: 18px;
+}
+.dp li,
+.dp-steps li {
+  margin: 4px 0;
+}
+.dp-steps {
+  font-size: 14px;
+}
+.dp-back {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  font-size: 13.5px;
+}
+.dp-back svg {
+  flex: none;
+}
+.pk-needs section {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f5f8f5;
+  font-size: 13.5px;
+}
+.pk-needs ul {
+  margin-bottom: 0;
+}
+.pk-cta {
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--gp-forest);
+  color: #fff;
+  font-weight: 600;
+  text-align: center;
 }

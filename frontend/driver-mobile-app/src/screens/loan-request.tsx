@@ -304,7 +304,8 @@ export function LoanRequest() {
   const months = product.months.includes(Number(term)) ? Number(term) : Math.min(...product.months)
   const k = packageOf(product, model, months, null, record)
   const mine = currentOf(requests)
-  const sent = inProgress(mine)
+  const busyElsewhere = inProgress(mine) && !(mine!.productId === product.id && mine!.modelId === model.id)
+  const sent = inProgress(mine) && !busyElsewhere
   const papers = product.docs.flatMap((d) => {
     const s = slotsOf(d, passport)
     if (!s) return []
@@ -335,8 +336,8 @@ export function LoanRequest() {
       onBack={nav.back}
       right={MOCK && <DemoTag />}
       footer={
-        sent ? (
-          <Applied r={mine!} />
+        sent || busyElsewhere ? (
+          <Applied r={mine!} here={sent} />
         ) : left ? (
           <BigButton label={t(left === all.length ? 'Add {n} photos' : 'Continue: {n} photos left', { n: left })} disabled={k.fails.length > 0} onPress={() => setAsking(missing[0])} />
         ) : (
@@ -379,7 +380,7 @@ export function LoanRequest() {
               <View className="flex-1">
                 <Text weight="semibold">{name}</Text>
                 {!!hint && <Text className="text-xs text-muted">{t(hint)}</Text>}
-                {d === 'id' && !sent && (
+                {d === 'id' && !sent && !busyElsewhere && (
                   <Pressable accessibilityRole="button" onPress={() => setPassport(!passport)} hitSlop={8} className="self-start justify-center active:opacity-70" style={{ minHeight: 32 }}>
                     <Text key={String(passport)} weight="semibold" className="text-sm text-primary">
                       {passport ? 'Use my ID card' : 'Use my passport'}
@@ -388,7 +389,7 @@ export function LoanRequest() {
                 )}
               </View>
               {slots.map((x) => (
-                <PhotoTile key={x.slot.id} slot={x.slot} title={x.title} named={slots.length > 1} uri={photos[x.slot.id]} onPress={() => !sent && setAsking(x)} />
+                <PhotoTile key={x.slot.id} slot={x.slot} title={x.title} named={slots.length > 1} uri={photos[x.slot.id]} onPress={() => !sent && !busyElsewhere && setAsking(x)} />
               ))}
             </View>
           ))}

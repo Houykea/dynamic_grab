@@ -4,17 +4,19 @@ import type { FormEvent, ReactNode } from 'react'
 import { usePortal } from '../store'
 import { usd, usd2 } from '../data'
 import { VEHICLE_LABEL, sendFile, server } from '../api'
+import { papersOf } from '../papers'
 import type { EvModel, List, LoanProduct } from '../api'
 import { useApi, useSend } from '../useApi'
 import { Badge, Empty, Icon, PageHead, Panel } from '../ui'
 import { ErrorLine, Facts, NeedsApi } from './ApiUi'
 import type { FactRow } from './ApiUi'
 import { FormDrawer } from './FormParts'
-import { EvFields, LoanFields } from './OfferFields'
+import { EvFields, LoanFields, RentFields } from './OfferFields'
 import { FileList, FilesField } from './FileParts'
 import { onServer, useOfferFiles } from './files'
 import type { DraftFile, FileInfo } from './files'
-import { evForm, loanForm, readEv, readLoan } from './offerForm'
+import { evForm, isForRent, loanForm, readEv, readLoan } from './offerForm'
+import type { EvPart } from './offerForm'
 import { OffersSkeleton } from './Skeleton'
 import { offersChanged } from '../steps'
 
@@ -76,7 +78,7 @@ export function LoanCard({ p, files, onEdit }: { p: LoanProduct; files?: DraftFi
     ['Rating', p.min_rating ? p.min_rating + ' or more' : 'Any'],
     ['Earnings', p.min_monthly_earnings_usd ? usd(p.min_monthly_earnings_usd) + ' a month or more' : 'Any'],
   ]
-  if (p.documents_needed.length) apply.push(['Papers', sentence(p.documents_needed.map((x) => x.replaceAll('_', ' ').replace(/\bid\b/, 'ID')).join(', '))])
+  if (p.documents_needed.length) apply.push(['Papers', papersOf(p.documents_needed).map((x) => x.label).join('; ')])
   return (
     <OfferCard
       name={p.name}
@@ -88,7 +90,7 @@ export function LoanCard({ p, files, onEdit }: { p: LoanProduct; files?: DraftFi
       figures={[
         { label: 'Interest a year', value: p.rate_min_pct === p.rate_max_pct ? `${p.rate_min_pct}%` : `${p.rate_min_pct} to ${p.rate_max_pct}%` },
         { label: 'Biggest loan', value: usd(p.max_amount_usd) },
-        { label: 'Time to pay back', value: p.term_months.length === 1 ? count(p.term_months[0], 'month') : p.term_months.join(', ') + ' months' },
+        { label: p.term_months.length === 1 ? 'Time to pay back' : 'Driver can choose', value: p.term_months.length === 1 ? count(p.term_months[0], 'month') : p.term_months.join(', ') + ' months' },
         { label: 'Answer within', value: count(p.answer_days, 'day') },
       ]}
       rules={[
@@ -105,7 +107,8 @@ export function LoanCard({ p, files, onEdit }: { p: LoanProduct; files?: DraftFi
   )
 }
 
-export function EvCard({ m, files, onEdit }: { m: EvModel; files?: DraftFile[]; onEdit?: () => void }) {
+/** `part`: only the numbers for buying, or only those for renting. */
+export function EvCard({ m, files, part, onEdit }: { m: EvModel; files?: DraftFile[]; part?: EvPart; onEdit?: () => void }) {
   const type = VEHICLE_LABEL[m.vehicle_type]
   const toOwn = m.rtb_per_day_usd != null && m.rtb_months != null
   return (
@@ -116,11 +119,15 @@ export function EvCard({ m, files, onEdit }: { m: EvModel; files?: DraftFile[]; 
       files={files}
       onEdit={onEdit}
       figures={[
-        { label: 'Price', value: usd(m.price_usd) },
-        m.rent_per_day_usd == null ? { label: 'Rent a day', value: 'Not for rent', quiet: true } : { label: 'Rent a day', value: usd2(m.rent_per_day_usd) },
-        toOwn
-          ? { label: 'Rent to buy a day', value: usd2(m.rtb_per_day_usd!), note: `Driver owns it after ${count(m.rtb_months!, 'month')}` }
-          : { label: 'Rent to buy a day', value: 'Not offered', quiet: true },
+        ...(part === 'rent' ? [] : [{ label: 'Price', value: usd(m.price_usd) }]),
+        ...(part === 'sale'
+          ? []
+          : [
+              m.rent_per_day_usd == null ? { label: 'Rent a day', value: 'Not for rent', quiet: true } : { label: 'Rent a day', value: usd2(m.rent_per_day_usd) },
+              toOwn
+                ? { label: 'Rent to buy a day', value: usd2(m.rtb_per_day_usd!), note: `Driver owns it after ${count(m.rtb_months!, 'month')}` }
+                : { label: 'Rent to buy a day', value: 'Not offered', quiet: true },
+            ]),
         { label: 'Stock', value: m.stock ? count(m.stock, 'EV') : 'None left', warn: !m.stock },
       ]}
       rules={[
@@ -132,13 +139,17 @@ export function EvCard({ m, files, onEdit }: { m: EvModel; files?: DraftFile[]; 
             ['Warranty', m.battery_warranty_months == null ? '–' : count(m.battery_warranty_months, 'month')],
           ],
         },
-        {
-          title: 'When renting',
-          rows: [
-            ['Free trial', m.trial_days ? count(m.trial_days, 'day') : 'None'],
-            ['Deposit', m.deposit_usd ? usd(m.deposit_usd) : 'None'],
-          ],
-        },
+        ...(part === 'sale'
+          ? []
+          : [
+              {
+                title: 'When renting',
+                rows: [
+                  ['Free trial', m.trial_days ? count(m.trial_days, 'day') : 'None'],
+                  ['Deposit', m.deposit_usd ? usd(m.deposit_usd) : 'None'],
+                ] as FactRow[],
+              },
+            ]),
       ]}
     />
   )
@@ -153,13 +164,17 @@ function CatalogPage<T extends { id: string }>(p: {
   add: string
   empty: string
   card: (row: T, files: DraftFile[] | undefined, onEdit?: () => void) => ReactNode
-  form: (row: T | null, props: FormProps) => ReactNode
+  form: (row: T | null, props: FormProps, all: T[]) => ReactNode
+  /** Which rows to show, and what is above them */
+  show?: (row: T) => boolean
+  top?: (all: T[]) => ReactNode
 }) {
   const list = useApi<List<T>>(p.path)
   const { files, error: noFiles, reload } = useOfferFiles()
   const { loading } = usePortal().api
   const [edit, setEdit] = useState<T | 'new' | null>(null)
-  const rows = list.data?.data ?? []
+  const all = list.data?.data ?? []
+  const rows = p.show ? all.filter(p.show) : all
   return (
     <>
       <PageHead
@@ -176,6 +191,7 @@ function CatalogPage<T extends { id: string }>(p: {
       />
       <NeedsApi skeleton={<OffersSkeleton />}>
         <ErrorLine>{list.error ?? noFiles}</ErrorLine>
+        {list.data && p.top?.(all)}
         {list.data && files ? (
           rows.length ? (
             <div className="of-list">
@@ -193,14 +209,18 @@ function CatalogPage<T extends { id: string }>(p: {
         )}
       </NeedsApi>
       {edit &&
-        p.form(edit === 'new' ? null : edit, {
-          files: (edit !== 'new' && files?.[edit.id]) || [],
-          onClose: () => setEdit(null),
-          onSaved: () => {
-            list.reload()
-            reload()
+        p.form(
+          edit === 'new' ? null : edit,
+          {
+            files: (edit !== 'new' && files?.[edit.id]) || [],
+            onClose: () => setEdit(null),
+            onSaved: () => {
+              list.reload()
+              reload()
+            },
           },
-        })}
+          all,
+        )}
     </>
   )
 }
@@ -221,18 +241,51 @@ export function LoanProducts() {
   )
 }
 
-export function EvModels() {
-  const maker = usePortal().me!.type === 'oem'
+/** A bank sees the EVs its loans can pay for. An EV maker has two parts: EVs to sell, and EVs to rent out. */
+export const EvModels = () => (usePortal().me!.type === 'oem' ? <MakerModels /> : <EvsToBuy />)
+
+const EvsToBuy = () => (
+  <CatalogPage<EvModel>
+    path="/v1/ev-models"
+    title="EV models"
+    sub="The EVs drivers can buy with your loans."
+    canEdit={false}
+    add=""
+    empty="No EV maker has added a model yet."
+    card={(m, files) => <EvCard m={m} files={files} />}
+    form={() => null}
+  />
+)
+
+const PARTS: Record<EvPart, { tab: string; about: string; add: string; empty: string }> = {
+  sale: { tab: 'For sale', about: 'Drivers buy these with a bank loan. The bank pays you the price.', add: 'Add EV for sale', empty: 'Drivers can buy your EVs with a bank loan once you add one.' },
+  rent: { tab: 'For rent', about: 'Drivers rent these from you and pay you each day.', add: 'Add EV for rent', empty: 'Drivers can rent from you once you add an EV for rent.' },
+}
+function MakerModels() {
+  const [part, setPart] = useState<EvPart>('sale')
   return (
     <CatalogPage<EvModel>
       path="/v1/ev-models"
       title="EV models"
-      sub={maker ? 'The EVs drivers can choose.' : 'The EVs drivers can buy with your loans.'}
-      canEdit={maker}
-      add="Add EV model"
-      empty="Drivers can choose your EVs once you add a model."
-      card={(m, files, onEdit) => <EvCard m={m} files={files} onEdit={onEdit} />}
-      form={(row, props) => <EvModelForm m={row} {...props} />}
+      sub="The EVs drivers can choose."
+      canEdit
+      add={PARTS[part].add}
+      empty={PARTS[part].empty}
+      show={(m) => part === 'sale' || isForRent(m)}
+      top={(all) => (
+        <>
+          <div className="pk-tabs" role="group" aria-label="How drivers get the EV">
+            {(['sale', 'rent'] as const).map((id) => (
+              <button key={id} aria-pressed={part === id} onClick={() => setPart(id)}>
+                {PARTS[id].tab} <span>{all.filter((m) => id === 'sale' || isForRent(m)).length}</span>
+              </button>
+            ))}
+          </div>
+          <p className="gp-fine">{PARTS[part].about}</p>
+        </>
+      )}
+      card={(m, files, onEdit) => <EvCard m={m} files={files} part={part} onEdit={onEdit} />}
+      form={(row, props, all) => (part === 'sale' ? <EvModelForm m={row} part="sale" {...props} /> : row ? <RentForm m={row} {...props} /> : <AddForRent all={all} {...props} />)}
     />
   )
 }
@@ -298,20 +351,66 @@ function LoanProductForm({ p, ...props }: { p: LoanProduct | null } & FormProps)
   )
 }
 
-function EvModelForm({ m, ...props }: { m: EvModel | null } & FormProps) {
+/** All of one EV. `part`: for sale leaves the rent out, for rent asks for it. */
+function EvModelForm({ m, part, top, ...props }: { m: EvModel | null; part: EvPart; top?: ReactNode } & FormProps) {
   const { busy, error, setError, save, files, setFiles } = useSave('/v1/ev-models', m?.id, props)
   const [f, setF] = useState(() => evForm(m))
   const submit = (e: FormEvent) => {
     e.preventDefault()
     const read = readEv(f)
     if (!read.body) return setError(read.error)
-    save(read.body, m ? 'EV model saved' : 'EV model added')
+    if (part === 'rent' && !isForRent(read.body)) return setError('Fill in the rent a day, or rent to buy.')
+    save(read.body, m ? 'EV model saved' : part === 'rent' ? 'EV for rent added' : 'EV for sale added')
   }
   return (
-    <FormDrawer title={m ? 'Edit EV model' : 'Add an EV model'} save={m ? 'Save changes' : 'Add EV model'} busy={busy} error={error} onSubmit={submit} onClose={props.onClose}>
-      <EvFields f={f} setF={setF}>
+    <FormDrawer title={m ? 'Edit EV for sale' : PARTS[part].add} save={m ? 'Save changes' : PARTS[part].add} busy={busy} error={error} onSubmit={submit} onClose={props.onClose}>
+      {top}
+      <EvFields f={f} setF={setF} part={part}>
         <FilesField files={files} setFiles={setFiles} />
       </EvFields>
     </FormDrawer>
   )
+}
+
+/** The rent of an EV that is there already. Its price, stock and battery stay as they are. */
+function RentForm({ m, top, ...props }: { m: EvModel; top?: ReactNode } & FormProps) {
+  const { busy, error, setError, save } = useSave('/v1/ev-models', m.id, props)
+  const [f, setF] = useState(() => evForm(m))
+  const was = isForRent(m)
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    const read = readEv(f)
+    if (!read.body) return setError(read.error)
+    if (!was && !isForRent(read.body)) return setError('Fill in the rent a day, or rent to buy.')
+    const { rent_per_day_usd, rtb_per_day_usd, rtb_months, trial_days, deposit_usd } = read.body
+    save({ rent_per_day_usd, rtb_per_day_usd, rtb_months, trial_days, deposit_usd }, isForRent(read.body) ? `${m.model_name} is for rent` : `${m.model_name} is no longer for rent`)
+  }
+  return (
+    <FormDrawer title={was ? `Rent of ${m.model_name}` : PARTS.rent.add} save={was ? 'Save changes' : PARTS.rent.add} busy={busy} error={error} onSubmit={submit} onClose={props.onClose}>
+      {top}
+      <RentFields f={f} setF={setF} />
+      <p className="gp-fine">{was ? 'To stop renting it out, empty the rent and rent to buy boxes. ' : ''}You change the price, stock and battery in For sale.</p>
+    </FormDrawer>
+  )
+}
+
+/** First which EV: one the maker already sells, so it is not added twice, or a new one. */
+function AddForRent({ all, ...props }: { all: EvModel[] } & FormProps) {
+  const free = all.filter((m) => !isForRent(m))
+  const [id, setId] = useState(free[0]?.id ?? '')
+  const m = free.find((x) => x.id === id)
+  const top = free.length > 0 && (
+    <label className="gp-field">
+      <span>Which EV?</span>
+      <select value={m?.id ?? ''} onChange={(e) => setId(e.target.value)}>
+        {free.map((x) => (
+          <option key={x.id} value={x.id}>
+            {x.model_name}, {usd(x.price_usd)}
+          </option>
+        ))}
+        <option value="">A new EV</option>
+      </select>
+    </label>
+  )
+  return m ? <RentForm key={m.id} m={m} top={top} {...props} /> : <EvModelForm key="new" m={null} part="rent" top={top} {...props} />
 }

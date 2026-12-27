@@ -8,6 +8,7 @@ import type { EvModel, LoanProduct } from '../../partner-web-portal/src/api'
 import { linkTo } from '../../partner-web-portal/src/router'
 import { Art, Badge, Drawer, Empty, Panel } from '../../partner-web-portal/src/ui'
 import { ErrorLine, Facts, NeedsApi } from '../../partner-web-portal/src/sections/ApiUi'
+import { papersOf } from '../../partner-web-portal/src/papers'
 import { FileList } from '../../partner-web-portal/src/sections/FileParts'
 import { useOfferFiles } from '../../partner-web-portal/src/sections/files'
 import { TableSkeleton } from '../../partner-web-portal/src/sections/Skeleton'
@@ -125,7 +126,7 @@ export function PartnerOffers({ offers, loading, error, rollouts }: Props) {
   )
 }
 
-/* ---------------- preview: the cards of the driver app (screens/loans.tsx there), then the partner's own numbers ---------------- */
+/* ---------------- preview: the cards of the driver app (screens/ev-offers.tsx and loan-request.tsx there), then the partner's own numbers ---------------- */
 function Preview({ o, state, rolledAt, evs, onRoll, onClose }: { o: PartnerOffer; state: OfferState; rolledAt?: string; evs: EvModel[]; onRoll: (on: boolean) => void; onClose: () => void }) {
   const { files, error } = useOfferFiles()
   const own = files?.[o.id]
@@ -179,12 +180,16 @@ const Mark = ({ name }: { name: string }) => (
   </span>
 )
 
+/** The app speaks to the driver. */
+const forDriver = (s: string) => s.replace('their face', 'your face').replace('backs them', 'backs you')
+
 export function LoanPreview({ l, evs, heading = 'What the bank sent' }: { l: LoanProduct; evs: EvModel[]; heading?: string }) {
   const fits = evs.filter((m) => m.is_active && l.vehicle_types.includes(m.vehicle_type))
   const terms = [...l.term_months].sort((a, b) => a - b)
   const [evId, setEvId] = useState('')
   const [term, setTerm] = useState(terms[terms.length - 1])
   const ev = fits.find((m) => m.id === evId) ?? fits[0]
+  const papers = papersOf(l.documents_needed)
   // The same sums as packageOf() in the driver app
   const loan = ev ? Math.min(ev.price_usd * (1 - l.down_payment_pct / 100), l.max_amount_usd) : 0
   return (
@@ -218,13 +223,14 @@ export function LoanPreview({ l, evs, heading = 'What the bank sent' }: { l: Loa
               <div className="pk-top">
                 <Mark name={l.bank_name} />
                 <span>
-                  <b>{l.name}</b>
+                  <b>{l.bank_name}</b>
                   <small>
-                    {l.bank_name} · {rateOf(l)} a year
+                    {l.name} · {rateOf(l)} a year
                   </small>
                 </span>
               </div>
               <p className="pk-price">
+                {l.rate_max_pct > l.rate_min_pct && 'from '}
                 <b>{usd2(monthly(loan, l.rate_min_pct, term) / 30)}</b> a day
               </p>
               <dl className="pk-stats">
@@ -233,14 +239,38 @@ export function LoanPreview({ l, evs, heading = 'What the bank sent' }: { l: Loa
                   <dd>{usd(ev.price_usd - loan)}</dd>
                 </div>
                 <div>
-                  <dt>Loan</dt>
-                  <dd>{usd(loan)}</dd>
-                </div>
-                <div>
                   <dt>Months</dt>
                   <dd>{term}</dd>
                 </div>
               </dl>
+            </div>
+            <div className="pk-card pk-needs">
+              <b>What you need for this loan</b>
+              {papers.some((p) => p.photo) && (
+                <section>
+                  <b>Add photos in the app</b>
+                  <ul>
+                    {papers.filter((p) => p.photo).map((p) => (
+                      <li key={p.id}>{forDriver(p.label)}</li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+              <section>
+                <b>Sent for you</b>
+                <ul>
+                  <li>Grab earnings report</li>
+                  <li>Price paper for the EV</li>
+                </ul>
+              </section>
+              <section>
+                <b>Take to {l.bank_name} after it says yes</b>
+                <ul>
+                  {papers.some((p) => p.original) && <li>The original papers</li>}
+                  <li>Money you pay first: {usd(ev.price_usd - loan)}</li>
+                </ul>
+              </section>
+              <span className="pk-cta">Request loan</span>
             </div>
           </Phone>
         </>
@@ -253,14 +283,14 @@ export function LoanPreview({ l, evs, heading = 'What the bank sent' }: { l: Loa
           rows={[
             ['Interest a year', rateOf(l)],
             ['Biggest loan', usd(l.max_amount_usd)],
-            ['Time', terms.join(', ') + ' months'],
+            ['Driver can choose', terms.join(', ') + ' months'],
             ['Driver pays first', l.down_payment_pct + '%'],
             ['For', l.vehicle_types.map((v) => VEHICLE_LABEL[v]).join(', ')],
             ['Time with Grab', months(l.min_months_on_grab) + ' or more'],
             ['Rating', l.min_rating + ' or more'],
             ['Earns a month', l.min_monthly_earnings_usd ? usd(l.min_monthly_earnings_usd) + ' or more' : 'Any'],
             ['Most of earnings', l.max_share_pct + '%'],
-            ['Papers', l.documents_needed.map((x) => x.replaceAll('_', ' ')).join(', ') || 'None'],
+            ['Papers', papers.map((p) => p.label).join('; ') || 'None'],
             ['Answer in', `${l.answer_days} ${l.answer_days === 1 ? 'day' : 'days'}`],
           ]}
         />
@@ -277,22 +307,39 @@ export function EvPreview({ m, heading = 'What the EV maker sent' }: { m: EvMode
   return (
     <>
       <Phone>
-        <div className="pk-top">
-          <Mark name={m.maker_name} />
-          <span>
-            <b>{m.model_name}</b>
-            <small>
-              {m.maker_name} · price {usd(m.price_usd)}
-            </small>
-          </span>
-        </div>
         {plans.length ? (
           <>
-            <p className="pk-tags">
-              {m.trial_days > 0 && <span>{m.trial_days} days free trial</span>}
-              <span>{m.deposit_usd ? usd(m.deposit_usd) + ' deposit' : 'No deposit'}</span>
-            </p>
-            {plans.map((p) => (
+            <div className="pk-card">
+              <div className="pk-top">
+                <Mark name={m.maker_name} />
+                <span>
+                  <b>{m.maker_name}</b>
+                  <small>{[m.model_name, m.range_km && `${m.range_km} km`].filter(Boolean).join(' · ')}</small>
+                </span>
+              </div>
+              <p className="pk-price">
+                <b>{usd2(plans[0].price)}</b> a day
+              </p>
+              <dl className="pk-stats">
+                {plans[0].title === 'Rent' ? (
+                  <div>
+                    <dt>Free trial</dt>
+                    <dd>{m.trial_days ? `${m.trial_days} days` : 'None'}</dd>
+                  </div>
+                ) : (
+                  <div>
+                    <dt>Yours after</dt>
+                    <dd>{months(m.rtb_months!)}</dd>
+                  </div>
+                )}
+                <div>
+                  <dt>Deposit</dt>
+                  <dd>{m.deposit_usd ? usd(m.deposit_usd) : 'None'}</dd>
+                </div>
+              </dl>
+            </div>
+            {plans.length > 1 && <b>Give it back, or keep it?</b>}
+            {plans.length > 1 && plans.map((p) => (
               <div key={p.title} className="pk-card pk-plan">
                 <Art name={p.art} size={36} />
                 <span>

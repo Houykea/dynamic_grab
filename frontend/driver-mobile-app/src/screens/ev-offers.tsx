@@ -1,6 +1,6 @@
 // Try out EV: a Loan and a Rent tab, with one card for each bank or EV maker. Every price is a real offer.
 // Once Grab has checked the driver, the loan that suits them best comes first and is marked Recommended.
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { Pressable, View } from 'react-native'
 import { Asset } from '@/components/asset'
 import { Icon } from '@/components/icon'
@@ -17,9 +17,10 @@ const TABS: [Way, string][] = [
   ['rent', 'Rent'],
 ]
 
-function Tabs({ value, onChange, first }: { value: Way; onChange: (w: Way) => void; first: boolean }) {
+/** `mark`: the tab with the driver's request gets a dot. */
+export function WayTabs({ value, onChange, mark }: { value: Way; onChange: (w: Way) => void; mark?: Way }) {
   return (
-    <View className="flex-row gap-3 border-b border-line" style={{ marginHorizontal: -16, marginTop: first ? -12 : 0, paddingHorizontal: 16, paddingBottom: 14 }}>
+    <View className="flex-row gap-3 border-b border-line" style={{ marginHorizontal: -16, marginTop: -12, paddingHorizontal: 16, paddingBottom: 14 }}>
       {TABS.map(([way, label]) => {
         const on = way === value
         return (
@@ -28,12 +29,13 @@ function Tabs({ value, onChange, first }: { value: Way; onChange: (w: Way) => vo
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
             onPress={() => onChange(way)}
-            className="flex-1 items-center justify-center"
+            className="flex-1 flex-row items-center justify-center gap-2"
             style={{ minHeight: 48, borderRadius: 14, borderWidth: 1.5, borderColor: on ? GREEN : '#DDE5DF', backgroundColor: on ? GREEN : '#fff' }}
           >
             <Text weight="semibold" style={{ color: on ? '#fff' : '#17261d' }}>
               {label}
             </Text>
+            {mark === way && <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: on ? '#FFC72C' : GREEN }} />}
           </Pressable>
         )
       })}
@@ -53,11 +55,13 @@ type CardProps = {
   daily: number
   kind: Kind
   facts: [name: string, value: string][]
+  /** What the driver can still choose on the next page */
+  choice?: string
   onPress: () => void
 }
 
 /** Who offers it on top, what it costs in the middle, and an arrow to open it. */
-function OfferCard({ id, name, sub, recommended, why, off, from, daily, kind, facts, onPress }: CardProps) {
+function OfferCard({ id, name, sub, recommended, why, off, from, daily, kind, facts, choice, onPress }: CardProps) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -111,6 +115,11 @@ function OfferCard({ id, name, sub, recommended, why, off, from, daily, kind, fa
             <Icon name="chevron" size={22} color="#fff" />
           </View>
         </View>
+        {!!choice && (
+          <Text className="text-sm text-muted" style={{ marginTop: -2 }}>
+            {choice}
+          </Text>
+        )}
       </View>
     </Pressable>
   )
@@ -131,6 +140,7 @@ function Loans() {
   const model = evs.find((m) => m.id === modelId) ?? evs[0]
   if (!model) return <Nothing>No bank has an EV loan now. You can rent one instead.</Nothing>
 
+  const choiceOf = (months: number[]) => (months.length > 1 ? t('You can choose: {l} months', { l: [...months].sort((a, b) => a - b).join(', ') }) : undefined)
   const { fit, other } = record ? rankPackages(products, model, null, record) : { fit: [], other: [] }
   return (
     <>
@@ -155,6 +165,7 @@ function Loans() {
               [t('Pay first'), usd(k.down)],
               [t('Months'), String(k.term)],
             ]}
+            choice={choiceOf(k.product.months)}
             onPress={() => nav.loan(k.product.id, model.id, k.term)}
           />
         )
@@ -181,6 +192,7 @@ function Loans() {
                     [t('Pay first'), usd(model.price - Math.min(model.price * (1 - p.downPct / 100), p.amountMax))],
                     [t('Months'), String(months)],
                   ]}
+                  choice={choiceOf(p.months)}
                   onPress={() => nav.loan(p.id, model.id, months)}
                 />
               )
@@ -219,13 +231,4 @@ function Rentals() {
   ))
 }
 
-/** `first`: right under the title bar */
-export function EvOffers({ first = true }: { first?: boolean }) {
-  const [way, setWay] = useState<Way>('loan')
-  return (
-    <>
-      <Tabs value={way} onChange={setWay} first={first} />
-      {way === 'loan' ? <Loans /> : <Rentals />}
-    </>
-  )
-}
+export const EvOffers = ({ way }: { way: Way }) => (way === 'loan' ? <Loans /> : <Rentals />)

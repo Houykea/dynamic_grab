@@ -1,5 +1,5 @@
 // The server, made up: every answer the app needs, without a backend. Used while MOCK is on (data/sample).
-// It keeps one driver on this phone or browser. Grab, the bank and the EV maker "answer" by themselves after some seconds.
+// It keeps one driver on this phone or browser, who Grab has already checked. The bank and the EV maker "answer" by themselves after some seconds.
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { makerDaily, packageOf, type MakerPlan } from '@/data/loans'
 import { SAMPLE, sampleRecord } from '@/data/sample'
@@ -9,7 +9,6 @@ import { askDevAgent } from './dev-agent'
 import { answer } from './mock-agent'
 
 const CODE = '123456'
-const CHECK = 8 // seconds until Grab has checked a new driver
 /** What happens to a request, and after how many seconds. Picking up the EV waits for the tester. */
 const LOAN: [Status, number][] = [['sent_to_bank', 0], ['bank_review', 5], ['approved', 15], ['preparing', 25], ['ready', 35]]
 const RENT: [Status, number][] = [['sent_to_maker', 0], ['approved', 10], ['preparing', 20], ['ready', 30]]
@@ -19,14 +18,16 @@ const STAGE: Record<Status, Stage> = {
 }
 
 type Asked = { id: string; plan: 'loan' | MakerPlan; productId: string | null; modelId: string; term: number; photos?: number; at: number; cancelledAt?: number; pickedUpAt?: number }
-type State = { in: boolean; profile: Omit<Profile, 'status' | 'record' | 'note'>; checked: number | null; asked: Asked[]; turns: AgentChat['turns'] }
+type State = { in: boolean; profile: Omit<Profile, 'status' | 'record' | 'note'>; checked: number; asked: Asked[]; turns: AgentChat['turns'] }
 
-/** `checked`: when Grab is done with the check, in ms. null: the driver has not asked yet. */
+/** `checked`: when Grab checked the driver, in ms. A new account counts as checked at once, so there is no waiting step. */
 const firstState = (): State => ({ in: true, profile: { name: 'Dara Sok', phone: '+85512345678', grabDriverId: 'KH-DEMO-01', area: 'Phnom Penh', vehicle: 'tuktuk' }, checked: 0, asked: [], turns: [] })
 
 const KEY = 'mock-server'
+/** Accounts saved while there was still a check to wait for. */
+const ready = (s: State): State => ({ ...s, checked: s.checked ?? 0 })
 let loading: Promise<State> | null = null
-const load = () => (loading ??= AsyncStorage.getItem(KEY).then((s) => (s ? (JSON.parse(s) as State) : firstState()), firstState))
+const load = () => (loading ??= AsyncStorage.getItem(KEY).then((s) => (s ? ready(JSON.parse(s) as State) : firstState()), firstState))
 async function save(next: State) {
   loading = Promise.resolve(next)
   await AsyncStorage.setItem(KEY, JSON.stringify(next)).catch(() => {})
@@ -77,9 +78,8 @@ function requestOf(a: Asked): Request {
 const ended = (r: Request) => ['cancelled', 'declined', 'active'].includes(r.stage)
 
 function viewOf(s: State): DriverView {
-  const done = s.checked !== null && Date.now() >= s.checked
   return {
-    profile: { ...s.profile, grabDriverId: done ? (s.profile.grabDriverId ?? 'KH-DEMO-02') : null, note: null, status: s.checked === null ? 'new' : done ? 'verified' : 'pending', record: done ? sampleRecord(s.checked!) : null },
+    profile: { ...s.profile, grabDriverId: s.profile.grabDriverId ?? 'KH-DEMO-02', note: null, status: 'verified', record: sampleRecord(s.checked) },
     requests: s.asked.map(requestOf),
     products: SAMPLE.products,
     models: SAMPLE.models,
@@ -88,8 +88,7 @@ function viewOf(s: State): DriverView {
 }
 
 function ask(s: State, m: { plan: 'loan' | MakerPlan; productId?: string; modelId: string; term?: number; papers?: string[] }): State {
-  const { record, status } = viewOf(s).profile
-  if (!record) throw no(status === 'new' ? 'Ask Grab to check your account first.' : 'Grab is still checking your account.')
+  const record = sampleRecord(s.checked)
   if (s.asked.some((a) => !ended(requestOf(a)))) throw no('You already sent a request. Wait for the answer first.')
   const model = SAMPLE.models.find((x) => x.id === m.modelId)
   if (!model) throw no('This EV is not available now.')
@@ -115,12 +114,12 @@ async function handle(path: string, body: unknown): Promise<unknown> {
     case '/register/finish': {
       const f = body as RegisterForm & { code: string }
       rightCode(f.code)
-      await save({ in: true, profile: { name: `${f.firstName} ${f.lastName}`.trim(), phone: f.phone, grabDriverId: null, area: f.city, vehicle: 'tuktuk' }, checked: null, asked: [], turns: [] })
+      await save({ in: true, profile: { name: `${f.firstName} ${f.lastName}`.trim(), phone: f.phone, grabDriverId: null, area: f.city, vehicle: 'tuktuk' }, checked: Date.now(), asked: [], turns: [] })
       return {}
     }
     case '/signup': {
       const f = body as SignUp
-      await save({ in: true, profile: { name: f.name, phone: f.phone, grabDriverId: null, area: f.area, vehicle: f.vehicle }, checked: null, asked: [], turns: [] })
+      await save({ in: true, profile: { name: f.name, phone: f.phone, grabDriverId: null, area: f.area, vehicle: f.vehicle }, checked: Date.now(), asked: [], turns: [] })
       return {}
     }
     // Any phone number or password signs in, as the driver Grab already checked
@@ -145,8 +144,6 @@ async function handle(path: string, body: unknown): Promise<unknown> {
       return {}
     case '/password':
       return {}
-    case '/ask':
-      return change({ ...s, checked: Date.now() + CHECK * 1000 })
     case '/profile':
       return change({ ...s, profile: { ...s.profile, ...(body as object) } })
     case '/apply':

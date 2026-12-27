@@ -5,14 +5,14 @@ import { Pressable, View } from 'react-native'
 import { Glass } from '@/components/glass'
 import { Icon } from '@/components/icon'
 import { Logo } from '@/components/logo'
-import { BigButton, Chip, Confirm, Fact, GREEN, GlassTabs, LangToggle, Problem, RED, Screen, Section, StatRow } from '@/components/page'
+import { BigButton, Chip, Confirm, Fact, GREEN, LangToggle, Problem, RED, Screen, Section, StatRow } from '@/components/page'
 import { Road } from '@/components/road'
 import { Text } from '@/components/text'
 import { docOf, makerDaily, packageOf, rankPackages, rateText, usd, usd2, type MakerPlan, type Model, type Offer, type Package } from '@/data/loans'
 import { currentOf, inProgress } from '@/data/requests'
 import type { Repayment, Request, Stage } from '@/lib/api'
 import { useT } from '@/lib/i18n'
-import { nav, wayOf } from '@/lib/nav'
+import { nav, wayOf, type Way } from '@/lib/nav'
 import { useDriver, useCheckedView } from '@/lib/store'
 import { cn } from '@/lib/utils'
 import { useSend } from '@/screens/auth'
@@ -103,7 +103,8 @@ export const SAY: Record<Stage, string> = {
 
 export { currentOf, inProgress }
 
-export function RequestTracker({ r }: { r: Request }) {
+/** `onWay`: opens the other tab, when this is on Try out EV. */
+export function RequestTracker({ r, onWay = nav.ev }: { r: Request; onWay?: (way: Way) => void }) {
   const { products, models, record } = useCheckedView()
   const { cancel } = useDriver()
   const { busy, problem, send } = useSend()
@@ -221,7 +222,7 @@ export function RequestTracker({ r }: { r: Request }) {
         <View className="gap-2">
           {reason && <Text className="text-muted">{t('Reason: {r}', { r: reason })}</Text>}
           {next && <BigButton label={t('Try {bank}: {amt} a day', { bank: next.product.bank, amt: usd2(next.high) })} onPress={() => nav.loan(next.product.id, next.model.id, next.term)} />}
-          <BigButton outline label={bankPath ? 'Try the EV maker' : 'Try a bank loan'} onPress={() => nav.ev(bankPath ? 'rent' : 'loan')} />
+          <BigButton outline label={bankPath ? 'Try the EV maker' : 'Try a bank loan'} onPress={() => onWay(bankPath ? 'rent' : 'loan')} />
         </View>
       )}
     </Glass>
@@ -320,6 +321,25 @@ export function PlanCard({ plan, o, onPress }: { plan: MakerPlan; o: Offer; onPr
 
 const specs = (m: Model) => [m.maker, m.range && `${m.range} km`, m.battery && `${m.battery} kWh`].filter(Boolean).join(' · ')
 
+/** One number of months the bank allows, with what it costs. Three fit next to each other, more go below. */
+function MonthChoice({ k, on, onPress }: { k: Package; on: boolean; onPress: () => void }) {
+  const { t } = useT()
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityState={{ checked: on }}
+      onPress={onPress}
+      className="items-center justify-center active:opacity-80"
+      style={{ flexGrow: 1, flexBasis: '30%', minHeight: 60, borderRadius: 14, borderWidth: 1.5, paddingHorizontal: 4, borderColor: on ? GREEN : '#DDE5DF', backgroundColor: on ? GREEN : '#fff' }}
+    >
+      <Text weight="semibold" style={{ fontSize: 15, lineHeight: 22, color: on ? '#fff' : '#17261d' }}>
+        {t('{n} months', { n: k.term })}
+      </Text>
+      <Text numberOfLines={1} className="text-center" style={{ fontSize: 12, lineHeight: 18, color: on ? '#fff' : '#66756c' }}>{`${usd2(k.low)} ${t('a day')}`}</Text>
+    </Pressable>
+  )
+}
+
 /** Everything a driver should know before applying: cost per day, whether they qualify, documents and next steps. */
 export function LoanDetail() {
   const { id, model: modelParam, term: termParam } = useLocalSearchParams<{ id: string; model: string; term: string }>()
@@ -356,13 +376,13 @@ export function LoanDetail() {
       right={<LangToggle />}
       footer={
         inProgress(mine) ? (
-          <Applied r={mine!} />
+          <Applied r={mine!} here={mine!.productId === product.id && mine!.modelId === model.id} />
         ) : (
           <BigButton label="Request loan" disabled={!canApply} onPress={() => nav.loanRequest(product.id, model.id, k.term)} />
         )
       }
     >
-      <Road way="loan" at={3} title="Check it, then apply" />
+      <Road way="loan" at={1} title="Check it, then apply" />
       {/* 1. Lender, vehicle and price */}
       <Glass tint strong style={{ padding: 18, gap: 12 }}>
         <View className="flex-row items-center gap-3">
@@ -387,11 +407,23 @@ export function LoanDetail() {
       </Glass>
 
       {/* 2. What it costs each day */}
-      <Section title="What you pay each day">
-        <GlassTabs items={months.map((m) => t('{n} months', { n: m }))} value={t('{n} months', { n: k.term })} onChange={(l) => setTerm(months.find((m) => t('{n} months', { n: m }) === l)!)} />
-        <Text weight="bold" className="text-4xl text-primary">
-          {dailyText(k)}
-        </Text>
+      <Section title={months.length > 1 ? 'Choose how many months' : 'What you pay'}>
+        {months.length > 1 && (
+          <>
+            <Text className="text-sm text-muted">More months: you pay less each day. Fewer months: you pay less interest.</Text>
+            <View accessibilityRole="radiogroup" className="flex-row flex-wrap gap-2">
+              {months.map((m) => (
+                <MonthChoice key={m} k={packageOf(product, model, m, null, record)} on={m === k.term} onPress={() => setTerm(m)} />
+              ))}
+            </View>
+          </>
+        )}
+        <View className="flex-row flex-wrap items-baseline gap-x-2">
+          <Text weight="bold" className="text-4xl text-primary">
+            {dailyText(k)}
+          </Text>
+          <Text className="text-muted">a day</Text>
+        </View>
         <Text className="text-sm text-muted">
           {t('Interest in total: {a}', { a: k.interest[0].toFixed(0) === k.interest[1].toFixed(0) ? usd(k.interest[0]) : `${usd(k.interest[0])}–${usd(k.interest[1])}` })}
         </Text>
@@ -435,14 +467,15 @@ export function LoanDetail() {
   )
 }
 
-/** After applying: one line, and the way to follow it. */
-export function Applied({ r }: { r: Request }) {
+/** Instead of the button to apply, while a request is open. `here`: it is for this very offer. */
+export function Applied({ r, here }: { r: Request; here: boolean }) {
   const { t } = useT()
   return (
     <View className="gap-2">
-      <Text weight="bold" className="text-center text-lg text-primary">
-        {t('✓ Sent to {p}', { p: r.partner })}
+      <Text weight="bold" className={cn('text-center text-lg', here ? 'text-primary' : 'text-ink')}>
+        {t(here ? '✓ Sent to {p}' : 'You already asked {p}', { p: r.partner })}
       </Text>
+      {!here && <Text className="text-center text-sm text-muted">{r.canCancel ? 'To ask for this one, cancel that request first.' : 'You can ask for another one after you get that EV.'}</Text>}
       <BigButton outline label={t('See my request')} onPress={() => nav.request(wayOf(r.plan))} />
     </View>
   )
@@ -484,7 +517,7 @@ export function OfferDetail() {
       right={<LangToggle />}
       footer={
         inProgress(mine) ? (
-          <Applied r={mine!} />
+          <Applied r={mine!} here={mine!.plan === plan && mine!.modelId === model.id} />
         ) : (
           <>
             <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: ok }} onPress={() => setOk(!ok)} className="min-h-12 flex-row items-center gap-3">

@@ -1,9 +1,11 @@
 import * as ImagePicker from 'expo-image-picker'
+import { router, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
 import { Image, Pressable, TextInput, View } from 'react-native'
 import { Screen as Page } from '@/components/page'
 import { PictureBanner } from '@/demo/components/banner'
-import { nav as main, wayOf } from '@/lib/nav'
+import { wayOf, type Way } from '@/lib/nav'
+import { useView } from '@/lib/store'
 import { Bar } from '@/demo/components/compare'
 import { Screen } from '@/demo/components/screen'
 import { Bullets, Pill, Segmented, Success } from '@/demo/ui/bits'
@@ -18,8 +20,8 @@ import { keptEV, keptLPG } from '@/demo/data/rides'
 import { riel } from '@/demo/data/types'
 import { EV_MODELS, type Vehicle } from '@/demo/data/vehicle'
 import { useT } from '@/lib/i18n'
-import { EvOffers } from '@/screens/ev-offers'
-import { PLAN_TITLE, RequestTracker, inProgress } from '@/screens/loans'
+import { EvOffers, WayTabs } from '@/screens/ev-offers'
+import { RequestTracker, currentOf, inProgress } from '@/screens/loans'
 import { nav, useDemo } from '@/demo/store'
 import { MOCK } from '@/data/sample'
 import { cn } from '@/lib/utils'
@@ -152,27 +154,41 @@ function Register({ vehicle, onSubmit }: { vehicle: Vehicle; onSubmit: (v: Vehic
 
 export function TryEV() {
   const { t } = useT()
-  const { vehicle, setVehicle, tryStep: step, setTryStep: setStep, request, discount } = useDemo()
+  const { vehicle, setVehicle, tryStep: step, setTryStep: setStep, discount } = useDemo()
+  const { requests } = useView()
+  // The tab is in the address, so every link opens the right one. Without it: loans first
+  const way: Way = useLocalSearchParams<{ way?: string }>().way === 'rent' ? 'rent' : 'loan'
+  const setWay = (w: Way) => router.setParams({ way: w })
   // The driver's own EV is only shown to be added; asking for one is real
   const demo = step === 'register' || step === 'done'
 
-  const asked = request && (inProgress(request) || request.stage === 'active') ? request : null
+  // A request only takes the place of the offers on its own tab. The other tab stays open to look around
+  const mine = currentOf(requests)
+  const waiting = inProgress(mine) ? mine : null
+  const here = requests.filter((r) => wayOf(r.plan) === way && (r === mine || r.repayment))
+  const taken = here.some((r) => inProgress(r) || r.stage === 'active')
   const back = () => (demo ? setStep('ways') : nav.pop())
   const title = { ways: 'Try out EV', register: 'Add your EV', done: 'EV submitted' }[step]
 
   return (
     <Page title={title} onBack={back} right={demo || MOCK ? <DemoTag /> : undefined}>
-      {/* Once they asked for a loan or rental, or have the EV, the page is about that. The offers come back after a no or a cancel */}
-      {step === 'ways' && asked && <RequestTracker r={asked} />}
-      {step === 'ways' && !asked && (
+      {step === 'ways' && (
         <>
-          {request && (
+          <WayTabs value={way} onChange={setWay} mark={waiting ? wayOf(waiting.plan) : undefined} />
+          {waiting && wayOf(waiting.plan) !== way && (
             <Group>
-              <Row icon="bank" title="See my request" sub={`${t(PLAN_TITLE[request.plan])} · ${request.partner}`} onPress={() => main.ev(wayOf(request.plan))} />
+              <Row icon="bank" title={t('You already asked {p}', { p: waiting.partner })} sub="You can look here, but only one request at a time." onPress={() => setWay(wayOf(waiting.plan))} />
             </Group>
           )}
-          <EvOffers first={!request} />
-          <Text className="text-center text-sm text-muted">Nothing is sent until you apply.</Text>
+          {here.map((r) => (
+            <RequestTracker key={r.id} r={r} onWay={setWay} />
+          ))}
+          {!taken && (
+            <>
+              <EvOffers way={way} />
+              <Text className="text-center text-sm text-muted">Nothing is sent until you apply.</Text>
+            </>
+          )}
         </>
       )}
       {step === 'register' && (
