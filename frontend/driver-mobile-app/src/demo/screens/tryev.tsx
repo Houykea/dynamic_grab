@@ -166,7 +166,7 @@ export function TryEV() {
   const mine = currentOf(requests)
   const waiting = inProgress(mine) ? mine : null
   const here = requests.filter((r) => wayOf(r.plan) === way && (r === mine || r.repayment))
-  const taken = here.some((r) => inProgress(r) || r.stage === 'active')
+  const taken = here.some((r) => r.stage === 'active') // a waiting request does not hide the offers
   const back = () => (demo ? setStep('ways') : nav.pop())
   const title = { ways: 'Try out EV', register: 'Add your EV', done: 'EV submitted' }[step]
 

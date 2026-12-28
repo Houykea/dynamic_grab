@@ -13,7 +13,7 @@ import { currentOf, inProgress } from '@/data/requests'
 import { MOCK } from '@/data/sample'
 import { nav as go } from '@/demo/store'
 import { DemoTag } from '@/demo/ui/tag'
-import type { GrabRecord } from '@/lib/api'
+import type { GrabRecord, Request } from '@/lib/api'
 import { useT } from '@/lib/i18n'
 import { nav } from '@/lib/nav'
 import { setPassport, setPhoto, slotsOf, usePapers, type Slot } from '@/lib/papers'
@@ -279,13 +279,85 @@ function PhotoMenu({ slot, title, count, has, onAdded, onClose }: { slot: Slot; 
   )
 }
 
+/** One line of the "what next" list: done, happening now, or still to come. */
+function Next({ state, title, note, last }: { state: 'done' | 'now' | 'later'; title: string; note?: string; last?: boolean }) {
+  return (
+    <View className="flex-row gap-3">
+      <View className="items-center">
+        <View className="items-center justify-center rounded-full" style={{ width: 28, height: 28, borderWidth: 2, borderColor: state === 'later' ? '#C9D3CC' : state === 'now' ? '#C98A1B' : GREEN, backgroundColor: state === 'done' ? GREEN : '#fff' }}>
+          {state === 'done' ? <Icon name="check" size={16} color="#fff" /> : <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: state === 'now' ? '#C98A1B' : '#C9D3CC' }} />}
+        </View>
+        {!last && <View style={{ flex: 1, width: 2, marginVertical: 2, backgroundColor: state === 'done' ? GREEN : '#DDE5DF' }} />}
+      </View>
+      <View className="flex-1" style={{ paddingBottom: last ? 0 : 14 }}>
+        <Text weight={state === 'later' ? 'regular' : 'bold'} className={state === 'later' ? 'text-muted' : ''}>
+          {title}
+        </Text>
+        {!!note && <Text className="text-sm text-muted">{note}</Text>}
+      </View>
+    </View>
+  )
+}
+
+/** After the request is sent: it is finished, what the bank is doing, what comes next, and the report the bank sees. */
+function Finished({ product, request, record, down, maker, photos }: { product: Product; request: Request; record: GrabRecord; down: number; maker: string; photos: number }) {
+  const { t, date } = useT()
+  const [report, setReport] = useState(false)
+  const waiting = request.stage === 'bank_review'
+  return (
+    <View className="gap-4">
+      <View className="items-center gap-2 rounded-3xl px-4 py-5" style={{ backgroundColor: '#F5F8F5' }}>
+        <View className="items-center justify-center rounded-full bg-primary" style={{ width: 56, height: 56 }}>
+          <Icon name="check" size={32} color="#fff" />
+        </View>
+        <Text weight="bold" className="text-center text-xl">
+          {t('Request finished')}
+        </Text>
+        <Text className="text-center text-muted">{t('We sent your request to {p}.', { p: product.bank })}</Text>
+        <View className="flex-row items-center gap-2 rounded-full px-3 py-1" style={{ backgroundColor: waiting ? '#FBF1DC' : '#DDEFE3' }}>
+          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: waiting ? '#C98A1B' : GREEN }} />
+          <Text weight="semibold" className="text-sm">
+            {t(waiting ? 'Pending from {p}' : 'Answered by {p}', { p: product.bank })}
+          </Text>
+        </View>
+      </View>
+
+      <Section title={t('What next')}>
+        <View>
+          <Next state="done" title={t('You sent your request')} note={date(request.sentAt, { day: 'numeric', month: 'short' })} />
+          <Next state={waiting ? 'now' : 'done'} title={t('{p} is checking it', { p: product.bank })} note={t('It takes about {n} days. We will tell you in your Inbox.', { n: product.approvalDays })} />
+          <Next state="later" last title={t('Go to the bank')} note={t('Only after {p} says yes', { p: product.bank })} />
+        </View>
+      </Section>
+
+      <Section title={t('Your request report')}>
+        <View className="gap-1.5">
+          <Fact name={t('Bank')} value={product.bank} />
+          <Fact name={t('Loan')} value={usd(request.loan?.amount ?? 0)} />
+          <Fact name={t('Photos sent')} value={String(request.photos ?? photos)} />
+        </View>
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: report }} onPress={() => setReport(!report)} className="min-h-11 flex-row items-center gap-2 active:opacity-70">
+          <Text weight="semibold" className="flex-1 text-primary">
+            {t(report ? 'Hide earnings report' : 'See earnings report')}
+          </Text>
+          <Icon name={report ? 'up' : 'down'} size={20} color={GREEN} />
+        </Pressable>
+        {report && <EarningsReport record={record} />}
+      </Section>
+
+      <Section title={t('Take to the bank after yes')}>
+        <VisitBank product={product} down={down} maker={maker} />
+      </Section>
+    </View>
+  )
+}
 /** Two short steps, one open at a time: the photos, then what the bank sees. The visit comes after the bank says yes. */
 export function LoanRequest() {
   const { id, model: modelId, term } = useLocalSearchParams<{ id: string; model: string; term: string }>()
   const { t } = useT()
   const { applyLoan } = useDriver()
   const { busy, problem, send } = useSend()
-  const { products, models, requests, record } = useCheckedView()
+  const { products, models, requests, record, profile } = useCheckedView()
   const { photos, passport } = usePapers()
   const [ok, setOk] = useState(false)
   const [missed, setMissed] = useState(false)
@@ -315,7 +387,7 @@ export function LoanRequest() {
   const all = papers.flatMap((p) => p.slots)
   const missing = all.filter((x) => !photos[x.slot.id])
   const left = missing.length
-  const next = left ? 1 : 2
+  const next = left ? 2 : 3
   const open = picked ?? (sent ? 0 : next)
   const toggle = (n: number) => setPicked(open === n ? 0 : n)
   const added = () => {
@@ -326,6 +398,11 @@ export function LoanRequest() {
     if (fresh && !after.length) setPicked(null)
   }
   const submit = () => {
+    // Photos first: open the step and ask for the next missing one
+    if (left) {
+      setPicked(2)
+      return setAsking(missing[0])
+    }
     if (!ok) return setMissed(true)
     send(() => applyLoan(product.id, model.id, k.term, all.map((x) => x.slot.id)))
   }
@@ -338,8 +415,6 @@ export function LoanRequest() {
       footer={
         sent || busyElsewhere ? (
           <Applied r={mine!} here={sent} />
-        ) : left ? (
-          <BigButton label={t(left === all.length ? 'Add {n} photos' : 'Continue: {n} photos left', { n: left })} disabled={k.fails.length > 0} onPress={() => setAsking(missing[0])} />
         ) : (
           <>
             <Pressable
@@ -358,7 +433,8 @@ export function LoanRequest() {
             </Pressable>
             {missed && <Problem text="Tick the box first." />}
             {!!problem && <Problem text={problem} />}
-            <BigButton label={busy ? 'Sending…' : t('Send to {b}', { b: product.bank })} disabled={busy || k.fails.length > 0} onPress={submit} />
+            {left > 0 && <Text className="text-center text-sm text-muted">{t('Add {n} photos first', { n: left })}</Text>}
+            <BigButton label={busy ? 'Sending…' : t('Send request to {b}', { b: product.bank })} disabled={busy || k.fails.length > 0} onPress={submit} />
           </>
         )
       }
@@ -373,8 +449,21 @@ export function LoanRequest() {
         </View>
       </View>
 
+      {sent ? (
+        <Finished product={product} request={mine!} record={record} down={k.down} maker={model.maker} photos={all.length} />
+      ) : (
       <View>
-        <Step n={1} title={t('Your photos')} note={left ? t('{a} of {b} added', { a: all.length - left, b: all.length }) : t('All {n} added', { n: all.length })} done={!left} open={open === 1} onToggle={() => toggle(1)}>
+        <Step n={1} title={t('Your details')} note={t('From your Grab account')} done open={open === 1} onToggle={() => toggle(1)}>
+          <View className="gap-1.5">
+            <Fact name={t('Name')} value={profile.name} />
+            <Fact name={t('Phone')} value={profile.phone} />
+            <Fact name={t('Area')} value={profile.area} />
+            {!!profile.grabDriverId && <Fact name={t('Grab driver ID')} value={profile.grabDriverId} />}
+          </View>
+          <Text className="text-sm text-muted">{t('We filled this in for you. Your ID number is read from your ID card photo.')}</Text>
+        </Step>
+
+        <Step n={2} title={t('Your photos')} note={left ? t('{a} of {b} added', { a: all.length - left, b: all.length }) : t('All {n} added', { n: all.length })} done={!left} open={open === 2} onToggle={() => toggle(2)}>
           {papers.map(({ d, name, hint, slots }) => (
             <View key={d} className="flex-row items-center gap-3 border-t border-line pt-3">
               <View className="flex-1">
@@ -396,7 +485,7 @@ export function LoanRequest() {
           {MOCK && <Text className="text-xs text-muted">Demo: your photos stay on this phone. No bank gets them.</Text>}
         </Step>
 
-        <Step n={2} title={t('Your earnings report')} note={sent ? t('Sent to {b}', { b: product.bank }) : t('See what {p} will see', { p: product.bank })} done={sent} open={open === 2} onToggle={() => toggle(2)}>
+        <Step n={3} last title={t('Your earnings report')} note={sent ? t('Sent to {b}', { b: product.bank }) : t('See what {p} will see', { p: product.bank })} done={sent} open={open === 3} onToggle={() => toggle(3)}>
           <EarningsReport record={record} />
           <Text className="text-sm text-muted">{t('Grab made this from your trips. {p} sees only this and your photos.', { p: product.bank })}</Text>
           <Pressable accessibilityRole="link" onPress={() => go.push('support')} className="min-h-11 justify-center self-start active:opacity-70">
@@ -406,11 +495,8 @@ export function LoanRequest() {
           </Pressable>
         </Step>
 
-        <Step n={3} last title={t('Go to the bank')} note={t('Later, after {p} says yes', { p: product.bank })} done={false} open={open === 3} onToggle={() => toggle(3)}>
-          <Text className="text-sm text-muted">{t('Wait until {p} says yes. It takes about {n} days. Then take:', { p: product.bank, n: product.approvalDays })}</Text>
-          <VisitBank product={product} down={k.down} maker={model.maker} />
-        </Step>
       </View>
+      )}
       {asking && (
         <PhotoMenu
           key={asking.slot.id}

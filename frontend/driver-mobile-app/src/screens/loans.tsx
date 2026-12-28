@@ -129,6 +129,7 @@ export function RequestTracker({ r, onWay = nav.ev }: { r: Request; onWay?: (way
             {PLAN_TITLE[r.plan]}
           </Text>
           <Text className="text-sm text-muted">{`${r.partner} · ${r.model}`}</Text>
+          <Text className="text-xs text-muted">{t('Sent {d}', { d: date(r.sentAt, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) })}</Text>
         </View>
       </View>
       <View className="flex-row">

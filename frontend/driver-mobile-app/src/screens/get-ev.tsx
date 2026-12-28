@@ -67,7 +67,7 @@ function PickEv({ way, title, priceOf }: { way: Way; title: string; priceOf: (m:
   const other: Way = way === 'loan' ? 'rent' : 'loan'
 
   // One request at a time: until there is an answer, this page is about that request
-  const choosing = !waiting || wayOf(waiting.plan) !== way
+  const choosing = true
   return (
     <Screen
       title={TITLE[way]}

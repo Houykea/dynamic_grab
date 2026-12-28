@@ -92,7 +92,7 @@ export function Inbox() {
   const [query, setQuery] = useState('')
   useEffect(sawNews, [sawNews])
   const has = (...texts: string[]) => texts.join(' ').toLowerCase().includes(query.trim().toLowerCase())
-  const when = (at: string) => date(at, new Date(at).toDateString() === new Date().toDateString() ? { hour: '2-digit', minute: '2-digit' } : { day: 'numeric', month: 'short' })
+  const when = (at: string) => date(at, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
   const news = newsOf(view)
     .map((n) => ({ ...n, title: t(n.text, n.vars), sub: [n.about && `${t(n.about[0])} · ${n.about[1]}`, n.more && t(n.more[0], n.more[1])].filter(Boolean).join('\n') }))
     .filter((n) => tab !== 'Promos' && has(n.title, n.sub))
