@@ -17,7 +17,7 @@ import { ApiError, api, type AgentAction, type AgentCard, type AgentChat, type A
 import { useAgentNews } from '@/lib/agent-news'
 import { answer } from '@/lib/mock-agent'
 import { useT } from '@/lib/i18n'
-import { nav, wayOf } from '@/lib/nav'
+import { nav } from '@/lib/nav'
 import { useView } from '@/lib/store'
 import { Bubble, StatusCard, Steps, TurnCard } from '@/screens/agent-cards'
 import type { News } from '@/screens/inbox'
@@ -50,8 +50,7 @@ function cardOf(x: AgentTurn): AgentCard | undefined {
 function Action({ a }: { a: AgentAction }) {
   const { t } = useT()
   const request = currentOf(useView().requests)
-  // The tab their request is on
-  if (a.type === 'page') return <BigButton outline label={PAGES[a.page][0]} onPress={a.page === 'my_request' && request ? () => nav.ev(wayOf(request.plan)) : PAGES[a.page][1]} />
+  if (a.type === 'page') return <BigButton outline label={PAGES[a.page][0]} onPress={a.page === 'my_request' && request ? () => nav.status(request.id) : PAGES[a.page][1]} />
   const day = a.dailyLow === a.daily ? usd2(a.daily) : `${usd2(a.dailyLow)}–${usd2(a.daily)}`
   return (
     <Card className="gap-3">
@@ -336,7 +335,7 @@ export function Assistant() {
             </View>
             <View className="flex-row gap-2">
               <Chip wide label={t(open ? 'How is my application?' : 'What papers do I need?')} run={() => ask(t(open ? 'Where is my request?' : 'What papers do I need?'))} />
-              <Chip wide label={t(open ? 'Track my loan' : 'Talk to a person')} run={open ? () => nav.ev(wayOf(request!.plan)) : talk} />
+              <Chip wide label={t(open ? 'Track my loan' : 'Talk to a person')} run={open ? () => nav.status(request!.id) : talk} />
             </View>
           </Enter>
         </View>

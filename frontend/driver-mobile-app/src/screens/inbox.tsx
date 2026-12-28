@@ -12,7 +12,7 @@ import { Empty, Segmented } from '@/demo/ui/bits'
 import { DemoTag } from '@/demo/ui/tag'
 import type { DriverView, GrabRecord, Status } from '@/lib/api'
 import { useT } from '@/lib/i18n'
-import { nav, wayOf, type Way } from '@/lib/nav'
+import { nav } from '@/lib/nav'
 import { OWN, useDriver, useView } from '@/lib/store'
 import { PLAN_TITLE } from '@/screens/loans'
 
@@ -29,7 +29,7 @@ const WHAT: Record<Status, string> = {
   cancelled: 'The request was cancelled.',
 }
 
-export type News = { key: string; /** The driver did this themself */ own?: boolean; at: string; icon: IconName; text: string; vars: Record<string, string>; about?: [plan: string, partner: string]; way?: Way; more?: [text: string, vars: Record<string, string>] }
+export type News = { key: string; /** The driver did this themself */ own?: boolean; at: string; icon: IconName; text: string; vars: Record<string, string>; about?: [plan: string, partner: string]; /** The request it is about */ request?: string; more?: [text: string, vars: Record<string, string>] }
 
 export function newsOf({ requests, record }: Pick<DriverView, 'requests'> & { record: GrabRecord | null }): News[] {
   const all: News[] = requests.flatMap((r) =>
@@ -42,7 +42,7 @@ export function newsOf({ requests, record }: Pick<DriverView, 'requests'> & { re
         icon: 'bank' as const,
         text: WHAT[e.status],
         vars: { p: r.partner, maker: r.maker },
-        way: wayOf(r.plan),
+        request: r.id,
         about: [PLAN_TITLE[r.plan], r.partner] as [string, string],
         more: e.status === 'rejected' && reason ? ['Reason: {r}', { r: reason }] : e.status === 'handed_over' && r.handover?.plate ? ['Plate number {n}', { n: r.handover.plate }] : undefined,
       }
@@ -120,7 +120,7 @@ export function Inbox() {
       {news.length > 0 && (
         <Group>
           {news.map((n) => (
-            <Row key={n.key} icon={n.icon} title={n.title} sub={n.sub} right={<Text className="text-xs text-muted">{when(n.at)}</Text>} onPress={() => (n.way ? nav.ev(n.way) : nav.tab('earnings'))} />
+            <Row key={n.key} icon={n.icon} title={n.title} sub={n.sub} right={<Text className="text-xs text-muted">{when(n.at)}</Text>} onPress={() => (n.request ? nav.status(n.request) : nav.tab('earnings'))} />
           ))}
         </Group>
       )}

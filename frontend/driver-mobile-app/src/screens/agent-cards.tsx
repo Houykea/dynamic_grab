@@ -14,7 +14,7 @@ import { currentOf, inProgress } from '@/data/requests'
 import { ENERGY_A_DAY } from '@/data/sample'
 import type { AgentPick, AgentStep, AgentTurn, Request } from '@/lib/api'
 import { useT } from '@/lib/i18n'
-import { nav, wayOf } from '@/lib/nav'
+import { nav } from '@/lib/nav'
 import { useDriver, useView } from '@/lib/store'
 import { slotsOf, usePapers, type Slot } from '@/lib/papers'
 import { PhotoMenu, VisitBank } from '@/screens/loan-request'
@@ -331,7 +331,7 @@ function ApplicationCard({ pick, o }: { pick: Extract<AgentPick, { plan: 'loan' 
         <>
           <Text weight="bold">{t('After {p} says yes, take these to the bank', { p: o.partner })}</Text>
           {product && <VisitBank product={product} down={o.first} maker={o.model.maker} />}
-          <BigButton outline label={t('See my request')} onPress={() => nav.request(wayOf(sent.plan))} />
+          <BigButton outline label={t('See my request')} onPress={() => nav.request(sent.id)} />
         </>
       )}
       {asking && (
@@ -480,7 +480,7 @@ export function StatusCard({ request }: { request?: Request }) {
       <Text weight="bold" style={{ fontSize: 16, lineHeight: 24 }}>
         {t(SAY[r.stage], { p: r.partner, maker: r.maker })}
       </Text>
-      <Pressable accessibilityRole="button" onPress={() => nav.ev(wayOf(r.plan))} className="items-center justify-center rounded-2xl bg-primary-soft active:opacity-80" style={{ minHeight: 48 }}>
+      <Pressable accessibilityRole="button" onPress={() => nav.status(r.id)} className="items-center justify-center rounded-2xl bg-primary-soft active:opacity-80" style={{ minHeight: 48 }}>
         <Text weight="semibold" className="text-primary">
           Open my request
         </Text>

@@ -12,7 +12,7 @@ import { docOf, makerDaily, packageOf, rankPackages, rateText, usd, usd2, type M
 import { currentOf, inProgress } from '@/data/requests'
 import type { Repayment, Request, Stage } from '@/lib/api'
 import { useT } from '@/lib/i18n'
-import { nav, wayOf, type Way } from '@/lib/nav'
+import { nav, type Way } from '@/lib/nav'
 import { useDriver, useCheckedView } from '@/lib/store'
 import { cn } from '@/lib/utils'
 import { useSend } from '@/screens/auth'
@@ -227,6 +227,27 @@ export function RequestTracker({ r, onWay = nav.ev }: { r: Request; onWay?: (way
         </View>
       )}
     </Glass>
+  )
+}
+
+/** The status page of one request. Opened from every place that names it. */
+export function RequestStatus() {
+  const { id } = useLocalSearchParams<{ id: string }>()
+  const { requests } = useCheckedView()
+  // Without an id: the request they have now
+  const r = id ? requests.find((x) => x.id === id) : currentOf(requests)
+  const gone = !r || r.stage === 'cancelled'
+  return (
+    <Screen title={r ? PLAN_TITLE[r.plan] : 'Try out EV'} onBack={nav.back} right={<LangToggle />}>
+      {gone ? (
+        <>
+          <Text className="py-6 text-center text-muted">{r ? SAY.cancelled : 'This offer is not available now.'}</Text>
+          <BigButton label="Try out EV" onPress={() => nav.ev('loan')} />
+        </>
+      ) : (
+        <RequestTracker r={r} />
+      )}
+    </Screen>
   )
 }
 
@@ -477,7 +498,7 @@ export function Applied({ r, here }: { r: Request; here: boolean }) {
         {t(here ? '✓ Sent to {p}' : 'You already asked {p}', { p: r.partner })}
       </Text>
       {!here && <Text className="text-center text-sm text-muted">{r.canCancel ? 'To ask for this one, cancel that request first.' : 'You can ask for another one after you get that EV.'}</Text>}
-      <BigButton outline label={t('See my request')} onPress={() => nav.request(wayOf(r.plan))} />
+      <BigButton outline label={t('See my request')} onPress={() => nav.request(r.id)} />
     </View>
   )
 }

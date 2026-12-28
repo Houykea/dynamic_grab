@@ -83,7 +83,7 @@ function PickEv({ way, title, priceOf }: { way: Way; title: string; priceOf: (m:
           <Road way={way} at={0} title={title} first={!here.length} />
           {waiting && (
             <Group>
-              <Row icon="bank" title={t('You already asked {p}', { p: waiting.partner })} sub="You can look here, but only one request at a time." onPress={() => nav.request(wayOf(waiting.plan))} />
+              <Row icon="bank" title={t('You already asked {p}', { p: waiting.partner })} sub="You can look here, but only one request at a time." onPress={() => nav.request(waiting.id)} />
             </Group>
           )}
           {!can.length && (

@@ -24,7 +24,7 @@ import { EvOffers } from '@/screens/ev-offers'
 import { Logo } from '@/components/logo'
 import { usd2 } from '@/data/loans'
 import type { Request } from '@/lib/api'
-import { nav as goTo, wayOf } from '@/lib/nav'
+import { nav as goTo } from '@/lib/nav'
 import { PLAN_TITLE, SAY, currentOf } from '@/screens/loans'
 import { nav, useDemo } from '@/demo/store'
 import { MOCK } from '@/data/sample'
@@ -202,7 +202,7 @@ function RequestStrip({ r }: { r: Request }) {
   const dot = bad ? '#C0392B' : done ? '#0B7A45' : '#C98A1B'
   const say = behind > 0 ? t('{amt} to pay now', { amt: usd2(behind) }) : t(SAY[r.stage], { p: r.partner, maker: r.maker })
   return (
-    <Pressable accessibilityRole="button" onPress={() => goTo.ev(wayOf(r.plan))} className="flex-row items-center gap-2.5 rounded-xl px-3 py-2 active:opacity-80" style={{ backgroundColor: bad ? '#FBEAE7' : done ? '#E8F3EC' : '#FBF1DC', minHeight: 48 }}>
+    <Pressable accessibilityRole="button" onPress={() => goTo.status(r.id)} className="flex-row items-center gap-2.5 rounded-xl px-3 py-2 active:opacity-80" style={{ backgroundColor: bad ? '#FBEAE7' : done ? '#E8F3EC' : '#FBF1DC', minHeight: 48 }}>
       <Logo id={r.bankId ?? r.makerId} name={r.partner} size={28} />
       <View className="flex-1">
         <Text weight="semibold" className="text-sm" numberOfLines={1}>

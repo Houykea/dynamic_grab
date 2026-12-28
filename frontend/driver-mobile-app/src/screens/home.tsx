@@ -32,7 +32,7 @@ import { STATIONS, km, nearest, type Station } from '@/demo/data/stations'
 import { riel } from '@/demo/data/types'
 import { useT } from '@/lib/i18n'
 import { useView } from '@/lib/store'
-import { nav as main, wayOf } from '@/lib/nav'
+import { nav as main } from '@/lib/nav'
 import { nav, openArticle, useDemo } from '@/demo/store'
 import { cn } from '@/lib/utils'
 import { GetHelp } from '@/demo/screens/ev'
@@ -293,7 +293,7 @@ function MyRequest() {
           icon="bank"
           title={`${t(PLAN_TITLE[mine.plan])} · ${mine.partner}`}
           sub={behind > 0 ? t('{amt} to pay now', { amt: usd2(behind) }) : `${t(SAY[mine.stage], { p: mine.partner, maker: mine.maker })}\n${date(mine.sentAt, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`}
-          onPress={() => main.ev(wayOf(mine.plan))}
+          onPress={() => main.status(mine.id)}
         />
       )}
       {latest && <Row icon="bell" title={t(latest.text, latest.vars)} sub={date(latest.at, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} onPress={main.inbox} />}

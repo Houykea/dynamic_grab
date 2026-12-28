@@ -10,7 +10,7 @@ import { Sheet } from '@/demo/ui/bits'
 import { Button } from '@/demo/ui/button'
 import { DemoTag } from '@/demo/ui/tag'
 import { useT } from '@/lib/i18n'
-import { nav, wayOf } from '@/lib/nav'
+import { nav } from '@/lib/nav'
 import { useDriver, useView } from '@/lib/store'
 import { ProfileFacts, SignOut, VEHICLES, useSend } from '@/screens/auth'
 import { PLAN_TITLE, SAY, currentOf } from '@/screens/loans'
@@ -142,7 +142,7 @@ export function Account() {
 
       <Text weight="bold">{ev ? 'Your EV' : 'Electric vehicles'}</Text>
       <Group>
-        {mine && record && <Row icon="bank" title={`${t(PLAN_TITLE[mine.plan])} · ${mine.partner}`} sub={t(SAY[mine.stage], { p: mine.partner, maker: mine.maker })} onPress={() => nav.ev(wayOf(mine.plan))} />}
+        {mine && record && <Row icon="bank" title={`${t(PLAN_TITLE[mine.plan])} · ${mine.partner}`} sub={t(SAY[mine.stage], { p: mine.partner, maker: mine.maker })} onPress={() => nav.status(mine.id)} />}
         <Row icon="bolt" title="Try out EV" sub="Loan or rent" onPress={() => go.push('tryev')} />
         {ev && <Row icon="shield" title="Warranty & service" sub="Battery 5 yrs · partner centres" right={<DemoTag />} onPress={() => go.push('warranty')} />}
         {ev && <Row icon="bolt" title="Charging" sub={chargingIncluded ? 'Charging included in your rent' : 'Charge+ · Grab price'} right={<DemoTag />} onPress={() => go.push('charging')} />}

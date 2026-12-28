@@ -11,20 +11,24 @@ const page = (way: Way, params: Record<string, string> = {}) => ({ pathname: way
 
 const tryEv = (way: Way) => ({ pathname: '/tryev', params: { way } }) as unknown as Href
 
+const status = (id: string) => ({ pathname: '/request', params: { id } }) as unknown as Href
+
 export const nav = {
   back: () => (router.canGoBack() ? router.back() : router.replace('/')),
   tab: (t: Tab) => {
     if (router.canDismiss()) router.dismissAll()
     router.replace(t === 'index' ? '/' : `/${t}`)
   },
-  /** Try out EV, on the Loan or the Rent tab. A request the driver has is on the tab it belongs to. */
+  /** Try out EV: the loans and rentals to choose from. */
   ev: (way: Way) => router.push(tryEv(way)),
   /** A later step of that page. Each step is a page of its own, so Back goes one step back. */
   evStep: (way: Way, params: { step: string; model: string; cash?: string }) => router.push(page(way, params)),
-  /** After sending: the page that follows the request, without the steps behind it. */
-  request: (way: Way) => {
+  /** The status page of a request: every step, what was sent, payments, and cancelling. Back returns to the page before. */
+  status: (id: string) => router.push(status(id)),
+  /** After sending: that status page, without the steps behind it. */
+  request: (id: string) => {
     if (router.canDismiss()) router.dismissAll()
-    router.push(tryEv(way))
+    router.push(status(id))
   },
   /** Grab's check of the driver, which comes before any loan or rental. */
   check: () => router.push('/check' as Href),
