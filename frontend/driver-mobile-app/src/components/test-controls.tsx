@@ -1,10 +1,12 @@
 // The panel next to the phone on a wide browser. For whoever tests the app: it is not part of the app.
+import AsyncStorage from '@react-native-async-storage/async-storage'
 import { Bell, Camera, Car, Download, FlaskConical, MessageCircle, RotateCcw } from 'lucide-react-native'
 import { useState, type ReactNode } from 'react'
 import { Text as NativeText, Pressable, ScrollView, View, type TextProps } from 'react-native'
 import { STEPS, clearLog, progress, restart, sendReminder, track, useTestState } from '@/lib/events'
 import { MOCK } from '@/data/sample'
-import { addSamplePhotos } from '@/lib/papers'
+import { addSamplePhotos, clearPapers } from '@/lib/papers'
+import { currentOf, inProgress } from '@/data/requests'
 import { useDriver } from '@/lib/store'
 
 const RED = '#C0392B'
@@ -55,7 +57,7 @@ const minutes = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(
 
 export function TestControls() {
   const { events, startedAt, sms } = useTestState()
-  const { view, signOut, mockPickUp } = useDriver()
+  const { view, signOut, mockPickUp, cancel } = useDriver()
   const [note, setNote] = useState('')
   const p = progress(events, startedAt)
   const startOver = async () => {
@@ -129,8 +131,16 @@ export function TestControls() {
           label="New tester"
           danger
           onPress={async () => {
+            // An open request would say "you already have a request" to the next tester: cancel it first, as the driver can
+            const open = view ? currentOf(view.requests) : null
+            if (open && inProgress(open) && open.canCancel) await cancel(open.id).catch(() => undefined)
             await startOver()
             clearLog()
+            // Nothing of the last tester stays: photos, chat, bubble place, language, made-up data, Inbox 'seen' marks
+            clearPapers()
+            await AsyncStorage.clear().catch(() => undefined)
+            // A page that starts again also forgets what was only in memory
+            ;(globalThis as { location?: { reload: () => void } }).location?.reload()
           }}
         />
 

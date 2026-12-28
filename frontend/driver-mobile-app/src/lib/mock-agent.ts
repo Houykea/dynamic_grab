@@ -17,6 +17,8 @@ const ASKS = {
   papers: /paper|document|\bbring\b|ឯកសារ/,
   save: /fuel|petrol|\bgas\b|\blpg\b|save|charg|សាំង|ហ្គាស|សន្សំ|សាក/,
   apply: /apply|application|sign me up|ដាក់ពាក្យ/,
+  // Asking what there is, not asking for one: show the packages first
+  explore: /(what|which|show|see|explore|list).*(loan|package|plan|afford|apply)|afford|can i (apply|get)|តើ.*កម្ចី/,
   own: /rent|\bown\b|ជួល/,
   less: /less|lower|smaller|longer|តិចជាង|វែងជាង/,
   best: /best|which|compare|loan|find|cheap|ល្អ|ណា|ប្រៀបធៀប|កម្ចី|ថោក/,
@@ -45,7 +47,7 @@ export function answer(text: string, lang: Lang, view: DriverView, turns: Turn[]
     return open ? say(t('Only you can cancel. Open your request below. If they are still checking, the cancel button is at the bottom.'), ['status'], status) : say(t('You have no request open. I can find a loan and prepare one for you.'))
   if (is('dayOff')) return say(t('You still pay on days you do not drive. Before you stop, call {b} and ask what you can do.', { b: open ? request.partner : t('the bank or EV maker') }), ['rules'])
   if (is('papers')) return say(t('Add photos in the app: your ID card or passport, family book or residence book, driving licence, and your face. Grab sends your earnings report. After the bank says yes, take the original papers there.'), ['rules'])
-  if (open && (is('status') || is('apply') || is('best') || budgetIn(s) || monthsIn(s)))
+  if (open && (is('status') || is('apply') || is('explore') || is('best') || budgetIn(s) || monthsIn(s)))
     return say(t(is('status') ? 'Here is where your request is now.' : "You already have a request, so I can't start another one."), ['status'], status)
   if (is('status')) return say(t('You have no request open. I can find a loan and prepare one for you.'), ['status'])
   if (!record) return { ...say(t('Grab has to check your account first. Then I can find what fits you.'), ['earnings']), actions: [{ type: 'page', page: 'my_request' }] }
@@ -69,7 +71,7 @@ export function answer(text: string, lang: Lang, view: DriverView, turns: Turn[]
     const { fuel, charging } = ENERGY_A_DAY
     return say(t('Fuel costs you about {f} a day. Charging is about {c}. That leaves {d} a day to put towards a payment of {n}.', { f: usd2(fuel), c: usd2(charging), d: usd2(fuel - charging), n: usd2(chosen.high) }), ['earnings', 'costs'])
   }
-  if (is('apply')) {
+  if (is('apply') && !is('explore')) {
     const o = (months && all.find((x) => same(x, chosen) && x.months === months)) || chosen
     return say(t(o.pick.plan === 'loan' ? 'Your request to {b} is ready. Check it, then add photos of your papers. I have not sent anything yet.' : 'Your request to {b} is ready. Check it, tick the box, then tap Send. I have not sent anything yet.', { b: o.partner }), ['earnings', 'compare', 'draft'], { kind: 'draft', pick: o.pick })
   }
@@ -102,7 +104,7 @@ export function answer(text: string, lang: Lang, view: DriverView, turns: Turn[]
       )
     }
   }
-  if (is('best')) {
+  if (is('best') || is('explore')) {
     const o = best[0]
     return say(t('I compared {c} choices. {o} costs the least in total. You pay at most {n} a day, about {s}% of what you earn.', { c: best.length, o: o.partner, n: usd2(o.high), s: Math.round(o.share * 100) }), ['earnings', 'offers', 'compare'], show(best))
   }

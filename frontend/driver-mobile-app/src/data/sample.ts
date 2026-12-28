@@ -7,7 +7,9 @@ import type { Kind, Model, Offer, Product } from './loans'
  * true: the app runs on made-up data and never calls the backend (lib/mock answers instead).
  * Set it to false to use the real backend, and always before real drivers use the app.
  */
-export const MOCK = true
+export const MOCK = false
+/** true: the chat on the EV front desk answers with ready-made answers on this phone, and calls no server. Set false when backend/server/agent.mjs is ready. */
+export const ASSISTANT_DEMO = true
 
 const PREFIX = 'sample-'
 

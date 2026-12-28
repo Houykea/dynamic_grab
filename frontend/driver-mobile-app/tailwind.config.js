@@ -5,16 +5,17 @@ module.exports = {
   presets: [require('nativewind/preset')],
   theme: {
     extend: {
-      // Larger than Tailwind's defaults: drivers read at a glance, and Khmer needs tall lines
+      // Between Material (body 14-16) and iOS (body 17). Lines stay at 1.5 or taller because Khmer needs tall lines.
+      // Nothing under 13px. To make everything bigger or smaller, change only these lines.
       fontSize: {
-        xs: ['14px', '22px'],
-        sm: ['15px', '24px'],
-        base: ['17px', '27px'],
-        lg: ['19px', '30px'],
-        xl: ['21px', '33px'],
-        '2xl': ['24px', '37px'],
-        '3xl': ['30px', '44px'],
-        '4xl': ['36px', '52px'],
+        xs: ['13px', '20px'],
+        sm: ['14px', '22px'],
+        base: ['16px', '25px'],
+        lg: ['18px', '28px'],
+        xl: ['20px', '30px'],
+        '2xl': ['22px', '32px'],
+        '3xl': ['26px', '38px'],
+        '4xl': ['32px', '44px'],
       },
       colors: {
         primary: { DEFAULT: '#0B7A45', soft: '#E8F3EC' },

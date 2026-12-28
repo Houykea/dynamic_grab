@@ -292,7 +292,7 @@ function MyRequest() {
         <Row
           icon="bank"
           title={`${t(PLAN_TITLE[mine.plan])} · ${mine.partner}`}
-          sub={behind > 0 ? t('{amt} to pay now', { amt: usd2(behind) }) : `${t(SAY[mine.stage], { p: mine.partner, maker: mine.maker })} · ${date(mine.sentAt, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`}
+          sub={behind > 0 ? t('{amt} to pay now', { amt: usd2(behind) }) : `${t(SAY[mine.stage], { p: mine.partner, maker: mine.maker })}\n${date(mine.sentAt, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`}
           onPress={() => main.ev(wayOf(mine.plan))}
         />
       )}

@@ -75,12 +75,13 @@ export function IconButton({ name, label, onPress }: { name: IconName; label: st
 }
 
 /** White top bar with the title, scrolling body and an optional bottom bar. */
-export function Screen({ title, onBack, right, tabs, footer, partner, toEnd, scroller, children }: { title: string; onBack?: () => void; right?: ReactNode; tabs?: ReactNode; footer?: ReactNode; partner?: boolean; /** Follow new content, as in a chat */ toEnd?: boolean; /** To scroll the page from outside */ scroller?: RefObject<ScrollViewInstance | null>; children: ReactNode }) {
+export function Screen({ title, onBack, right, tabs, footer, partner, toEnd, scroller, hero, children }: { title: string; /** Replaces the white top bar, for example a green hero */ hero?: ReactNode; onBack?: () => void; right?: ReactNode; tabs?: ReactNode; footer?: ReactNode; partner?: boolean; /** Follow new content, as in a chat */ toEnd?: boolean; /** To scroll the page from outside */ scroller?: RefObject<ScrollViewInstance | null>; children: ReactNode }) {
   const { top, bottom } = useSafeAreaInsets()
   const body = useRef<ScrollViewInstance>(null)
   return (
     <KeyboardAvoidingView className="flex-1 bg-white" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <StatusBar style="dark" />
+      <StatusBar style={hero ? 'light' : 'dark'} />
+      {hero ?? (
       <View className={cn('px-2 pb-1', partner ? 'bg-uc' : 'bg-white')} style={{ paddingTop: top + 4 }}>
         <View className="min-h-14 flex-row items-center">
           {onBack ? <IconButton name="back" label="Back" onPress={onBack} /> : <View className="w-2" />}
@@ -91,6 +92,7 @@ export function Screen({ title, onBack, right, tabs, footer, partner, toEnd, scr
           <View className="w-1" />
         </View>
       </View>
+      )}
       <ScrollView ref={scroller ?? body} showsVerticalScrollIndicator={false} onContentSizeChange={() => toEnd && body.current?.scrollToEnd()} className="flex-1" keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: tabs || footer ? 24 : 24 + bottom }}>
         {children}
       </ScrollView>

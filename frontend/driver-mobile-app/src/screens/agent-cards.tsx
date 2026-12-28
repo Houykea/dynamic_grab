@@ -2,11 +2,13 @@
 // Only the driver can send: the agent fills in the card, and the driver ticks the box and taps Send.
 import { useState } from 'react'
 import { Pressable, View } from 'react-native'
+import { Asset } from '@/components/asset'
+import { Enter } from '@/components/enter'
 import { Icon } from '@/components/icon'
 import { Logo } from '@/components/logo'
 import { BigButton, Fact, GREEN, Problem } from '@/components/page'
 import { Text } from '@/components/text'
-import { usd, usd2 } from '@/data/loans'
+import { docOf, usd, usd2 } from '@/data/loans'
 import { optionOf, type Option } from '@/data/options'
 import { currentOf, inProgress } from '@/data/requests'
 import { ENERGY_A_DAY } from '@/data/sample'
@@ -14,6 +16,8 @@ import type { AgentPick, AgentStep, AgentTurn, Request } from '@/lib/api'
 import { useT } from '@/lib/i18n'
 import { nav, wayOf } from '@/lib/nav'
 import { useDriver, useView } from '@/lib/store'
+import { slotsOf, usePapers, type Slot } from '@/lib/papers'
+import { PhotoMenu, VisitBank } from '@/screens/loan-request'
 import { useSend } from '@/screens/auth'
 import { PLAN_TITLE, SAY } from '@/screens/loans'
 
@@ -56,16 +60,16 @@ function useOption() {
   return (pick: AgentPick) => (record ? optionOf(pick, shop, record) : null)
 }
 
-export function OptionCards({ picks, busy, onAsk }: { picks: AgentPick[]; busy: boolean; onAsk: (text: string) => void }) {
+function OptionList({ picks, busy, onAsk, plain }: { picks: AgentPick[]; busy: boolean; onAsk: (text: string) => void; plain?: boolean }) {
   const { t } = useT()
   const open = useOpen()
   const get = useOption()
   return picks.map((pick, i) => {
     const o = get(pick)
     if (!o) return null
-    const first = i === 0
+    const first = i === 0 && !plain
     return (
-      <View key={i} style={[box, first && { borderWidth: 2, borderColor: GREEN }]}>
+      <Pressable key={i} accessibilityRole="button" disabled={busy || open} onPress={() => onAsk(o.months ? t('Apply for {o}, {m} months', { o: o.partner, m: o.months }) : t('Apply for {o}', { o: o.partner }))} style={[box, first && { borderWidth: 2, borderColor: GREEN }]}>
         <View className="flex-row items-center gap-3">
           <Logo id={o.partnerId} name={o.partner} size={40} />
           <View className="flex-1">
@@ -94,20 +98,248 @@ export function OptionCards({ picks, busy, onAsk }: { picks: AgentPick[]; busy: 
           <Pressable
             accessibilityRole="button"
             disabled={busy}
-            onPress={() => onAsk(t('Apply for {o}, {m} months', { o: o.partner, m: o.months! }))}
+            onPress={() => onAsk(o.months ? t('Apply for {o}, {m} months', { o: o.partner, m: o.months }) : t('Apply for {o}', { o: o.partner }))}
             className="items-center justify-center rounded-2xl active:opacity-80"
             style={{ minHeight: 48, backgroundColor: first ? GREEN : '#E8F3EC', opacity: busy ? 0.5 : 1 }}
           >
             <Text weight="semibold" style={{ color: first ? '#fff' : GREEN }}>
-              Prepare this one
+              {t('Apply for this one')}
             </Text>
           </Pressable>
         )}
-      </View>
+      </Pressable>
     )
   })
 }
 
+/** The best choice in full: a picture, the price, the months to pick from, what it costs against what it saves, and one button. */
+function FeaturedOption({ pick, busy, onAsk }: { pick: AgentPick; busy: boolean; onAsk: (text: string) => void }) {
+  const { t } = useT()
+  const { products } = useView()
+  const open = useOpen()
+  const get = useOption()
+  const months = pick.plan === 'loan' ? [...(products.find((p) => p.id === pick.productId)?.months ?? [])].sort((a, b) => a - b) : []
+  const [term, setTerm] = useState(pick.plan === 'loan' ? pick.term : 0)
+  const o = (pick.plan === 'loan' && get({ ...pick, term })) || get(pick)
+  if (!o) return null
+  const pay = o.high
+  const save = Math.max(0, ENERGY_A_DAY.fuel - ENERGY_A_DAY.charging)
+  const most = Math.max(pay, save, 0.01)
+  const kind = o.model.kind
+  const apply = o.months ? t('Apply for {o}, {m} months', { o: o.partner, m: o.months }) : t('Apply for {o}', { o: o.partner })
+  return (
+    <View className="overflow-hidden" style={{ borderRadius: 24, backgroundColor: '#E9F4EC' }}>
+      <View className="items-center justify-center" style={{ backgroundColor: '#F8D55B', height: 150 }}>
+        {kind === 'tuk-tuk' ? <Asset name="tuktuk" size={130} /> : <Icon name={kind === 'car' ? 'car' : 'bolt'} size={72} color="#0B5C33" />}
+      </View>
+      <View className="gap-3 p-4">
+        <View className="flex-row items-center justify-between gap-3">
+          <View className="flex-1">
+            <Text weight="bold" className="text-lg">
+              {`${t(PLAN_TITLE[pick.plan])} · ${o.partner}`}
+            </Text>
+            <Text className="text-sm text-muted">{o.model.name}</Text>
+          </View>
+          <View className="items-end">
+            <Text weight="bold" style={{ fontSize: 24, lineHeight: 32 }}>
+              {dayText(o)}
+            </Text>
+            <Text className="text-sm text-muted">{t('a day')}</Text>
+          </View>
+        </View>
+        {months.length > 1 && (
+          <View className="flex-row gap-2">
+            {months.map((m) => {
+              const on = m === term
+              return (
+                <Pressable key={m} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => setTerm(m)} className="flex-1 items-center justify-center active:opacity-80" style={{ minHeight: 44, borderRadius: 12, backgroundColor: on ? '#17261d' : '#fff', borderWidth: 1, borderColor: on ? '#17261d' : '#DDE5DF' }}>
+                  <Text weight="semibold" className="text-sm" style={{ color: on ? '#fff' : '#17261d' }}>
+                    {t('{n} months', { n: m })}
+                  </Text>
+                </Pressable>
+              )
+            })}
+          </View>
+        )}
+        <View className="gap-3">
+          <View className="gap-1">
+            <View className="flex-row justify-between">
+              <Text className="text-sm">{t('You pay a day')}</Text>
+              <Text weight="semibold" className="text-sm">
+                {usd2(pay)}
+              </Text>
+            </View>
+            <View style={{ height: 10, borderRadius: 5, backgroundColor: '#fff' }}>
+              <View style={{ height: 10, borderRadius: 5, width: `${(100 * pay) / most}%`, backgroundColor: '#17261d' }} />
+            </View>
+          </View>
+          <View className="gap-1">
+            <View className="flex-row justify-between">
+              <Text weight="semibold" className="text-sm text-primary">
+                {t('You save on energy a day (estimate)')}
+              </Text>
+              <Text weight="bold" className="text-sm text-primary">
+                {usd2(save)}
+              </Text>
+            </View>
+            <View style={{ height: 10, borderRadius: 5, backgroundColor: '#fff' }}>
+              <View style={{ height: 10, borderRadius: 5, width: `${(100 * save) / most}%`, backgroundColor: GREEN }} />
+            </View>
+          </View>
+        </View>
+        {!open && (
+          <Pressable accessibilityRole="button" disabled={busy} onPress={() => onAsk(apply)} className="items-center justify-center active:opacity-80" style={{ minHeight: 52, borderRadius: 16, backgroundColor: GREEN, opacity: busy ? 0.5 : 1 }}>
+            <Text weight="bold" style={{ color: '#fff' }}>
+              {t(pick.plan === 'loan' ? 'Apply for this loan' : 'Apply for this one')}
+            </Text>
+          </Pressable>
+        )}
+      </View>
+    </View>
+  )
+}
+
+export function OptionCards({ picks, busy, onAsk }: { picks: AgentPick[]; busy: boolean; onAsk: (text: string) => void }) {
+  const { t } = useT()
+  if (!picks.length) return null
+  if (picks.length > 1)
+    return (
+      <Enter delay={120} style={{ gap: 12 }}>
+        <OptionList picks={picks} busy={busy} onAsk={onAsk} />
+      </Enter>
+    )
+  return (
+    <>
+      <Enter delay={120}>
+        <FeaturedOption pick={picks[0]} busy={busy} onAsk={onAsk} />
+      </Enter>
+      {picks.length > 1 && (
+        <Enter delay={240} style={{ gap: 12 }}>
+          <Text weight="semibold" className="text-muted">
+            {t('Other ways')}
+          </Text>
+          <OptionList picks={picks.slice(1)} busy={busy} onAsk={onAsk} plain />
+        </Enter>
+      )}
+    </>
+  )
+}
+
+/** The whole application inside the chat: details, photos one by one, the tick, send, and a "complete" card once it is sent. */
+function ApplicationCard({ pick, o }: { pick: Extract<AgentPick, { plan: 'loan' }>; o: Option }) {
+  const { t, date } = useT()
+  const { applyLoan } = useDriver()
+  const { products, requests, record } = useView()
+  const { photos } = usePapers()
+  const { busy, problem, send } = useSend()
+  const [ok, setOk] = useState(false)
+  const [missed, setMissed] = useState(false)
+  const [asking, setAsking] = useState<{ slot: Slot; title: string } | null>(null)
+  const product = products.find((p) => p.id === pick.productId)
+  const mine = currentOf(requests)
+  const sent = !!mine && inProgress(mine) && mine.productId === pick.productId && mine.modelId === pick.modelId ? mine : null
+  // Every photo to add, with the name of its paper
+  const all = (product?.docs ?? []).flatMap((d) => {
+    const found = slotsOf(d, false)
+    if (!found) return []
+    return found.slots.map((slot) => ({ slot, title: found.slots.length > 1 ? `${t(docOf(d)[0])}: ${t(slot.label)}` : t(docOf(d)[0]) }))
+  })
+  const left = all.filter((x) => !photos[x.slot.id])
+  const idLeft = left.some((x) => x.slot.id.startsWith('id'))
+  const steps: [title: string, note: string, done: boolean][] = [
+    [t('Name and phone'), t('From your Grab account'), true],
+    [t('Earnings'), t('Your last {n} months on Grab', { n: record!.grabMonths }), true],
+    [t('Loan'), `${o.model.name} · ${dayText(o)} ${t('a day')} · ${t('{n} months', { n: o.months! })}`, true],
+    [t('Photos of your papers'), left.length ? t('{a} of {b} added', { a: all.length - left.length, b: all.length }) : t('All {n} added', { n: all.length }), left.length === 0],
+    [t('Your approval'), sent ? t('Sent to {b}', { b: o.partner }) : t('Check and sign at the end'), !!sent],
+  ]
+  const done = steps.filter((s) => s[2]).length
+  // After a new photo it asks for the next one
+  const added = () => {
+    const fresh = asking && left.some((x) => x.slot.id === asking.slot.id)
+    const after = fresh ? left.filter((x) => x.slot.id !== asking.slot.id) : []
+    setAsking(after[0] ?? null)
+  }
+  const submit = () => {
+    if (!ok) return setMissed(true)
+    send(() => applyLoan(pick.productId, pick.modelId, o.months!, all.map((x) => x.slot.id)))
+  }
+  return (
+    <View className="gap-3">
+      {sent && (
+        <Enter>
+          <View className="items-center gap-2 rounded-3xl px-4 py-5" style={{ backgroundColor: '#E8F3EC' }}>
+            <View className="items-center justify-center rounded-full bg-primary" style={{ width: 52, height: 52 }}>
+              <Icon name="check" size={30} color="#fff" />
+            </View>
+            <Text weight="bold" className="text-center text-xl">
+              {t('Application complete')}
+            </Text>
+            <Text className="text-center text-sm text-muted">{t('Sent to {b} on {d}', { b: o.partner, d: date(sent.sentAt, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) })}</Text>
+            <Text className="text-center text-sm">{t('{b} is checking it. It takes about {n} days. I will tell you here and in your Inbox.', { b: o.partner, n: product?.approvalDays ?? 3 })}</Text>
+          </View>
+        </Enter>
+      )}
+      <Enter delay={sent ? 150 : 120}>
+        <View style={[box, { gap: 14 }]}>
+          <View className="flex-row items-center justify-between">
+            <Text weight="bold" className="text-lg">
+              {t('Your application')}
+            </Text>
+            <Text className="text-sm text-muted">{t('{a} of {b} done', { a: done, b: steps.length })}</Text>
+          </View>
+          <View className="flex-row gap-1.5">
+            {steps.map((s, i) => (
+              <View key={i} className="flex-1" style={{ height: 6, borderRadius: 3, backgroundColor: s[2] ? GREEN : '#DDE5DF' }} />
+            ))}
+          </View>
+          {steps.map(([title, note, ok], i) => (
+            <Enter key={title} delay={200 + i * 90} style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+              <View className="items-center justify-center rounded-full" style={{ width: 26, height: 26, borderWidth: 2, borderColor: ok ? GREEN : '#C9D3CC', backgroundColor: ok ? GREEN : '#fff' }}>
+                {ok && <Icon name="check" size={15} color="#fff" />}
+              </View>
+              <View className="flex-1">
+                <Text weight="semibold">{title}</Text>
+                <Text className="text-sm text-muted">{note}</Text>
+              </View>
+            </Enter>
+          ))}
+        </View>
+      </Enter>
+      {!sent && left.length > 0 && (
+        <>
+          <Text className="text-sm">{t('Next are your papers. Hold each one flat and I will read it.')}</Text>
+          <BigButton label={t(idLeft ? 'Take a photo of my ID' : 'Add {n} photos', { n: left.length })} onPress={() => setAsking(left[0])} />
+        </>
+      )}
+      {!sent && left.length === 0 && (
+        <>
+          <Text className="text-sm">{t('Last step: tick the box and send it.')}</Text>
+          <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: ok }} onPress={() => { setOk(!ok); setMissed(false) }} className="min-h-11 flex-row items-center gap-3">
+            <View className="h-7 w-7 items-center justify-center rounded-lg border-2" style={{ backgroundColor: ok ? GREEN : '#fff', borderColor: ok ? GREEN : missed ? '#C0392B' : '#9CA3AF' }}>
+              {ok && <Icon name="check" size={17} color="#fff" />}
+            </View>
+            <Text className="flex-1 text-sm">{t('Grab can show {bank} my earnings and these photos', { bank: o.partner })}</Text>
+          </Pressable>
+          {missed && <Problem text="Tick the box first." />}
+          {!!problem && <Problem text={problem} />}
+          <BigButton label={busy ? 'Sending…' : t('Send request to {b}', { b: o.partner })} disabled={busy} onPress={submit} />
+        </>
+      )}
+      {!sent && <Text className="text-center text-sm text-muted">{t('Nothing goes to {b} until you say yes.', { b: o.partner })}</Text>}
+      {sent && (
+        <>
+          <Text weight="bold">{t('After {p} says yes, take these to the bank', { p: o.partner })}</Text>
+          {product && <VisitBank product={product} down={o.first} maker={o.model.maker} />}
+          <BigButton outline label={t('See my request')} onPress={() => nav.request(wayOf(sent.plan))} />
+        </>
+      )}
+      {asking && (
+        <PhotoMenu key={asking.slot.id} slot={asking.slot} title={asking.title} count={t('Photo {a} of {b}', { a: all.findIndex((x) => x.slot.id === asking.slot.id) + 1, b: all.length })} has={!!photos[asking.slot.id]} onAdded={added} onClose={() => setAsking(null)} />
+      )}
+    </View>
+  )
+}
 /** Where one day's earnings go: the payment, charging, and what is left. */
 function DayBar({ earn, pay }: { earn: number; pay: number }) {
   const { charging } = ENERGY_A_DAY
@@ -158,6 +390,11 @@ export function Draft({ pick, at }: { pick: AgentPick; at: number }) {
   const submit = () => {
     if (!agree) return setMissed(true)
     if (pick.plan !== 'loan') send(() => applyOffer(pick.plan, pick.modelId))
+  }
+  if (pick.plan === 'loan') {
+    const mine = currentOf(requests)
+    // Asking is open until sent; then this card shows it as complete
+    if (!open || (mine && mine.productId === pick.productId && mine.modelId === pick.modelId)) return <ApplicationCard pick={pick} o={o} />
   }
   return (
     <>
@@ -255,8 +492,8 @@ export function StatusCard({ request }: { request?: Request }) {
 export function Bubble({ text, mine }: { text: string; mine?: boolean }) {
   return (
     <View
-      className={mine ? 'self-end bg-primary' : 'self-start bg-surface'}
-      style={{ maxWidth: '90%', borderRadius: 18, borderBottomRightRadius: mine ? 4 : 18, borderBottomLeftRadius: mine ? 18 : 4, paddingHorizontal: 14, paddingVertical: 10 }}
+      className={mine ? 'self-end bg-primary' : 'self-start'}
+      style={mine ? { maxWidth: '90%', borderRadius: 20, borderBottomRightRadius: 6, paddingHorizontal: 16, paddingVertical: 10 } : { maxWidth: '96%' }}
     >
       <Text style={{ fontSize: 15, lineHeight: 23, color: mine ? '#fff' : '#17261d' }}>{text}</Text>
     </View>

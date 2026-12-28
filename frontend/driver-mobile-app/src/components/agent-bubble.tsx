@@ -17,8 +17,8 @@ const TABS = 72 // the bottom bar stays free
 const PREVIEW = 7000 // ms a new message stays next to the button
 const STORE = 'agent-bubble'
 
-/** Not on the agent's own page, and not where the driver adds photos: it would cover them. */
-const HIDDEN = ['/assistant', '/loanrequest']
+/** Not on the agent's own page, not on Try out EV (it has its own ask bar), and not where the driver adds photos: it would cover them. */
+const HIDDEN = ['/assistant', '/loanrequest', '/tryev']
 
 /** The side, and how far down as a part of the free height, so it fits every screen. */
 type Place = { right: boolean; down: number }

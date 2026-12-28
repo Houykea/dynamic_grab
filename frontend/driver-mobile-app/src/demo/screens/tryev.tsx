@@ -1,10 +1,8 @@
 import * as ImagePicker from 'expo-image-picker'
-import { router, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
 import { Image, Pressable, TextInput, View } from 'react-native'
 import { Screen as Page } from '@/components/page'
 import { PictureBanner } from '@/demo/components/banner'
-import { wayOf, type Way } from '@/lib/nav'
 import { useView } from '@/lib/store'
 import { Bar } from '@/demo/components/compare'
 import { Screen } from '@/demo/components/screen'
@@ -14,14 +12,20 @@ import { Card } from '@/demo/ui/card'
 import { Group, Row } from '@/demo/ui/row'
 import { Text } from '@/components/text'
 import { Asset } from '@/components/asset'
+import { Icon } from '@/components/icon'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { offerById } from '@/demo/data/offerData'
 import { DemoTag } from '@/demo/ui/tag'
 import { keptEV, keptLPG } from '@/demo/data/rides'
 import { riel } from '@/demo/data/types'
 import { EV_MODELS, type Vehicle } from '@/demo/data/vehicle'
 import { useT } from '@/lib/i18n'
-import { EvOffers, WayTabs } from '@/screens/ev-offers'
-import { RequestTracker, currentOf, inProgress } from '@/screens/loans'
+import { EvOffers } from '@/screens/ev-offers'
+import { Logo } from '@/components/logo'
+import { usd2 } from '@/data/loans'
+import type { Request } from '@/lib/api'
+import { nav as goTo, wayOf } from '@/lib/nav'
+import { PLAN_TITLE, SAY, currentOf } from '@/screens/loans'
 import { nav, useDemo } from '@/demo/store'
 import { MOCK } from '@/data/sample'
 import { cn } from '@/lib/utils'
@@ -152,40 +156,91 @@ function Register({ vehicle, onSubmit }: { vehicle: Vehicle; onSubmit: (v: Vehic
   )
 }
 
+/** The green top of Try out EV: back, title, language, a greeting and a bar that opens the assistant. */
+function Hero({ name, onBack }: { name: string; onBack: () => void }) {
+  const { t, lang, setLang } = useT()
+  const { top } = useSafeAreaInsets()
+  return (
+    <View style={{ backgroundColor: '#0B7A45', borderBottomLeftRadius: 32, borderBottomRightRadius: 32, paddingTop: top + 8, paddingBottom: 20, paddingHorizontal: 16, gap: 18 }}>
+      <View className="min-h-12 flex-row items-center gap-2">
+        <Pressable accessibilityRole="button" accessibilityLabel={t('Back')} onPress={onBack} className="h-11 w-11 items-center justify-center rounded-full active:opacity-70">
+          <Icon name="back" size={24} color="#fff" />
+        </Pressable>
+        <Asset name="tuktuk" size={32} />
+        <Text weight="bold" className="flex-1 text-lg" style={{ color: '#fff' }} numberOfLines={1}>
+          {t('Try out EV')}
+        </Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Switch language / ប្តូរភាសា" onPress={() => setLang(lang === 'km' ? 'en' : 'km')} className="min-h-11 justify-center rounded-full px-4 active:opacity-70" style={{ borderWidth: 1, borderColor: 'rgba(255,255,255,0.6)' }}>
+          <Text weight="semibold" className="text-sm" style={{ color: '#fff' }}>
+            {lang === 'km' ? 'EN' : 'ខ្មែរ'}
+          </Text>
+        </Pressable>
+      </View>
+      <Pressable accessibilityRole="link" onPress={() => nav.push('assistant')} className="active:opacity-80">
+        <Text weight="bold" style={{ color: '#fff', fontSize: 26, lineHeight: 38 }}>
+          {t('Hi {n}. Click here to see which plan fits you.', { n: name })}
+        </Text>
+      </Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('Ask, or tap a card below')} onPress={() => nav.push('assistant')} className="min-h-14 flex-row items-center rounded-full bg-white pl-5 pr-1.5 active:opacity-90" style={{ gap: 8 }}>
+        <Text className="flex-1 text-muted" numberOfLines={1}>
+          {t('Ask, or tap a card below')}
+        </Text>
+        <View className="items-center justify-center rounded-full" style={{ width: 44, height: 44, backgroundColor: '#17261d' }}>
+          <Icon name="sparkle" size={22} color="#fff" />
+        </View>
+      </Pressable>
+    </View>
+  )
+}
+
+/** A slim line for a request: who, where it is, when it was sent. The full steps are one tap away. */
+function RequestStrip({ r }: { r: Request }) {
+  const { t, date } = useT()
+  const behind = r.repayment?.behind ?? 0
+  const bad = r.stage === 'declined' || behind > 0
+  const done = r.stage === 'active' && behind === 0
+  const dot = bad ? '#C0392B' : done ? '#0B7A45' : '#C98A1B'
+  const say = behind > 0 ? t('{amt} to pay now', { amt: usd2(behind) }) : t(SAY[r.stage], { p: r.partner, maker: r.maker })
+  return (
+    <Pressable accessibilityRole="button" onPress={() => goTo.ev(wayOf(r.plan))} className="flex-row items-center gap-2.5 rounded-xl px-3 py-2 active:opacity-80" style={{ backgroundColor: bad ? '#FBEAE7' : done ? '#E8F3EC' : '#FBF1DC', minHeight: 48 }}>
+      <Logo id={r.bankId ?? r.makerId} name={r.partner} size={28} />
+      <View className="flex-1">
+        <Text weight="semibold" className="text-sm" numberOfLines={1}>
+          {`${t(PLAN_TITLE[r.plan])} · ${r.partner}`}
+        </Text>
+        <Text className="text-xs text-muted" numberOfLines={1}>
+          {`${say} · ${date(r.sentAt, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`}
+        </Text>
+      </View>
+      <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: dot }} />
+      <Icon name="chevron" size={18} color="#66756c" />
+    </Pressable>
+  )
+}
+
 export function TryEV() {
   const { t } = useT()
   const { vehicle, setVehicle, tryStep: step, setTryStep: setStep, discount } = useDemo()
-  const { requests } = useView()
-  // The tab is in the address, so every link opens the right one. Without it: loans first
-  const way: Way = useLocalSearchParams<{ way?: string }>().way === 'rent' ? 'rent' : 'loan'
-  const setWay = (w: Way) => router.setParams({ way: w })
-  // The driver's own EV is only shown to be added; asking for one is real
+  const { requests, profile } = useView()
+  // Loans and rentals are on one page: each package says which it is
   const demo = step === 'register' || step === 'done'
-
-  // A request only takes the place of the offers on its own tab. The other tab stays open to look around
   const mine = currentOf(requests)
-  const waiting = inProgress(mine) ? mine : null
-  const here = requests.filter((r) => wayOf(r.plan) === way && (r === mine || r.repayment))
+  const here = requests.filter((r) => r === mine || r.repayment)
   const taken = here.some((r) => r.stage === 'active') // a waiting request does not hide the offers
   const back = () => (demo ? setStep('ways') : nav.pop())
   const title = { ways: 'Try out EV', register: 'Add your EV', done: 'EV submitted' }[step]
 
   return (
-    <Page title={title} onBack={back} right={demo || MOCK ? <DemoTag /> : undefined}>
+    <Page title={title} onBack={back} right={demo || MOCK ? <DemoTag /> : undefined} hero={step === 'ways' ? <Hero name={profile.name.split(' ')[0]} onBack={back} /> : undefined}>
       {step === 'ways' && (
         <>
-          <WayTabs value={way} onChange={setWay} mark={waiting ? wayOf(waiting.plan) : undefined} />
-          {waiting && wayOf(waiting.plan) !== way && (
-            <Group>
-              <Row icon="bank" title={t('You already asked {p}', { p: waiting.partner })} sub="You can look here, but only one request at a time." onPress={() => setWay(wayOf(waiting.plan))} />
-            </Group>
-          )}
+          <View style={{ height: 10 }} />
           {here.map((r) => (
-            <RequestTracker key={r.id} r={r} onWay={setWay} />
+            <RequestStrip key={r.id} r={r} />
           ))}
           {!taken && (
             <>
-              <EvOffers way={way} />
+              <EvOffers />
               <Text className="text-center text-sm text-muted">Nothing is sent until you apply.</Text>
             </>
           )}

@@ -76,7 +76,6 @@ export function Requirements({ product, down }: { product: Product; down: number
       )}
       <Part icon="bank" title={t('Take to {p} after it says yes', { p: product.bank })}>
         <Item text={t('The original papers')} />
-        <Item text={t('Money you pay first: {a}', { a: usd(down) })} />
       </Part>
     </Section>
   )
@@ -102,10 +101,10 @@ export function VisitBank({ product, down, maker }: { product: Product; down: nu
   return (
     <>
       <View className="gap-3">
+        <Text weight="semibold">{t('Bring the originals, not copies')}</Text>
         {toBring(product).map((d) => (
-          <Line key={d} icon="list" title={t(docOf(d)[0])} note={t('The original, not a copy')} />
+          <Line key={d} icon="list" title={t(docOf(d)[0])} />
         ))}
-        <Line icon="wallet" title={t('Money you pay first: {a}', { a: usd(down) })} note={t('Ask the bank if you pay it there or to {m}.', { m: maker })} />
       </View>
       <View className="gap-3 rounded-2xl p-3" style={{ backgroundColor: '#F5F8F5' }}>
         <View className="flex-row items-center gap-3">
@@ -141,7 +140,7 @@ function PhotoTile({ slot, title, named, uri, onPress }: { slot: Slot; title: st
   const { t } = useT()
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${title}, ${t(uri ? 'Added' : 'Add photo')}`} onPress={onPress} className="items-center gap-0.5 active:opacity-80">
-      <View className="items-center justify-center overflow-hidden" style={{ width: 62, height: 48, borderRadius: 10, borderWidth: 1.5, borderStyle: uri ? 'solid' : 'dashed', borderColor: uri ? GREEN : '#A9BDB0', backgroundColor: '#F5F8F5' }}>
+      <View className="items-center justify-center overflow-hidden" style={{ width: 64, height: 52, borderRadius: 10, borderWidth: 1.5, borderStyle: uri ? 'solid' : 'dashed', borderColor: uri ? GREEN : '#A9BDB0', backgroundColor: '#F5F8F5' }}>
         {uri ? (
           <>
             <Image source={{ uri }} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} />
@@ -154,7 +153,7 @@ function PhotoTile({ slot, title, named, uri, onPress }: { slot: Slot; title: st
         )}
       </View>
       {named && (
-        <Text className="text-muted" style={{ fontSize: 11, lineHeight: 17 }}>
+        <Text className="text-muted" style={{ fontSize: 13, lineHeight: 18 }}>
           {t(slot.label)}
         </Text>
       )}
@@ -228,7 +227,7 @@ function Step({ n, title, note, done, open, last, onToggle, children }: { n: num
 }
 
 /** Take a photo or choose one. After a new photo it asks for the next one, so the driver does not go back and forth. */
-function PhotoMenu({ slot, title, count, has, onAdded, onClose }: { slot: Slot; title: string; count: string; has: boolean; onAdded: () => void; onClose: () => void }) {
+export function PhotoMenu({ slot, title, count, has, onAdded, onClose }: { slot: Slot; title: string; count: string; has: boolean; onAdded: () => void; onClose: () => void }) {
   const { t } = useT()
   const [problem, setProblem] = useState('')
   // The popup stays until there is a photo: on an iPhone the camera cannot open from a popup that is closing
@@ -330,10 +329,14 @@ function Finished({ product, request, record, down, maker, photos }: { product: 
         </View>
       </Section>
 
+      <Section title={t('Take to the bank after yes')}>
+        <VisitBank product={product} down={down} maker={maker} />
+      </Section>
+
       <Section title={t('Your request report')}>
         <View className="gap-1.5">
           <Fact name={t('Bank')} value={product.bank} />
-          <Fact name={t('Loan')} value={usd(request.loan?.amount ?? 0)} />
+          {!!request.loan && <Fact name={t('Loan')} value={usd(request.loan.amount)} />}
           <Fact name={t('Photos sent')} value={String(request.photos ?? photos)} />
         </View>
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: report }} onPress={() => setReport(!report)} className="min-h-11 flex-row items-center gap-2 active:opacity-70">
@@ -343,10 +346,6 @@ function Finished({ product, request, record, down, maker, photos }: { product: 
           <Icon name={report ? 'up' : 'down'} size={20} color={GREEN} />
         </Pressable>
         {report && <EarningsReport record={record} />}
-      </Section>
-
-      <Section title={t('Take to the bank after yes')}>
-        <VisitBank product={product} down={down} maker={maker} />
       </Section>
     </View>
   )
@@ -461,6 +460,11 @@ export function LoanRequest() {
             {!!profile.grabDriverId && <Fact name={t('Grab driver ID')} value={profile.grabDriverId} />}
           </View>
           <Text className="text-sm text-muted">{t('We filled this in for you. Your ID number is read from your ID card photo.')}</Text>
+          <Pressable accessibilityRole="link" onPress={() => go.push('support')} className="min-h-11 justify-center self-start active:opacity-70">
+            <Text weight="semibold" className="text-primary">
+              {t('Something wrong? Tell Grab')}
+            </Text>
+          </Pressable>
         </Step>
 
         <Step n={2} title={t('Your photos')} note={left ? t('{a} of {b} added', { a: all.length - left, b: all.length }) : t('All {n} added', { n: all.length })} done={!left} open={open === 2} onToggle={() => toggle(2)}>
@@ -468,7 +472,7 @@ export function LoanRequest() {
             <View key={d} className="flex-row items-center gap-3 border-t border-line pt-3">
               <View className="flex-1">
                 <Text weight="semibold">{name}</Text>
-                {!!hint && <Text className="text-xs text-muted">{t(hint)}</Text>}
+                {!!hint && <Text className="text-sm text-muted">{t(hint)}</Text>}
                 {d === 'id' && !sent && !busyElsewhere && (
                   <Pressable accessibilityRole="button" onPress={() => setPassport(!passport)} hitSlop={8} className="self-start justify-center active:opacity-70" style={{ minHeight: 32 }}>
                     <Text key={String(passport)} weight="semibold" className="text-sm text-primary">
@@ -482,7 +486,7 @@ export function LoanRequest() {
               ))}
             </View>
           ))}
-          {MOCK && <Text className="text-xs text-muted">Demo: your photos stay on this phone. No bank gets them.</Text>}
+          {MOCK && <Text className="text-sm text-muted">Demo: your photos stay on this phone. No bank gets them.</Text>}
         </Step>
 
         <Step n={3} last title={t('Your earnings report')} note={sent ? t('Sent to {b}', { b: product.bank }) : t('See what {p} will see', { p: product.bank })} done={sent} open={open === 3} onToggle={() => toggle(3)}>

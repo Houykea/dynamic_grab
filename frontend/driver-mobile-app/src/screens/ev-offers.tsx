@@ -9,42 +9,13 @@ import { GREEN, StatRow } from '@/components/page'
 import { Text } from '@/components/text'
 import { lowDailies, makerDaily, rankPackages, rateText, usd, usd2, type Kind } from '@/data/loans'
 import { useT } from '@/lib/i18n'
-import { nav, type Way } from '@/lib/nav'
+import { nav } from '@/lib/nav'
 import { useDriver, useView } from '@/lib/store'
-
-const TABS: [Way, string][] = [
-  ['loan', 'Loan'],
-  ['rent', 'Rent'],
-]
-
-/** `mark`: the tab with the driver's request gets a dot. */
-export function WayTabs({ value, onChange, mark }: { value: Way; onChange: (w: Way) => void; mark?: Way }) {
-  return (
-    <View className="flex-row gap-3 border-b border-line" style={{ marginHorizontal: -16, marginTop: -12, paddingHorizontal: 16, paddingBottom: 14 }}>
-      {TABS.map(([way, label]) => {
-        const on = way === value
-        return (
-          <Pressable
-            key={way}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: on }}
-            onPress={() => onChange(way)}
-            className="flex-1 flex-row items-center justify-center gap-2"
-            style={{ minHeight: 48, borderRadius: 14, borderWidth: 1.5, borderColor: on ? GREEN : '#DDE5DF', backgroundColor: on ? GREEN : '#fff' }}
-          >
-            <Text weight="semibold" style={{ color: on ? '#fff' : '#17261d' }}>
-              {label}
-            </Text>
-            {mark === way && <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: on ? '#FFC72C' : GREEN }} />}
-          </Pressable>
-        )
-      })}
-    </View>
-  )
-}
 
 type CardProps = {
   id: string
+  /** Which kind of package it is: Loan, Rent or Rent to buy */
+  tag: string
   name: string
   sub: string
   recommended?: boolean
@@ -61,7 +32,7 @@ type CardProps = {
 }
 
 /** Who offers it on top, what it costs in the middle, and an arrow to open it. */
-function OfferCard({ id, name, sub, recommended, why, off, from, daily, kind, facts, choice, onPress }: CardProps) {
+function OfferCard({ id, tag, name, sub, recommended, why, off, from, daily, kind, facts, choice, onPress }: CardProps) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -71,7 +42,12 @@ function OfferCard({ id, name, sub, recommended, why, off, from, daily, kind, fa
     >
       <View className="flex-row items-center gap-3 border-b border-line px-4 py-3">
         <Logo id={id} name={name} size={42} />
-        <View className="flex-1">
+        <View className="flex-1 items-start" style={{ gap: 2 }}>
+          <View className="rounded-full px-2 py-0.5" style={{ backgroundColor: tag === 'Loan' ? '#E8F3EC' : '#FFF4D6' }}>
+            <Text weight="bold" style={{ fontSize: 12, lineHeight: 18, color: tag === 'Loan' ? GREEN : '#8A5A12' }}>
+              {tag}
+            </Text>
+          </View>
           <Text weight="bold" numberOfLines={1}>
             {name}
           </Text>
@@ -138,7 +114,7 @@ function Loans() {
   const mine = can.filter((m) => m.kind === kind)
   const evs = mine.length ? mine : can
   const model = evs.find((m) => m.id === modelId) ?? evs[0]
-  if (!model) return <Nothing>No bank has an EV loan now. You can rent one instead.</Nothing>
+  if (!model) return null
 
   const choiceOf = (months: number[]) => (months.length > 1 ? t('You can choose: {l} months', { l: [...months].sort((a, b) => a - b).join(', ') }) : undefined)
   const { fit, other } = record ? rankPackages(products, model, null, record) : { fit: [], other: [] }
@@ -152,6 +128,7 @@ function Loans() {
         return (
           <OfferCard
             key={k.product.id}
+            tag={t('Loan')}
             id={k.product.bankId}
             name={k.product.bank}
             sub={`${t(k.product.name)} · ${rateText(k.product)} ${t('a year')}`}
@@ -182,6 +159,7 @@ function Loans() {
               return (
                 <OfferCard
                   key={p.id}
+                  tag={t('Loan')}
                   id={p.bankId}
                   name={p.bank}
                   sub={`${t(p.name)} · ${rateText(p)} ${t('a year')}`}
@@ -215,10 +193,11 @@ function Rentals() {
       return model && plan ? [{ o, model, plan, daily: makerDaily(o, plan) }] : []
     })
     .sort((a, b) => Number(b.model.kind === kind) - Number(a.model.kind === kind) || a.daily - b.daily)
-  if (!list.length) return <Nothing>No EV maker rents out an EV now. You can get a loan instead.</Nothing>
+  if (!list.length) return null
   return list.map(({ o, model, plan, daily }) => (
     <OfferCard
       key={o.id}
+      tag={t(plan === 'rtb' ? 'Rent to buy' : 'Rent')}
       id={o.makerId}
       name={o.maker}
       sub={[model.name, model.range && `${model.range} km`].filter(Boolean).join(' · ')}
@@ -231,4 +210,15 @@ function Rentals() {
   ))
 }
 
-export const EvOffers = ({ way }: { way: Way }) => (way === 'loan' ? <Loans /> : <Rentals />)
+/** Loans first, then rentals, in one list. */
+export function EvOffers() {
+  const { products, models, offers } = useView()
+  const loans = models.some((m) => products.some((p) => p.kinds.includes(m.kind)))
+  if (!loans && !offers.length) return <Nothing>No bank or EV maker has an offer now.</Nothing>
+  return (
+    <>
+      <Loans />
+      <Rentals />
+    </>
+  )
+}
