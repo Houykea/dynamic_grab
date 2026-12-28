@@ -80,9 +80,6 @@ function useAccount() {
       /** Makes the account once the 6-digit code from the text message is right. */
       register: (f: RegisterForm, code: string) => enter('/register/finish', { ...f, code }),
       signInWithCode: (phone: string, code: string) => enter('/login/code', { phone, code }),
-      /** Asks Grab to check this driver. Nothing goes to Grab staff before this. */
-      ask: () => send('/ask', {}),
-      resend: (s: Omit<SignUp, 'password' | 'phone'>) => send('/profile', s),
       /** `papers`: which photos the driver added. The photos themselves are not sent yet. */
       applyLoan: (productId: string, model: string, term: number, papers: string[]) => send('/apply', { plan: 'loan', productId, modelId: model, term, consent: true, papers }),
       applyOffer: (plan: 'rent' | 'rtb', model: string) => send('/apply', { plan, modelId: model, consent: true }),
@@ -106,8 +103,7 @@ function useAccount() {
   const shown = kind ?? (view ? KIND[view.profile.vehicle] : 'tuk-tuk')
 
   // The newest thing Grab, the bank or the maker did, and the newest one the driver has seen in the Inbox
-  const checkedAt = view?.profile.record?.checkedAt
-  const news = [...(checkedAt ? [checkedAt] : []), ...(view?.requests ?? []).flatMap((r) => r.events.filter((e) => !OWN.includes(e.status)).map((e) => e.at))]
+  const news = (view?.requests ?? []).flatMap((r) => r.events.filter((e) => !OWN.includes(e.status)).map((e) => e.at))
   const latest = news.reduce((a, b) => (Date.parse(b) > Date.parse(a) ? b : a), news[0] ?? '')
   const seenKey = view?.profile.grabDriverId ? `inbox-seen-${view.profile.grabDriverId}` : null
   const [seen, setSeen] = useState<{ key: string; at: string } | null>(null)
@@ -136,16 +132,16 @@ export function useDriver() {
   return s
 }
 
-/** The signed-in driver's data. `record` is null until Grab has checked the account. Only for pages behind the sign-in (see app/_layout.tsx). */
+/** The signed-in driver's data. `record` is null only when Grab has none for this driver. Only for pages behind the sign-in (see app/_layout.tsx). */
 export function useView() {
   const { view } = useDriver()
   if (!view) throw new Error('This page needs a sign-in')
   return { ...view, record: view.profile.record }
 }
 
-/** The same for a driver Grab has checked. Only for pages inside CheckedOnly. */
+/** The same with the Grab record. Only for pages inside WithRecord. */
 export function useCheckedView() {
   const { record, ...view } = useView()
-  if (!record) throw new Error('This page needs a checked account')
+  if (!record) throw new Error('This page needs a Grab record')
   return { ...view, record }
 }

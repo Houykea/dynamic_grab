@@ -116,16 +116,10 @@ async function main() {
 
   const phone = '01200' + String(randomInt(10_000)).padStart(4, '0')
   const driverPassword = password()
-  const grabDriverId = `KH-TEST-${run.toUpperCase()}`
   const newDriver = browser()
-  await newDriver('POST', '/driver/signup', { name: 'Test Driver', phone, password: driverPassword, area: 'Toul Kork', vehicle: 'tuktuk', grabDriverId })
-  await newDriver('POST', '/driver/ask', {}).catch(() => {}) // before version 7, signing up already asked
-  const { drivers } = await grab('GET', '/people')
-  const now = new Date()
-  const monthly = [6, 5, 4, 3, 2, 1].map((back) => ({ month: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - back, 1)).toISOString().slice(0, 7), earnings_usd: 720 }))
-  await grab('POST', '/people/verify', { id: drivers.find((d) => d.phone === '+855' + phone.slice(1)).id, grabDriverId, months: 24, trips: 210, rating: 4.9, monthly })
+  await newDriver('POST', '/driver/signup', { name: 'Test Driver', phone, password: driverPassword, area: 'Toul Kork', vehicle: 'tuktuk' })
   list.push({ role: 'Driver', page: '/', login: phone, password: driverPassword })
-  step('Driver, already checked by Grab')
+  step('Driver')
 
   // Sign in again to each one, the way the team will
   let seen

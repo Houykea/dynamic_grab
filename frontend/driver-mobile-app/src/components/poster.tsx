@@ -1,5 +1,5 @@
 // The posters on Try out EV: the loan and the rental to look at first, for the kind of vehicle this driver drives.
-// Every price is a real offer. A driver Grab has checked gets the loan that fits them best; before that, the lowest anyone asks.
+// Every price is a real offer. The loan is the one that fits the driver best.
 import { Pressable, View } from 'react-native'
 import { Asset } from '@/components/asset'
 import { Slides } from '@/components/banner'
@@ -36,7 +36,7 @@ export function useRecommended(): Info[] {
       })
   } else {
     const low = mine.flatMap((m) => lowDailies(products, m))
-    if (low.length) list.push({ way: 'loan', title: 'Loans from banks', from: true, daily: Math.min(...low), lowest: Math.min(...low), more: t('Grab checks you first. It is free.'), button: 'See loans', open: () => nav.ev('loan') })
+    if (low.length) list.push({ way: 'loan', title: 'Loans from banks', from: true, daily: Math.min(...low), lowest: Math.min(...low), more: '', button: 'See loans', open: () => nav.ev('loan') })
   }
 
   const rent = offers.flatMap((o) => (o.rent && mine.some((m) => m.id === o.modelId) ? [{ o, daily: o.rent.daily }] : [])).sort((a, b) => a.daily - b.daily)[0]

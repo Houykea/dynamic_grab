@@ -3,6 +3,7 @@
 import { Problem, q, transaction } from './db.mjs'
 import { monthly } from './options.mjs'
 import { repaymentsOf } from './payments.mjs'
+import { approveDrivers } from './records.mjs'
 
 const KIND = { tuktuk: 'tuk-tuk', moto: 'moto', car: 'car' }
 const DOC = { national_id: 'id', family_book: 'family', driver_licence: 'licence', bank_statement: 'statement', insurance: 'insurance', guarantor: 'guarantor', collateral: 'collateral' }
@@ -67,7 +68,12 @@ async function catalog() {
 }
 
 async function profileOf(account) {
-  const [p] = await q(`select *, rating::float8 as rating from hosting.driver_profiles where account_id = $1`, [account.id])
+  const read = async () => (await q(`select *, rating::float8 as rating from hosting.driver_profiles where account_id = $1`, [account.id]))[0]
+  let p = await read()
+  if (p.status !== 'verified') {
+    await approveDrivers()
+    p = await read()
+  }
   const monthly = p.monthly_earnings ?? []
   const average = monthly.length ? monthly.reduce((sum, x) => sum + x.earnings_usd, 0) / monthly.length : 0
   return {
@@ -76,8 +82,6 @@ async function profileOf(account) {
     grabDriverId: p.grab_driver_id,
     area: p.area,
     vehicle: p.vehicle,
-    status: p.status,
-    note: p.note,
     record:
       p.status === 'verified'
         ? { grabMonths: p.months_on_grab, tripsPerMonth: p.trips_per_month, rating: p.rating, avgMonthly: Math.round(average * 100) / 100, avgDaily: average / 30, monthly, practice: p.is_practice, checkedAt: p.checked_at }
@@ -137,7 +141,7 @@ export async function apply(account, m) {
   if (m.consent !== true) throw new Problem('Tick the box first.')
   const me = await profileOf(account)
   const rec = me.record
-  if (!rec) throw new Problem(me.status === 'new' ? 'Ask Grab to check your account first.' : 'Grab is still checking your account.')
+  if (!rec) throw new Problem('Your Grab record was not found. Contact Grab.')
   const { products, models, offers } = await catalog()
   const model = models.find((x) => x.id === m.modelId)
   if (!model) throw new Problem('This EV is not available now.')

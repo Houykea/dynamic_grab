@@ -158,7 +158,7 @@ export function PartnerDetail() {
   )
 }
 
-/** Real: the proof of income Grab makes from this driver's own trips, once Grab has checked them. */
+/** Real: the proof of income Grab makes from this driver's own trips, ready with the account. */
 function IncomeReport() {
   const { t } = useT()
   const { record, profile } = useView()
@@ -185,13 +185,8 @@ function IncomeReport() {
           ))}
           <Button variant="outline" icon="share" label="Share my report" onPress={share} />
         </>
-      ) : profile.status === 'new' ? (
-        <>
-          <Text className="text-muted">Lenders and rental companies ask for proof of income. Grab can make it from your trips after it checks your account.</Text>
-          <Button label="Ask Grab to check me" onPress={() => main.check()} />
-        </>
       ) : (
-        <Text className="text-muted">Your report shows here after Grab checks your account.</Text>
+        <Text className="text-muted">Your Grab record was not found. Contact Grab.</Text>
       )}
     </Card>
   )

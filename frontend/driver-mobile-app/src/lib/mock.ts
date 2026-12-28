@@ -18,7 +18,7 @@ const STAGE: Record<Status, Stage> = {
 }
 
 type Asked = { id: string; plan: 'loan' | MakerPlan; productId: string | null; modelId: string; term: number; photos?: number; at: number; cancelledAt?: number; pickedUpAt?: number }
-type State = { in: boolean; profile: Omit<Profile, 'status' | 'record' | 'note'>; checked: number; asked: Asked[]; turns: AgentChat['turns'] }
+type State = { in: boolean; profile: Omit<Profile, 'record'>; checked: number; asked: Asked[]; turns: AgentChat['turns'] }
 
 /** `checked`: when Grab checked the driver, in ms. A new account counts as checked at once, so there is no waiting step. */
 const firstState = (): State => ({ in: true, profile: { name: 'Dara Sok', phone: '+85512345678', grabDriverId: 'KH-DEMO-01', area: 'Phnom Penh', vehicle: 'tuktuk' }, checked: 0, asked: [], turns: [] })
@@ -79,7 +79,7 @@ const ended = (r: Request) => ['cancelled', 'declined', 'active'].includes(r.sta
 
 function viewOf(s: State): DriverView {
   return {
-    profile: { ...s.profile, grabDriverId: s.profile.grabDriverId ?? 'KH-DEMO-02', note: null, status: 'verified', record: sampleRecord(s.checked) },
+    profile: { ...s.profile, grabDriverId: s.profile.grabDriverId ?? 'KH-DEMO-02', record: sampleRecord(s.checked) },
     requests: s.asked.map(requestOf),
     products: SAMPLE.products,
     models: SAMPLE.models,

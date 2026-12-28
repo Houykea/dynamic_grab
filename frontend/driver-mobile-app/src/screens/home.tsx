@@ -269,22 +269,10 @@ function EVSheet({ onPick }: { onPick: (s: Station) => void }) {
 function MyRequest() {
   const { t, date } = useT()
   const view = useView()
-  const { requests, record, profile } = view
+  const { requests, record } = view
   const mine = currentOf(requests)
   const behind = mine?.repayment?.behind ?? 0
   const latest = newsOf(view).at(0)
-  if (profile.status === 'sent_back')
-    return (
-      <Group>
-        <Row icon="user" title="Check your details" sub={t('Grab sent this back to you')} onPress={() => main.check()} />
-      </Group>
-    )
-  if (profile.status === 'pending')
-    return (
-      <Group>
-        <Row icon="shield" title="Grab is checking your account" sub="You will see loans and rentals when Grab is done." onPress={() => main.check()} />
-      </Group>
-    )
   if (!record) return null
   return (
     <Group>

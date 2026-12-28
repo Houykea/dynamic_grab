@@ -51,7 +51,7 @@ const STATUS_PILL: Record<string, { label: string; tone: 'blue' | 'green' | 'gre
 
 /** Grab's own dashboard: what needs Grab today, where drivers are, and how each partner is doing. */
 export function GrabDashboard() {
-  const { db, signups } = usePortal()
+  const { db } = usePortal()
   const partners = db.partners.filter((p) => p.type !== 'admin')
   const statusOfP = (p: (typeof partners)[number]) => p.status ?? 'live'
   const live = partners.filter((p) => statusOfP(p) === 'live')
@@ -62,10 +62,8 @@ export function GrabDashboard() {
   const newOnRoad = onRoad.filter(month).length
 
   const goLive = partners.filter((p) => statusOfP(p) === 'golive_requested')
-  const pl = (n: number, one: string, many: string) => (n === 1 ? one : many)
   const todo = [
     { n: goLive.length, label: goLive.length === 1 ? 'partner to check' : 'partners to check', to: '/partner/app/partners' + (goLive.length === 1 ? '/' + goLive[0].id : ''), act: 'Check' },
-    { n: signups, label: pl(signups, 'new driver to check', 'new drivers to check'), to: '/partner/app/signups', act: 'Check' },
   ].filter((t) => t.n > 0)
   const count = (s: (typeof API_STATUSES)[number]) => db.drivers.filter((d) => d.status === s).length
   const max = Math.max(1, ...API_STATUSES.map(count))
@@ -97,11 +95,6 @@ export function GrabDashboard() {
           <span>Partners working</span>
           <b>{live.length}</b>
           <small>{onboarding ? `${onboarding} not started yet` : 'all have started'}</small>
-        </a>
-        <a className={'gd-tile' + (signups ? ' warn' : '')} {...linkTo('/partner/app/signups')}>
-          <span>New drivers</span>
-          <b>{signups}</b>
-          <small>waiting for you to check</small>
         </a>
         <a className="gd-tile" {...linkTo('/partner/app/drivers')}>
           <span>Waiting for an answer or EV</span>

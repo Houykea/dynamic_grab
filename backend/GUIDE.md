@@ -7,7 +7,7 @@ Grab drivers in Cambodia use this to get an electric vehicle (EV) with a loan, o
 | Driver | Compares loans and rentals, sends a request, follows it |
 | Bank | Says yes or no to a loan, adds the driver's payments |
 | EV maker | Rents or sells the EV, gives it to the driver |
-| Grab staff | Check new drivers, add banks and EV makers |
+| Grab staff | Add banks and EV makers, look up drivers |
 
 ## Start it on your PC
 
@@ -45,11 +45,10 @@ A new database is empty, so do these steps in order.
 2. **Bank and EV maker:** open the invite link, choose a password, add your loan or EV, try the API in the sandbox if you connect your own system, and ask to start.
 3. **Grab staff:** open each partner and click **Let them start**.
 4. **Driver:** create an account in the driver app.
-5. **Grab staff:** check the driver under **Driver accounts**.
-6. **Driver:** choose an EV and a loan or rental, then apply.
-7. **Bank** (loan) or **EV maker** (rent): say yes or no.
-8. **EV maker:** get the EV ready and give it to the driver.
-9. **Bank** or **EV maker:** add each payment the driver makes. The driver sees it too.
+5. **Driver:** choose an EV and a loan or rental, then apply.
+6. **Bank** (loan) or **EV maker** (rent): say yes or no.
+7. **EV maker:** get the EV ready and give it to the driver.
+8. **Bank** or **EV maker:** add each payment the driver makes. The driver sees it too.
 
 One browser holds one sign-in at a time. Use a private window for the second person.
 

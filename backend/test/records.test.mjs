@@ -31,29 +31,25 @@ before(async () => {
 })
 after(() => db.end())
 
-test('asking for the check makes one practice record', async () => {
+test('opening the app after signing up makes one practice record', async () => {
   const driver = browser()
   await driver('POST', '/driver/signup', signUp(1))
-  assert.equal((await saved(1)).length, 0)
-  await driver('POST', '/driver/ask', {})
+  await Promise.all([driver('GET', '/driver'), driver('GET', '/driver')])
   const [made] = await saved(1)
   assert.equal(made.is_practice, true)
-  await driver('POST', '/driver/ask', {})
+  await driver('GET', '/driver')
   await seen(1)
   assert.deepEqual(await saved(1), [made])
 })
 
-test("Grab's own record is never overwritten, and the driver is approved with it", async () => {
+test("Grab's own record is never overwritten, and the driver gets it", async () => {
   const months = [{ month: '2026-11', earnings_usd: 777 }]
   await db.query(`insert into hosting.grab_driver_records (phone, grab_driver_id, months_on_grab, trips_per_month, rating, monthly_earnings) values ($1, $2, 33, 205, 4.7, $3)`, [phone(7), 'REAL-' + run, JSON.stringify(months)])
   const driver = browser()
   await driver('POST', '/driver/signup', signUp(7))
-  await driver('POST', '/driver/ask', {})
   const d = await seen(7)
   assert.deepEqual([d.grab_driver_id, d.months_on_grab, d.trips_per_month, d.rating, d.monthly_earnings, d.is_practice], ['REAL-' + run, 33, 205, 4.7, months, false])
-  await grab('POST', '/people/verify', { id: d.id })
   const { profile } = await driver('GET', '/driver')
-  assert.equal(profile.status, 'verified')
   assert.equal(profile.grabDriverId, 'REAL-' + run)
   assert.deepEqual([profile.record.grabMonths, profile.record.rating, profile.record.avgMonthly], [33, 4.7, 777])
   // What partners get: a real record is not marked, a made-up one is
@@ -62,7 +58,6 @@ test("Grab's own record is never overwritten, and the driver is approved with it
   if (!offer) return // an empty test database: run server.test.mjs on it first
   const practice = browser()
   await practice('POST', '/driver/login', { login: signUp(1).phone, password: 'driver-pass-1' })
-  await grab('POST', '/people/verify', { id: (await seen(1)).id })
   for (const who of [driver, practice]) await who('POST', '/driver/apply', { plan: 'rent', modelId: offer.modelId, consent: true })
   const { applications } = await grab('GET', '/partner')
   const of = (n) => applications.find((a) => a.driver.phone === phone(n)).income_report.practice
@@ -70,12 +65,24 @@ test("Grab's own record is never overwritten, and the driver is approved with it
   assert.equal(of(1), true)
 })
 
-test('a driver who asked before there were records gets one when staff open the list', async () => {
-  const driver = browser()
-  await driver('POST', '/driver/signup', signUp(9))
-  await db.query(`update hosting.driver_profiles set status = 'pending' where account_id = (select id from hosting.accounts where login = $1)`, [phone(9)])
-  assert.equal((await saved(9)).length, 0)
-  const d = await seen(9)
-  assert.ok(d.grab_driver_id && d.is_practice)
-  assert.equal((await saved(9)).length, 1)
+test('drivers from when staff checked them do not wait any more', async () => {
+  for (const [n, status] of [[9, 'pending'], [6, 'sent_back']]) {
+    const driver = browser()
+    await driver('POST', '/driver/signup', signUp(n))
+    await db.query(`update hosting.driver_profiles set status = $2, note = 'Fix it' where account_id = (select id from hosting.accounts where login = $1)`, [phone(n), status])
+    const { profile } = await driver('GET', '/driver')
+    assert.ok(profile.grabDriverId && profile.record, status)
+    assert.equal((await seen(n)).grab_driver_id, profile.grabDriverId)
+  }
+})
+
+test("a driver whose Grab ID is someone else's gets no record, and the others still do", async () => {
+  await db.query(`with made as (insert into hosting.accounts (role, login, name, password_hash) values ('driver', $1, 'Old', 'x:x') returning id)
+    insert into hosting.driver_profiles (account_id, area, vehicle, status, grab_driver_id) select id, 'x', 'moto', 'verified', $2 from made`, [phone(5), 'TAKEN-' + run])
+  await db.query(`insert into hosting.grab_driver_records (phone, grab_driver_id, months_on_grab, trips_per_month, rating, monthly_earnings) values ($1, $2, 33, 205, 4.7, '[]')`, [phone(2), 'TAKEN-' + run])
+  const [clash, fine] = [browser(), browser()]
+  await clash('POST', '/driver/signup', signUp(2))
+  await fine('POST', '/driver/signup', signUp(3))
+  assert.equal((await clash('GET', '/driver')).profile.record, null)
+  assert.ok((await fine('GET', '/driver')).profile.record)
 })

@@ -30,8 +30,6 @@ export const nav = {
     if (router.canDismiss()) router.dismissAll()
     router.push(status(id))
   },
-  /** Grab's check of the driver, which comes before any loan or rental. */
-  check: () => router.push('/check' as Href),
   inbox: () => router.push('/inbox'),
   settings: () => router.push('/settings'),
   loan: (id: string, model: string, term: number) => router.push({ pathname: '/loan', params: { id, model, term: String(term) } }),

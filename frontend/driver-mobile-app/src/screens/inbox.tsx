@@ -48,7 +48,6 @@ export function newsOf({ requests, record }: Pick<DriverView, 'requests'> & { re
       }
     }),
   )
-  if (record) all.push({ key: 'checked', at: record.checkedAt, icon: 'user', text: 'Grab checked your trips and earnings.', vars: {} })
   // Two steps can have the same time; the later one in the list is the newer one
   return all.map((n, i) => ({ n, i })).sort((a, b) => Date.parse(b.n.at) - Date.parse(a.n.at) || b.i - a.i).map(({ n }) => n)
 }

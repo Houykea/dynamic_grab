@@ -38,11 +38,11 @@ export function practiceRecord(phone, attempt = 0) {
   }
 }
 
-/** Every driver who asked for the check gets a practice record, unless Grab's record is already here. Safe to repeat. */
-export async function fillMissingRecords() {
+/** Every new driver gets a practice record, unless Grab's record is already here. Safe to repeat. */
+async function fillMissingRecords() {
   const missing = () =>
     q(`select a.login as phone from hosting.accounts a join hosting.driver_profiles p on p.account_id = a.id
-        where p.status in ('pending', 'sent_back') and not exists (select 1 from hosting.grab_driver_records r where r.phone = a.login)`)
+        where p.status <> 'verified' and not exists (select 1 from hosting.grab_driver_records r where r.phone = a.login)`)
   // Another try only when a driver ID is already someone else's
   for (let attempt = 0, left = await missing(); left.length && attempt < 20; attempt++, left = await missing())
     for (const { phone } of left) {
@@ -55,4 +55,20 @@ export async function fillMissingRecords() {
         [phone, r.grabDriverId, r.months, r.trips, r.rating, JSON.stringify(r.monthly)],
       )
     }
+}
+
+/** Nobody checks new drivers by hand: each one gets their Grab record at once and can apply. Safe to repeat. */
+export async function approveDrivers() {
+  await fillMissingRecords()
+  for (const { account_id } of await q(`select account_id from hosting.driver_profiles where status <> 'verified'`))
+    await q(
+      `update hosting.driver_profiles p set status = 'verified', note = null, grab_driver_id = r.grab_driver_id, months_on_grab = r.months_on_grab, trips_per_month = r.trips_per_month,
+         rating = r.rating, monthly_earnings = r.monthly_earnings, is_practice = r.is_practice, checked_by = 'Automatic', checked_at = now()
+        from hosting.accounts a join hosting.grab_driver_records r on r.phone = a.login
+        where p.account_id = $1 and a.id = p.account_id and p.status <> 'verified'`,
+      [account_id],
+    ).catch((e) => {
+      if (e.code !== '23505') throw e
+      console.error(`Driver account ${account_id} has no record: another driver already has this Grab driver ID.`)
+    })
 }

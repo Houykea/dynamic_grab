@@ -154,7 +154,6 @@ export type Link = {
   partners?: Record<string, { approved: boolean; live: boolean }>
   applications?: ApiApplication[]
   keys?: { sandbox: string; production?: string }
-  signups?: number // Grab only: new drivers to check
 }
 export type Session = { role: 'partner' | 'grab' | 'driver'; name: string; login: string; partnerId: string }
 

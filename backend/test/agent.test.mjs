@@ -11,7 +11,7 @@ const product = { id: 'p1', bankId: 'b', bank: 'Bank', name: 'Loan', kinds: ['tu
 const offer = { id: 'm1', makerId: 'mk', maker: 'Maker', modelId: 'm1', rent: { daily: 5 }, rtb: { daily: 6.2, months: 30 }, trialDays: 3, deposit: 50 }
 const record = { grabMonths: 24, tripsPerMonth: 200, rating: 4.8, avgMonthly: 450, avgDaily: 15, monthly: [] }
 const viewWith = (o = {}) => ({
-  profile: { name: 'SECRET-NAME', phone: '+85512345678', grabDriverId: 'KH-123456', area: 'Toul Kork', vehicle: 'tuktuk', status: 'verified', note: null, record, ...o.profile },
+  profile: { name: 'SECRET-NAME', phone: '+85512345678', grabDriverId: 'KH-123456', area: 'Toul Kork', vehicle: 'tuktuk', record, ...o.profile },
   requests: o.requests ?? [], products: [product], models: [model], offers: [offer],
 })
 const request = (stage) => ({ plan: 'loan', stage, bank: 'Bank', maker: 'Maker', model: 'E-Tuk', loan: null, offer: null, handover: { date: '2026-12-01', plate: 'SECRET-PLATE' }, repayment: null, canCancel: false, sentAt: '', events: [] })
@@ -67,7 +67,7 @@ test('no button for what the driver cannot have', () => {
     assert.throws(() => runTool('prepare_application', input, view, actions), why)
     assert.equal(actions.length, 0)
   }
-  refuse(viewWith({ profile: { record: null, status: 'pending' } }), pick, /not checked/)
+  refuse(viewWith({ profile: { record: null } }), pick, /no Grab record/)
   for (const stage of ['bank_review', 'maker_review', 'ordered', 'prep', 'ready']) refuse(viewWith({ requests: [request(stage)] }), pick, /open request/)
   refuse(viewWith({ profile: { record: { ...record, rating: 4 } } }), pick, /rating/)
   refuse(viewWith(), { ...pick, term_months: 7 }, /term_months/)
@@ -171,7 +171,7 @@ test('Gemini: tool calls, results and signatures', async () => {
   assert.deepEqual(question, { role: 'user', parts: [{ text: 'a' }] })
   assert.deepEqual(call, { role: 'model', parts: first }, 'goes back unchanged')
   assert.equal(results.parts[0].functionResponse.id, 'g1')
-  assert.equal(results.parts[0].functionResponse.response.result.account_check, 'checked')
+  assert.equal(results.parts[0].functionResponse.response.result.drives_now, 'tuktuk')
   assert.deepEqual(results.parts[1].functionResponse, { name: 'prepare_application', response: { error: 'term_months must be one of 24, 36, 48.' } })
   assert.equal(sent[2].body.contents.length, 5, 'the chat goes on')
 })

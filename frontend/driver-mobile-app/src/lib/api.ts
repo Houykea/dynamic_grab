@@ -7,7 +7,7 @@ import { mockApi } from './mock'
 
 export type Vehicle = 'tuktuk' | 'moto' | 'car'
 
-/** What Grab knows about the driver, once Grab staff have checked the account. */
+/** What Grab knows about the driver. It comes with the account; nobody has to ask for it. */
 export type GrabRecord = {
   grabMonths: number
   tripsPerMonth: number
@@ -20,11 +20,9 @@ export type GrabRecord = {
 export type Profile = {
   name: string
   phone: string
-  grabDriverId: string | null // Grab staff fill it in when they approve the driver
+  grabDriverId: string | null // null only when Grab has no record
   area: string
   vehicle: Vehicle
-  status: 'new' | 'pending' | 'verified' | 'sent_back' // new: has not asked Grab for the check yet
-  note: string | null
   record: GrabRecord | null
 }
 

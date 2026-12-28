@@ -1,4 +1,4 @@
-/** Accounts. Grab checks new drivers and looks after portal sign-ins; everyone can change their own password. */
+/** Accounts. Grab looks up drivers and looks after portal sign-ins; everyone can change their own password. */
 import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { usePortal } from '../../partner-web-portal/src/store'
@@ -21,15 +21,11 @@ type DriverAccount = {
   grab_driver_id: string | null
   area: string
   vehicle: VehicleType
-  status: 'new' | 'pending' | 'verified' | 'sent_back' // new: signed up, but has not asked for the check
-  note: string | null
   months_on_grab: number | null
   trips_per_month: number | null
   rating: number | null
   monthly_earnings: { month: string; earnings_usd: number }[] | null
   is_practice: boolean // made-up numbers, not from Grab
-  checked_by: string | null
-  checked_at: string | null
 }
 type Made = { login: string; password: string }
 type People = { accounts: Account[]; drivers: DriverAccount[]; made?: Made }
@@ -87,43 +83,23 @@ function NewPassword({ made, onClose }: { made: Made; onClose: () => void }) {
 }
 
 /* ---------------- drivers ---------------- */
-const DRIVER_STATUS = {
-  new: { label: 'Not asked yet', tone: 'grey' },
-  pending: { label: 'To check', tone: 'amber' },
-  verified: { label: 'Checked', tone: 'green' },
-  sent_back: { label: 'Sent back', tone: 'grey' },
-} as const
-const DriverStatus = ({ d }: { d: DriverAccount }) => (d.disabled_at ? <Badge tone="red">Switched off</Badge> : <Badge tone={DRIVER_STATUS[d.status].tone}>{DRIVER_STATUS[d.status].label}</Badge>)
+const DriverStatus = ({ d }: { d: DriverAccount }) => (d.disabled_at ? <Badge tone="red">Switched off</Badge> : <Badge tone="green">Active</Badge>)
 
 export function SignUps() {
-  const { people, failed, change, busy, error, setError } = usePeople()
+  const { people, failed } = usePeople()
   const [openId, setOpenId] = useState<string | null>(null)
   const [q, setQ] = useState('')
-  const [list, setList] = useState<'check' | 'all'>('check')
   const all = people?.drivers ?? []
-  const toCheck = all.filter((d) => d.status === 'pending')
-  // A search looks through everyone, so a driver on the phone is found whatever list is open
-  const rows = (list === 'check' && !q.trim() ? toCheck : all).filter((d) => (d.name + ' ' + (d.grab_driver_id ?? '') + ' ' + d.phone).toLowerCase().includes(q.toLowerCase()))
+  const rows = all.filter((d) => (d.name + ' ' + (d.grab_driver_id ?? '') + ' ' + d.phone).toLowerCase().includes(q.toLowerCase()))
   const open = all.find((d) => d.id === openId)
-  const show = (id: string | null) => {
-    setError('')
-    setOpenId(id)
-  }
   return (
     <>
-      <PageHead title="Driver accounts" sub="Check the drivers who asked for an EV. Then they can apply for a loan or rental." />
+      <PageHead title="Driver accounts" sub="Drivers who signed up in the app. They can apply for a loan or rental right away." />
       <ErrorLine>{failed}</ErrorLine>
       {!people && !failed && <TableSkeleton cols={5} />}
       {people && (
         <>
           <div className="gp-filterbar">
-            <div className="gp-chips" role="group" aria-label="Which drivers">
-              {([['check', 'To check', toCheck.length], ['all', 'All drivers', all.length]] as const).map(([id, label, n]) => (
-                <button key={id} type="button" aria-pressed={list === id} onClick={() => setList(id)}>
-                  {label} <span>{n}</span>
-                </button>
-              ))}
-            </div>
             <label className="gp-search">
               <Icon name="search" size={18} />
               <span className="gp-sr">Search drivers</span>
@@ -145,7 +121,7 @@ export function SignUps() {
                   </thead>
                   <tbody>
                     {rows.map((d) => (
-                      <tr key={d.id} onClick={() => show(d.id)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && show(d.id)}>
+                      <tr key={d.id} onClick={() => setOpenId(d.id)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && setOpenId(d.id)}>
                         <td>
                           <b>{d.name}</b>
                           <small>{d.grab_driver_id}</small>
@@ -165,13 +141,13 @@ export function SignUps() {
                 </table>
               </div>
             ) : (
-              <Empty title={q.trim() ? 'No drivers match' : all.length ? 'Nobody to check' : 'No drivers yet'}>{q.trim() ? 'Clear the search.' : 'Drivers appear here when they ask for an EV in the app.'}</Empty>
+              <Empty title={q.trim() ? 'No drivers match' : 'No drivers yet'}>{q.trim() ? 'Clear the search.' : 'Drivers appear here when they sign up in the app.'}</Empty>
             )}
           </Panel>
         </>
       )}
       {open && (
-        <Drawer title={open.name} sub={[open.grab_driver_id, open.phone].filter(Boolean).join(', ')} onClose={() => show(null)}>
+        <Drawer title={open.name} sub={[open.grab_driver_id, open.phone].filter(Boolean).join(', ')} onClose={() => setOpenId(null)}>
           <div className="ax-stack">
             <div>
               <DriverStatus d={open} />
@@ -181,15 +157,9 @@ export function SignUps() {
                 ['Drives in', open.area],
                 ['Vehicle', VEHICLE_LABEL[open.vehicle]],
                 ['Signed up', day(open.created_at)],
-                ...(open.checked_at ? [[open.status === 'sent_back' ? 'Sent back by' : 'Checked by', `${open.checked_by}, ${day(open.checked_at)}`] as [string, string]] : []),
-                ...(open.note ? [['Note', open.note] as [string, string]] : []),
               ]}
             />
-            {open.status === 'new' ? (
-              <p className="gp-fine">This driver has an account but has not asked for an EV yet. You can check them after they ask in the app.</p>
-            ) : (
-              <DriverRecord key={open.id} d={open} busy={busy} error={error} setError={setError} change={change} onDone={() => show(null)} />
-            )}
+            <DriverRecord d={open} />
           </div>
         </Drawer>
       )}
@@ -197,32 +167,10 @@ export function SignUps() {
   )
 }
 
-type FormProps = {
-  d: DriverAccount
-  busy: boolean
-  error: string
-  setError: (e: string) => void
-  change: ReturnType<typeof usePeople>['change']
-  onDone: () => void
-}
-/** Grab's record of this driver, to read and approve. It becomes the income report the bank reads. */
-function DriverRecord({ d, busy, error, setError, change, onDone }: FormProps) {
-  const { toast } = usePortal()
-  const [back, setBack] = useState(false)
-  const [note, setNote] = useState('')
+/** Grab's record of this driver. It becomes the income report the bank reads. */
+function DriverRecord({ d }: { d: DriverAccount }) {
   const months = d.monthly_earnings ?? []
   const average = months.length ? months.reduce((sum, m) => sum + m.earnings_usd, 0) / months.length : null
-  const finish = async (path: 'verify' | 'sendback', body: object, said: string) => {
-    if (await change(path, { id: d.id, ...body })) {
-      toast(said)
-      onDone()
-    }
-  }
-  const sendBack = (e: FormEvent) => {
-    e.preventDefault()
-    if (!note.trim()) return setError('Write what the driver should fix.')
-    finish('sendback', { note }, `Sent back to ${d.name}`)
-  }
   return (
     <>
       <h3 className="gp-dh pe-title">
@@ -243,39 +191,6 @@ function DriverRecord({ d, busy, error, setError, change, onDone }: FormProps) {
         </>
       ) : (
         <p className="gp-fine">Grab has no record for this phone number.</p>
-      )}
-      {d.status !== 'verified' && !back && (
-        <>
-          <ErrorLine>{error}</ErrorLine>
-          <div className="px-actions">
-            {d.status === 'pending' && (
-              <button type="button" className="gp-btn outline" onClick={() => (setError(''), setBack(true))}>
-                Send back
-              </button>
-            )}
-            <button type="button" className="gp-btn" disabled={busy || !d.grab_driver_id} onClick={() => finish('verify', {}, `${d.name} can apply now`)}>
-              Approve driver
-            </button>
-          </div>
-        </>
-      )}
-      {back && (
-        <form className="ax-act" onSubmit={sendBack} noValidate>
-          <h3>Send back to the driver</h3>
-          <label className="gp-field">
-            <span>What should they fix?</span>
-            <textarea rows={3} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} />
-          </label>
-          <ErrorLine>{error}</ErrorLine>
-          <div className="px-actions">
-            <button type="button" className="gp-btn outline" onClick={() => (setError(''), setBack(false))}>
-              Cancel
-            </button>
-            <button className="gp-btn" disabled={busy}>
-              Send back
-            </button>
-          </div>
-        </form>
       )}
     </>
   )

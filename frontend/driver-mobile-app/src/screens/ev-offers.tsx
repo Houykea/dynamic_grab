@@ -1,5 +1,5 @@
 // Try out EV: a Loan and a Rent tab, with one card for each bank or EV maker. Every price is a real offer.
-// Once Grab has checked the driver, the loan that suits them best comes first and is marked Recommended.
+// The loan that suits them best comes first and is marked Recommended.
 import type { ReactNode } from 'react'
 import { Pressable, View } from 'react-native'
 import { Asset } from '@/components/asset'
@@ -149,7 +149,6 @@ function Loans() {
       })}
       {!record && (
         <>
-          <Text className="text-sm text-muted">Grab checks you first. Then we show which loan suits you best.</Text>
           {products
             .filter((p) => p.kinds.includes(model.kind))
             .map((p) => ({ p, daily: lowDailies([p], model)[0] }))

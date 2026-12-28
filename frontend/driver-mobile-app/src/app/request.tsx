@@ -1,10 +1,10 @@
-import { CheckedOnly } from '@/screens/auth'
+import { WithRecord } from '@/screens/auth'
 import { RequestStatus } from '@/screens/loans'
 
 export default function Page() {
   return (
-    <CheckedOnly>
+    <WithRecord>
       <RequestStatus />
-    </CheckedOnly>
+    </WithRecord>
   )
 }

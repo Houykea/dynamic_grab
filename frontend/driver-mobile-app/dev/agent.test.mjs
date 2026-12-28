@@ -2,7 +2,7 @@
 import { expect, test } from 'vitest'
 import { ask, findSettings } from './agent.mjs'
 
-const facts = { account: { checked_by_grab: true, has_open_request: false, requests: [] }, choices: [{ id: 'c1', from: 'Bank' }, { id: 'c2', from: 'Other' }], refused: [] }
+const facts = { account: { has_grab_record: true, has_open_request: false, requests: [] }, choices: [{ id: 'c1', from: 'Bank' }, { id: 'c2', from: 'Other' }], refused: [] }
 const settings = { key: 'KEY', model: 'gemini-x' }
 const parts = (...p) => ({ candidates: [{ finishReason: 'STOP', content: { role: 'model', parts: p } }] })
 const call = (name, args) => ({ functionCall: { name, args }, thoughtSignature: 'S' })

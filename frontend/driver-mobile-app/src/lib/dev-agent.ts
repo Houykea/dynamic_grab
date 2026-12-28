@@ -16,7 +16,7 @@ const PLAN = { loan: 'bank loan', rent: 'rent, give it back any time', rtb: 'ren
 
 /** All choices with an id each, and what the AI may know about the driver. */
 function factsOf(view: DriverView) {
-  const { record, status, vehicle } = view.profile
+  const { record, vehicle } = view.profile
   const options: Option[] = record ? view.models.flatMap((m) => [...optionsFor(m, view, record).all, optionOf({ plan: 'rent', modelId: m.id }, view, record)].filter((o) => o !== null)) : []
   const byId = new Map(options.map((o, i) => [`c${i + 1}`, o]))
   const request = currentOf(view.requests)
@@ -24,8 +24,7 @@ function factsOf(view: DriverView) {
     byId,
     facts: {
       account: {
-        checked_by_grab: !!record,
-        account_check: status,
+        has_grab_record: !!record,
         drives_now: vehicle,
         months_with_grab: record?.grabMonths ?? null,
         rating: record?.rating ?? null,

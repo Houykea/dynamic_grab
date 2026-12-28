@@ -1,10 +1,10 @@
-import { CheckedOnly } from '@/screens/auth'
+import { WithRecord } from '@/screens/auth'
 import { RentFlow } from '@/screens/get-ev'
 
 export default function Page() {
   return (
-    <CheckedOnly way="rent">
+    <WithRecord>
       <RentFlow />
-    </CheckedOnly>
+    </WithRecord>
   )
 }

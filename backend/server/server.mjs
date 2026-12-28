@@ -66,10 +66,9 @@ if (!(await accounts.anyGrabAccount())) {
 const partnersNow = async () => (await portal.readPortal()).db.partners
 /** What the apps keep about the signed-in person. */
 const session = (a) => ({ role: a.role, name: a.name, login: a.login, partnerId: a.role === 'grab' ? 'p-grab' : a.partner_id })
-const grabView = async () => ({ ...(await partnerView('')), signups: await accounts.pendingDrivers() })
-const viewOf = (me) => (me.role === 'grab' ? grabView() : partnerView(me.partner_id))
+const viewOf = (me) => partnerView(me.role === 'grab' ? '' : me.partner_id)
 const people = async () => {
-  await records.fillMissingRecords() // for drivers who asked before there were records
+  await records.approveDrivers() // for drivers who have not opened the app since they signed up
   return { accounts: await accounts.listAccounts(), drivers: await accounts.listDrivers() }
 }
 
@@ -128,15 +127,6 @@ const ROUTES = {
 
   // the driver app
   'GET /api/driver': [['driver'], ({ me }) => drivers.driverView(me)],
-  'POST /api/driver/profile': [['driver'], async ({ me, body }) => {
-    await accounts.resendProfile(me.id, body)
-    return drivers.driverView({ ...me, name: String(body.name).trim() })
-  }],
-  'POST /api/driver/ask': [['driver'], async ({ me }) => {
-    await accounts.askForCheck(me.id)
-    await records.fillMissingRecords()
-    return drivers.driverView(me)
-  }],
   'POST /api/driver/apply': [['driver'], ({ me, body }) => drivers.apply(me, body)],
   'POST /api/driver/cancel': [['driver'], ({ me, body }) => drivers.cancel(me, body)],
   'GET /api/driver/agent': [['driver'], ({ me }) => agent.read(me)],
@@ -189,14 +179,6 @@ const ROUTES = {
   'POST /api/people/reset': [['grab'], async ({ body }) => ({ made: await accounts.resetPassword(body), ...(await people()) })],
   'POST /api/people/switch': [['grab'], async ({ me, body }) => {
     await accounts.switchAccount(body, me)
-    return people()
-  }],
-  'POST /api/people/verify': [['grab'], async ({ me, body }) => {
-    await accounts.verifyDriver(body, me)
-    return people()
-  }],
-  'POST /api/people/sendback': [['grab'], async ({ me, body }) => {
-    await accounts.sendBackDriver(body, me)
     return people()
   }],
 }

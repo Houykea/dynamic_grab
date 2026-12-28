@@ -125,11 +125,10 @@ A new database is empty. Do these in order. Use a private window for the second 
 2. **Bank and EV maker:** open the invite link, set a password, add a loan or EV, run the tests, ask to start.
 3. **Grab staff:** open each partner and click **Let them start**.
 4. **Driver:** create an account in the driver app.
-5. **Grab staff:** check the driver under **Driver accounts**.
-6. **Driver:** choose an EV and a loan or rental, then apply.
-7. **Bank** (loan) or **EV maker** (rent): approve or reject.
-8. **EV maker:** hand over the EV.
-9. **Bank** or **EV maker:** add each payment. The driver sees it.
+5. **Driver:** choose an EV and a loan or rental, then apply.
+6. **Bank** (loan) or **EV maker** (rent): approve or reject.
+7. **EV maker:** hand over the EV.
+8. **Bank** or **EV maker:** add each payment. The driver sees it.
 
 ## 5. Run without Docker (optional)
 

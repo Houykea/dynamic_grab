@@ -18,7 +18,7 @@ import { ApiDocs } from './sections/ApiDocs'
 import { STATUS_LABEL, isApiType, statusOf } from './onboard'
 import { StepsContext, useReadSteps } from './steps'
 
-type Item = { id: string; label: string; icon: string; view: () => ReactNode; count?: (db: DB, me: string, signups: number) => number }
+type Item = { id: string; label: string; icon: string; view: () => ReactNode; count?: (db: DB, me: string) => number }
 
 /** Every bank and EV maker connects through the API. */
 const START: Item = { id: 'developers', label: 'Connect your system', icon: 'lock', view: () => <ConnectPage /> }
@@ -47,7 +47,7 @@ const NAV: Record<PartnerType, Item[]> = {
     { id: 'partners', label: 'Partners', icon: 'bank', view: () => <AdminPartners />, count: (db) => db.partners.filter((p) => p.status === 'golive_requested').length },
     { id: 'packages', label: 'Package offers', icon: 'receipt', view: () => <AdminPackages /> },
     { id: 'drivers', label: 'Applications', icon: 'inbox', view: () => <AdminDrivers /> },
-    { id: 'signups', label: 'Driver accounts', icon: 'people', view: () => <SignUps />, count: (_db, _me, signups) => signups },
+    { id: 'signups', label: 'Driver accounts', icon: 'people', view: () => <SignUps /> },
     { id: 'accounts', label: 'Portal accounts', icon: 'lock', view: () => <Accounts /> },
   ],
 }
@@ -55,7 +55,7 @@ const NAV: Record<PartnerType, Item[]> = {
 const PASSWORD: Item = { id: 'password', label: 'Change password', icon: 'lock', view: () => <Password /> }
 
 export default function Console({ area, section }: { area: 'app' | 'setup'; section: string }) {
-  const { session, me, db, signOut, signups, api, other } = usePortal()
+  const { session, me, db, signOut, api, other } = usePortal()
   const [open, setOpen] = useState(false) // the sidebar on phones
 
   useEffect(() => {
@@ -105,7 +105,7 @@ export default function Console({ area, section }: { area: 'app' | 'setup'; sect
   const done = (i: Item) => (i === GO_LIVE ? steps.asked : (i === PRODUCTS || i === MODELS) && !!steps.offers)
 
   const link = (i: Item) => {
-    const n = api.connected ? i.count?.(db, me.id, signups) : 0
+    const n = api.connected ? i.count?.(db, me.id) : 0
     return (
       <a key={i.id} {...linkTo(`/partner/app/${i.id}`)} aria-current={i.id === item.id ? 'page' : undefined}>
         <Icon name={i.icon} size={18} />

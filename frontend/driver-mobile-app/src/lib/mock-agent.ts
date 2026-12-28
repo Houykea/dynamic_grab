@@ -50,7 +50,7 @@ export function answer(text: string, lang: Lang, view: DriverView, turns: Turn[]
   if (open && (is('status') || is('apply') || is('explore') || is('best') || budgetIn(s) || monthsIn(s)))
     return say(t(is('status') ? 'Here is where your request is now.' : "You already have a request, so I can't start another one."), ['status'], status)
   if (is('status')) return say(t('You have no request open. I can find a loan and prepare one for you.'), ['status'])
-  if (!record) return { ...say(t('Grab has to check your account first. Then I can find what fits you.'), ['earnings']), actions: [{ type: 'page', page: 'my_request' }] }
+  if (!record) return { ...say(t('Your Grab record was not found. Contact Grab.'), ['earnings']), actions: [{ type: 'page', page: 'my_request' }] }
 
   // The same EV as on Try out EV: the cheapest of the kind they drive
   const model = view.models.filter((m) => m.kind === KIND[vehicle]).sort((a, b) => a.price - b.price)[0]

@@ -1,4 +1,4 @@
-// Two parts: today (made up, with the Demo tag) and what the driver really earned, from the record Grab staff checked.
+// Two parts: today (made up, with the Demo tag) and what the driver really earned, from the Grab record.
 import { useState } from 'react'
 import { Pressable, ScrollView, View } from 'react-native'
 import { Asset, type AssetName } from '@/components/asset'
@@ -52,7 +52,7 @@ function Record({ record }: { record: GrabRecord }) {
           </View>
         ))}
       </Card>
-      <Text className="px-1 text-sm text-muted">{t('Grab checked this on {date}. Others see it only if you say yes.', { date: date(record.checkedAt) })}</Text>
+      <Text className="px-1 text-sm text-muted">Others see this only if you say yes.</Text>
     </>
   )
 }
@@ -117,7 +117,7 @@ export function Earnings() {
       <Text weight="bold" className="text-lg">
         Your Grab record
       </Text>
-      {record ? <Record record={record} /> : <Empty pic="chart" text="Your earnings show here after Grab checks your account." />}
+      {record ? <Record record={record} /> : <Empty pic="chart" text="Your Grab record was not found. Contact Grab." />}
       {!ev && (
         <>
           <Text className="text-muted">EV drivers spend less per trip on energy.</Text>

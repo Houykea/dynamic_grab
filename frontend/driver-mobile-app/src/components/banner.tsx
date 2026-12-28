@@ -1,4 +1,4 @@
-// The big colour banners. Their prices are the lowest this driver can get today, or the lowest anyone asks until Grab has checked them.
+// The big colour banners. Their prices are the lowest this driver can get today.
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native'
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'

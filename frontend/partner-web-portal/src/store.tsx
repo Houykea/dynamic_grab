@@ -18,8 +18,6 @@ type Ctx = {
   /** Another tab signed in as someone else: the sentence that says so. This page is on hold until that is solved. */
   other: string | null
   toast: (msg: string) => void
-  /** Grab only: new drivers to check. */
-  signups: number
   /** The partner API. */
   api: {
     /** The first answer for this account has not come yet. */
@@ -244,7 +242,7 @@ export function PortalProvider({ children }: { children: ReactNode }) {
   const api = { loading: !link, connected: !!link?.connected, error: link?.error, busy: acting > 0, newKey, call, payment, ready: (id: string) => !!link?.partners?.[id]?.approved }
 
   return (
-    <PortalCtx.Provider value={{ db: shown, mutate, session, me, signIn, signOut, other, toast, signups: link?.signups ?? 0, api }}>
+    <PortalCtx.Provider value={{ db: shown, mutate, session, me, signIn, signOut, other, toast, api }}>
       {children}
       <div className="gp-toasts" role="status" aria-live="polite">
         {toasts.map((t) => (

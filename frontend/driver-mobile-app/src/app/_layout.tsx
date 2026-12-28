@@ -18,7 +18,7 @@ import { Loading } from '@/screens/auth'
 import { Register } from '@/screens/register'
 import '../../global.css'
 
-/** The pages are only for a driver who is signed in. The loan pages also wait for Grab's check: see CheckedOnly. */
+/** The pages are only for a driver who is signed in. The loan pages also need the Grab record: see WithRecord. */
 function Pages() {
   const { view } = useDriver()
   const signedIn = !!view
