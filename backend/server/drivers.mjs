@@ -41,7 +41,7 @@ async function catalog() {
     q(`select l.id, p.licence_no, p.legal_name as bank, l.name, l.rate_min_pct::float8 as rate_min, l.rate_max_pct::float8 as rate_max, l.term_months, l.max_amount_usd::float8 as max_amount,
          l.min_months_on_grab, l.min_monthly_earnings_usd::float8 as min_earnings, l.documents_needed, l.down_payment_pct::float8 as down, l.max_share_pct::float8 as share,
          l.min_rating::float8 as min_rating, l.answer_days, l.vehicle_types,
-         l.min_amount_usd::float8 as min_amount, l.fee_pct::float8 as fee_pct, l.fee_min_usd::float8 as fee_min, l.rate_from, l.tenor_rules, l.notes, l.source_url
+         l.min_amount_usd::float8 as min_amount, l.fee_pct::float8 as fee_pct, l.fee_min_usd::float8 as fee_min, l.rate_from, l.tenor_rules, l.notes, l.source_url, l.rate_estimate, l.terms_confirmed, l.published_kinds
        from loan_products l join partners p on p.id = l.bank_id where l.is_active and ${LIVE} order by l.created_at`),
     q(`select m.id, p.licence_no, p.legal_name as maker, m.model_name, m.vehicle_type, m.price_usd::float8 as price, m.rent_per_day_usd::float8 as rent, m.rtb_per_day_usd::float8 as rtb,
          m.rtb_months, m.trial_days, m.deposit_usd::float8 as deposit, m.range_km, m.battery_kwh::float8 as battery, m.battery_warranty_months as warranty
@@ -63,8 +63,9 @@ async function catalog() {
       ...(l.min_amount ? { amountMin: l.min_amount } : {}),
       ...(l.fee_pct || l.fee_min ? { fee: { pct: l.fee_pct ?? 0, min: l.fee_min ?? 0 } } : {}),
       ...(l.rate_from ? { rateFrom: true } : {}),
+      ...(l.rate_estimate ? { rateEstimate: true } : {}),
       // The bank's own words and link, shown as it wrote them
-      ...(l.notes.length || l.source_url ? { info: { confirmed: true, publishedFor: l.vehicle_types.map((v) => KIND[v]), notes: l.notes.map((n) => [n]), ...(l.source_url ? { source: l.source_url } : {}) } } : {}),
+      ...(l.notes.length || l.source_url || !l.terms_confirmed || l.published_kinds ? { info: { confirmed: l.terms_confirmed, publishedFor: l.published_kinds ?? l.vehicle_types.map((v) => KIND[v]), notes: l.notes.map((n) => [n]), ...(l.source_url ? { source: l.source_url } : {}) } } : {}),
       rules: { grabMonths: l.min_months_on_grab, minRating: l.min_rating, maxShare: l.share / 100, minEarnings: l.min_earnings, ...(l.tenor_rules.length ? { tenors: l.tenor_rules } : {}) },
       // The names the app has its own words for; anything else is shown as the bank wrote it
       docs: ['earnings', 'quote', ...l.documents_needed.map((d) => DOC[d] ?? d.replaceAll('_', ' '))],

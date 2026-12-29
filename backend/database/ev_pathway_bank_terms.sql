@@ -10,7 +10,11 @@ alter table loan_products
   add column if not exists rate_from      boolean not null default false,                       -- the rate starts there
   add column if not exists tenor_rules    jsonb not null default '[]',                          -- [{"from": 480, "months": [24, 36]}]
   add column if not exists notes          text[] not null default '{}',
-  add column if not exists source_url     text;
+  add column if not exists source_url     text,
+  -- For terms somebody else collected from what a bank publishes. A bank's own entry keeps the defaults.
+  add column if not exists rate_estimate  boolean not null default false,
+  add column if not exists terms_confirmed boolean not null default true,
+  add column if not exists published_kinds text[];                                              -- the vehicles the bank names
 
 alter table loan_products alter column answer_days drop not null;
 
