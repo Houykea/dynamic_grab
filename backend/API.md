@@ -85,15 +85,27 @@ Body (JSON):
 
 | Field | Type | Required | Notes |
 |---|---|---|---|
-| `name` | string | yes |  |
-| `rate_min_pct` | number | yes |  |
-| `rate_max_pct` | number | yes |  |
-| `term_months` | list of integer | yes |  |
-| `max_amount_usd` | number | yes |  |
-| `min_months_on_grab` | integer |  |  |
-| `min_monthly_earnings_usd` | number |  |  |
-| `documents_needed` | list of string |  |  |
-| `is_active` | boolean |  |  |
+| `name` | string | yes | Up to 120 letters |
+| `rate_min_pct` | number | yes | Lowest interest, % a year |
+| `rate_max_pct` | number | yes | Highest interest, % a year |
+| `term_months` | list of integer | yes | Months the driver can choose, 1 to 120 |
+| `max_amount_usd` | number | yes | Biggest loan |
+| `min_amount_usd` | number or null |  | Smallest loan |
+| `down_payment_pct` | number |  | Paid by the driver first, % of the price, 0 to 90. Default 10 |
+| `fee_pct` | number or null |  | One-time fee, % of the loan, 0 to 20 |
+| `fee_min_usd` | number or null |  | The fee is never less than this |
+| `rate_from` | boolean |  | true if a driver can get a higher rate than shown |
+| `max_share_pct` | number |  | Most of the driver's earnings a repayment may take, 1 to 100. Default 35 |
+| `min_months_on_grab` | integer |  | Default 0 |
+| `min_monthly_earnings_usd` | number |  | Default 0 |
+| `min_rating` | number |  | 0 to 5. Default 4.5 |
+| `tenor_rules` | list of object |  | Months by monthly earnings, up to 6, for example [{"from": 480, "months": [24, 36]}] |
+| `vehicle_types` | list of `moto`, `tuktuk`, `car` |  | Default all three |
+| `documents_needed` | list of string |  | national_id, family_book, driver_licence, selfie, income, bank_statement, guarantor, insurance, collateral, or your own words |
+| `answer_days` | integer or null |  | Days you need to answer, 1 to 60. null if you do not say |
+| `notes` | list of string |  | Up to 10 short lines the driver reads |
+| `source_url` | string or null |  | Your web page about this loan, starting with http |
+| `is_active` | boolean |  | false hides it from drivers |
 
 Success: `201` Created
 
@@ -110,8 +122,31 @@ Who: 🏦 Bank
 
 Body (JSON):
 
+Send only the fields you change.
+
 | Field | Type | Required | Notes |
 |---|---|---|---|
+| `name` | string |  | Up to 120 letters |
+| `rate_min_pct` | number |  | Lowest interest, % a year |
+| `rate_max_pct` | number |  | Highest interest, % a year |
+| `term_months` | list of integer |  | Months the driver can choose, 1 to 120 |
+| `max_amount_usd` | number |  | Biggest loan |
+| `min_amount_usd` | number or null |  | Smallest loan |
+| `down_payment_pct` | number |  | Paid by the driver first, % of the price, 0 to 90. Default 10 |
+| `fee_pct` | number or null |  | One-time fee, % of the loan, 0 to 20 |
+| `fee_min_usd` | number or null |  | The fee is never less than this |
+| `rate_from` | boolean |  | true if a driver can get a higher rate than shown |
+| `max_share_pct` | number |  | Most of the driver's earnings a repayment may take, 1 to 100. Default 35 |
+| `min_months_on_grab` | integer |  | Default 0 |
+| `min_monthly_earnings_usd` | number |  | Default 0 |
+| `min_rating` | number |  | 0 to 5. Default 4.5 |
+| `tenor_rules` | list of object |  | Months by monthly earnings, up to 6, for example [{"from": 480, "months": [24, 36]}] |
+| `vehicle_types` | list of `moto`, `tuktuk`, `car` |  | Default all three |
+| `documents_needed` | list of string |  | national_id, family_book, driver_licence, selfie, income, bank_statement, guarantor, insurance, collateral, or your own words |
+| `answer_days` | integer or null |  | Days you need to answer, 1 to 60. null if you do not say |
+| `notes` | list of string |  | Up to 10 short lines the driver reads |
+| `source_url` | string or null |  | Your web page about this loan, starting with http |
+| `is_active` | boolean |  | false hides it from drivers |
 
 Success: `200` Updated
 
@@ -135,13 +170,19 @@ Body (JSON):
 
 | Field | Type | Required | Notes |
 |---|---|---|---|
-| `model_name` | string | yes |  |
+| `model_name` | string | yes | Up to 120 letters |
 | `vehicle_type` | `moto` or `tuktuk` or `car` | yes |  |
-| `price_usd` | number | yes |  |
+| `price_usd` | number | yes | At least 1 |
+| `stock` | integer |  | How many you have. Drivers see it only above 0 |
+| `rent_per_day_usd` | number or null |  | null: not for rent |
+| `rtb_per_day_usd` | number or null |  | Rent to buy, per day. Send with rtb_months |
+| `rtb_months` | integer or null |  | The driver owns the EV after this many months, 1 to 120 |
+| `trial_days` | integer |  | Free trial |
+| `deposit_usd` | number |  | Deposit for renting |
+| `range_km` | integer or null |  |  |
+| `battery_kwh` | number or null |  |  |
 | `battery_warranty_months` | integer or null |  |  |
-| `rent_per_day_usd` | number or null |  |  |
-| `stock` | integer |  |  |
-| `is_active` | boolean |  |  |
+| `is_active` | boolean |  | false hides it from drivers |
 
 Success: `201` Created
 
@@ -158,8 +199,23 @@ Who: 🛵 EV maker
 
 Body (JSON):
 
+Send only the fields you change.
+
 | Field | Type | Required | Notes |
 |---|---|---|---|
+| `model_name` | string |  | Up to 120 letters |
+| `vehicle_type` | `moto` or `tuktuk` or `car` |  |  |
+| `price_usd` | number |  | At least 1 |
+| `stock` | integer |  | How many you have. Drivers see it only above 0 |
+| `rent_per_day_usd` | number or null |  | null: not for rent |
+| `rtb_per_day_usd` | number or null |  | Rent to buy, per day. Send with rtb_months |
+| `rtb_months` | integer or null |  | The driver owns the EV after this many months, 1 to 120 |
+| `trial_days` | integer |  | Free trial |
+| `deposit_usd` | number |  | Deposit for renting |
+| `range_km` | integer or null |  |  |
+| `battery_kwh` | number or null |  |  |
+| `battery_warranty_months` | integer or null |  |  |
+| `is_active` | boolean |  | false hides it from drivers |
 
 Success: `200` Updated
 
@@ -433,7 +489,7 @@ We POST this to your URL when something changes:
 { "id": 42, "type": "application.approved", "application_id": "...", "is_test": true, "created_at": "..." }
 ```
 
-Event types: `application.sent_to_bank`, `application.approved`, `application.handed_over`, `application.cancelled`, `application.consent_revoked`.
+Event types: `application.sent_to_bank`, `application.sent_to_maker`, `application.approved`, `application.ordered`, `application.preparing`, `application.ready`, `application.handed_over`, `application.cancelled`, `application.consent_revoked`.
 
 Check the header `X-EVP-Signature: t=<unix>,v1=<hex>`.
 `hex` is HMAC-SHA256 of `<t>.<raw body>` with your webhook secret.

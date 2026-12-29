@@ -1272,75 +1272,96 @@
           "term_months",
           "max_amount_usd"
         ],
-        "additionalProperties": false,
         "properties": {
           "name": {
             "type": "string",
-            "example": "EV Tuk-tuk Loan"
+            "description": "Up to 120 letters"
           },
           "rate_min_pct": {
             "type": "number",
-            "example": 5
+            "description": "Lowest interest, % a year"
           },
           "rate_max_pct": {
             "type": "number",
-            "example": 10
+            "description": "Highest interest, % a year"
           },
           "term_months": {
             "type": "array",
             "items": {
               "type": "integer"
             },
-            "example": [
-              12,
-              24,
-              36,
-              48
-            ]
+            "description": "Months the driver can choose, 1 to 120"
           },
           "max_amount_usd": {
             "type": "number",
-            "example": 5000
+            "description": "Biggest loan"
           },
-          "min_months_on_grab": {
-            "type": "integer",
-            "example": 6
-          },
-          "min_monthly_earnings_usd": {
-            "type": "number",
-            "example": 200
-          },
-          "documents_needed": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "example": [
-              "national_id"
-            ]
+          "min_amount_usd": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Smallest loan"
           },
           "down_payment_pct": {
             "type": "number",
-            "example": 10
+            "description": "Paid by the driver first, % of the price, 0 to 90. Default 10"
+          },
+          "fee_pct": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "One-time fee, % of the loan, 0 to 20"
+          },
+          "fee_min_usd": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The fee is never less than this"
+          },
+          "rate_from": {
+            "type": "boolean",
+            "description": "true if a driver can get a higher rate than shown"
           },
           "max_share_pct": {
             "type": "number",
-            "example": 35
+            "description": "Most of the driver's earnings a repayment may take, 1 to 100. Default 35"
+          },
+          "min_months_on_grab": {
+            "type": "integer",
+            "description": "Default 0"
+          },
+          "min_monthly_earnings_usd": {
+            "type": "number",
+            "description": "Default 0"
           },
           "min_rating": {
             "type": "number",
-            "example": 4.5
+            "description": "0 to 5. Default 4.5"
           },
-          "min_amount_usd": {"type": "number", "nullable": true, "description": "Smallest loan the bank gives"},
-          "fee_pct": {"type": "number", "nullable": true, "description": "One-time fee, percent of the loan"},
-          "fee_min_usd": {"type": "number", "nullable": true, "description": "The fee is never less than this"},
-          "rate_from": {"type": "boolean", "description": "A driver can get a higher rate than shown"},
-          "tenor_rules": {"type": "array", "items": {"type": "object", "properties": {"from": {"type": "number"}, "months": {"type": "array", "items": {"type": "integer"}}}}, "description": "Months by monthly earnings"},
-          "notes": {"type": "array", "items": {"type": "string"}, "description": "Short lines the driver reads"},
-          "source_url": {"type": "string", "nullable": true, "description": "The bank's web page about this loan"},
-          "answer_days": {
-            "type": "integer",
-            "example": 2
+          "tenor_rules": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "from",
+                "months"
+              ],
+              "properties": {
+                "from": {
+                  "type": "number"
+                },
+                "months": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  }
+                }
+              }
+            },
+            "description": "Months by monthly earnings, up to 6, for example [{\"from\": 480, \"months\": [24, 36]}]"
           },
           "vehicle_types": {
             "type": "array",
@@ -1352,22 +1373,180 @@
                 "car"
               ]
             },
-            "example": [
-              "tuktuk"
-            ]
+            "description": "Default all three"
+          },
+          "documents_needed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "national_id, family_book, driver_licence, selfie, income, bank_statement, guarantor, insurance, collateral, or your own words"
+          },
+          "answer_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Days you need to answer, 1 to 60. null if you do not say"
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Up to 10 short lines the driver reads"
+          },
+          "source_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Your web page about this loan, starting with http"
           },
           "is_active": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "false hides it from drivers"
           }
         }
       },
       "LoanProductPatch": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/LoanProductInput"
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Up to 120 letters"
+          },
+          "rate_min_pct": {
+            "type": "number",
+            "description": "Lowest interest, % a year"
+          },
+          "rate_max_pct": {
+            "type": "number",
+            "description": "Highest interest, % a year"
+          },
+          "term_months": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "Months the driver can choose, 1 to 120"
+          },
+          "max_amount_usd": {
+            "type": "number",
+            "description": "Biggest loan"
+          },
+          "min_amount_usd": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Smallest loan"
+          },
+          "down_payment_pct": {
+            "type": "number",
+            "description": "Paid by the driver first, % of the price, 0 to 90. Default 10"
+          },
+          "fee_pct": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "One-time fee, % of the loan, 0 to 20"
+          },
+          "fee_min_usd": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The fee is never less than this"
+          },
+          "rate_from": {
+            "type": "boolean",
+            "description": "true if a driver can get a higher rate than shown"
+          },
+          "max_share_pct": {
+            "type": "number",
+            "description": "Most of the driver's earnings a repayment may take, 1 to 100. Default 35"
+          },
+          "min_months_on_grab": {
+            "type": "integer",
+            "description": "Default 0"
+          },
+          "min_monthly_earnings_usd": {
+            "type": "number",
+            "description": "Default 0"
+          },
+          "min_rating": {
+            "type": "number",
+            "description": "0 to 5. Default 4.5"
+          },
+          "tenor_rules": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "from",
+                "months"
+              ],
+              "properties": {
+                "from": {
+                  "type": "number"
+                },
+                "months": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  }
+                }
+              }
+            },
+            "description": "Months by monthly earnings, up to 6, for example [{\"from\": 480, \"months\": [24, 36]}]"
+          },
+          "vehicle_types": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "moto",
+                "tuktuk",
+                "car"
+              ]
+            },
+            "description": "Default all three"
+          },
+          "documents_needed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "national_id, family_book, driver_licence, selfie, income, bank_statement, guarantor, insurance, collateral, or your own words"
+          },
+          "answer_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Days you need to answer, 1 to 60. null if you do not say"
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Up to 10 short lines the driver reads"
+          },
+          "source_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Your web page about this loan, starting with http"
+          },
+          "is_active": {
+            "type": "boolean",
+            "description": "false hides it from drivers"
           }
-        ],
-        "required": []
+        }
       },
       "LoanProduct": {
         "allOf": [
@@ -1382,6 +1561,140 @@
               },
               "bank_id": {
                 "type": "string"
+              },
+              "name": {
+                "type": "string",
+                "description": "Up to 120 letters"
+              },
+              "rate_min_pct": {
+                "type": "number",
+                "description": "Lowest interest, % a year"
+              },
+              "rate_max_pct": {
+                "type": "number",
+                "description": "Highest interest, % a year"
+              },
+              "term_months": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                },
+                "description": "Months the driver can choose, 1 to 120"
+              },
+              "max_amount_usd": {
+                "type": "number",
+                "description": "Biggest loan"
+              },
+              "min_amount_usd": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Smallest loan"
+              },
+              "down_payment_pct": {
+                "type": "number",
+                "description": "Paid by the driver first, % of the price, 0 to 90. Default 10"
+              },
+              "fee_pct": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "One-time fee, % of the loan, 0 to 20"
+              },
+              "fee_min_usd": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "The fee is never less than this"
+              },
+              "rate_from": {
+                "type": "boolean",
+                "description": "true if a driver can get a higher rate than shown"
+              },
+              "max_share_pct": {
+                "type": "number",
+                "description": "Most of the driver's earnings a repayment may take, 1 to 100. Default 35"
+              },
+              "min_months_on_grab": {
+                "type": "integer",
+                "description": "Default 0"
+              },
+              "min_monthly_earnings_usd": {
+                "type": "number",
+                "description": "Default 0"
+              },
+              "min_rating": {
+                "type": "number",
+                "description": "0 to 5. Default 4.5"
+              },
+              "tenor_rules": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "from",
+                    "months"
+                  ],
+                  "properties": {
+                    "from": {
+                      "type": "number"
+                    },
+                    "months": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer"
+                      }
+                    }
+                  }
+                },
+                "description": "Months by monthly earnings, up to 6, for example [{\"from\": 480, \"months\": [24, 36]}]"
+              },
+              "vehicle_types": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "moto",
+                    "tuktuk",
+                    "car"
+                  ]
+                },
+                "description": "Default all three"
+              },
+              "documents_needed": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "national_id, family_book, driver_licence, selfie, income, bank_statement, guarantor, insurance, collateral, or your own words"
+              },
+              "answer_days": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Days you need to answer, 1 to 60. null if you do not say"
+              },
+              "notes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Up to 10 short lines the driver reads"
+              },
+              "source_url": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Your web page about this loan, starting with http"
+              },
+              "is_active": {
+                "type": "boolean",
+                "description": "false hides it from drivers"
               }
             }
           }
@@ -1405,11 +1718,10 @@
           "vehicle_type",
           "price_usd"
         ],
-        "additionalProperties": false,
         "properties": {
           "model_name": {
             "type": "string",
-            "example": "E-Tuk 3"
+            "description": "Up to 120 letters"
           },
           "vehicle_type": {
             "type": "string",
@@ -1421,74 +1733,140 @@
           },
           "price_usd": {
             "type": "number",
-            "example": 4800
+            "description": "At least 1"
           },
-          "battery_warranty_months": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "example": 36
+          "stock": {
+            "type": "integer",
+            "description": "How many you have. Drivers see it only above 0"
           },
           "rent_per_day_usd": {
             "type": [
               "number",
               "null"
             ],
-            "example": 5
-          },
-          "stock": {
-            "type": "integer",
-            "example": 12
+            "description": "null: not for rent"
           },
           "rtb_per_day_usd": {
             "type": [
               "number",
               "null"
             ],
-            "example": 6.2
+            "description": "Rent to buy, per day. Send with rtb_months"
           },
           "rtb_months": {
             "type": [
               "integer",
               "null"
             ],
-            "example": 30
+            "description": "The driver owns the EV after this many months, 1 to 120"
           },
           "trial_days": {
             "type": "integer",
-            "example": 7
+            "description": "Free trial"
           },
           "deposit_usd": {
             "type": "number",
-            "example": 0
+            "description": "Deposit for renting"
           },
           "range_km": {
             "type": [
               "integer",
               "null"
-            ],
-            "example": 120
+            ]
           },
           "battery_kwh": {
             "type": [
               "number",
               "null"
-            ],
-            "example": 7.2
+            ]
+          },
+          "battery_warranty_months": {
+            "type": [
+              "integer",
+              "null"
+            ]
           },
           "is_active": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "false hides it from drivers"
           }
         }
       },
       "EvModelPatch": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/EvModelInput"
+        "type": "object",
+        "properties": {
+          "model_name": {
+            "type": "string",
+            "description": "Up to 120 letters"
+          },
+          "vehicle_type": {
+            "type": "string",
+            "enum": [
+              "moto",
+              "tuktuk",
+              "car"
+            ]
+          },
+          "price_usd": {
+            "type": "number",
+            "description": "At least 1"
+          },
+          "stock": {
+            "type": "integer",
+            "description": "How many you have. Drivers see it only above 0"
+          },
+          "rent_per_day_usd": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "null: not for rent"
+          },
+          "rtb_per_day_usd": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Rent to buy, per day. Send with rtb_months"
+          },
+          "rtb_months": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "The driver owns the EV after this many months, 1 to 120"
+          },
+          "trial_days": {
+            "type": "integer",
+            "description": "Free trial"
+          },
+          "deposit_usd": {
+            "type": "number",
+            "description": "Deposit for renting"
+          },
+          "range_km": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "battery_kwh": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "battery_warranty_months": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "is_active": {
+            "type": "boolean",
+            "description": "false hides it from drivers"
           }
-        ],
-        "required": []
+        }
       },
       "EvModel": {
         "allOf": [
@@ -1503,6 +1881,77 @@
               },
               "maker_id": {
                 "type": "string"
+              },
+              "model_name": {
+                "type": "string",
+                "description": "Up to 120 letters"
+              },
+              "vehicle_type": {
+                "type": "string",
+                "enum": [
+                  "moto",
+                  "tuktuk",
+                  "car"
+                ]
+              },
+              "price_usd": {
+                "type": "number",
+                "description": "At least 1"
+              },
+              "stock": {
+                "type": "integer",
+                "description": "How many you have. Drivers see it only above 0"
+              },
+              "rent_per_day_usd": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "null: not for rent"
+              },
+              "rtb_per_day_usd": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Rent to buy, per day. Send with rtb_months"
+              },
+              "rtb_months": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "The driver owns the EV after this many months, 1 to 120"
+              },
+              "trial_days": {
+                "type": "integer",
+                "description": "Free trial"
+              },
+              "deposit_usd": {
+                "type": "number",
+                "description": "Deposit for renting"
+              },
+              "range_km": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "battery_kwh": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "battery_warranty_months": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "is_active": {
+                "type": "boolean",
+                "description": "false hides it from drivers"
               }
             }
           }
