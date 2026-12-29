@@ -36,6 +36,7 @@ export async function prepareDatabase(url) {
     await db.query(sql('ev_pathway_payments'))
     await db.query(sql('ev_pathway_ended'))
     await db.query(sql('ev_pathway_signed'))
+    await db.query(sql('ev_pathway_bank_terms'))
     await db.query(sql('ev_pathway_lock'))
   } finally {
     await db.end()

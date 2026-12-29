@@ -88,10 +88,10 @@ export function LoanCard({ p, files, onEdit }: { p: LoanProduct; files?: DraftFi
       files={files}
       onEdit={onEdit}
       figures={[
-        { label: 'Interest a year', value: p.rate_min_pct === p.rate_max_pct ? `${p.rate_min_pct}%` : `${p.rate_min_pct} to ${p.rate_max_pct}%` },
+        { label: 'Interest a year', value: (p.rate_from ? 'From ' : '') + (p.rate_min_pct === p.rate_max_pct ? `${p.rate_min_pct}%` : `${p.rate_min_pct} to ${p.rate_max_pct}%`) },
         { label: 'Biggest loan', value: usd(p.max_amount_usd) },
         { label: p.term_months.length === 1 ? 'Time to pay back' : 'Driver can choose', value: p.term_months.length === 1 ? count(p.term_months[0], 'month') : p.term_months.join(', ') + ' months' },
-        { label: 'Answer within', value: count(p.answer_days, 'day') },
+        p.answer_days ? { label: 'Answer within', value: count(p.answer_days, 'day') } : { label: 'Answer within', value: 'Not said', quiet: true },
       ]}
       rules={[
         { title: 'Who can apply', rows: apply },
@@ -100,6 +100,9 @@ export function LoanCard({ p, files, onEdit }: { p: LoanProduct; files?: DraftFi
           rows: [
             ['First payment', p.down_payment_pct ? `${p.down_payment_pct}% of the price` : 'None'],
             ['Most to repay', `${p.max_share_pct}% of earnings`],
+            ...(p.min_amount_usd ? [['Smallest loan', usd(p.min_amount_usd)] as FactRow] : []),
+            ...(p.fee_pct || p.fee_min_usd ? [['Fee, paid once', [p.fee_pct && `${p.fee_pct}% of the loan`, p.fee_min_usd && `at least ${usd(p.fee_min_usd)}`].filter(Boolean).join(', ')] as FactRow] : []),
+            ...(p.tenor_rules?.length ? [['Months by earnings', p.tenor_rules.map((r) => `from ${usd(r.from)}: ${r.months.join(', ')}`).join('; ')] as FactRow] : []),
           ],
         },
       ]}

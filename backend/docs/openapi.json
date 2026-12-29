@@ -1331,6 +1331,13 @@
             "type": "number",
             "example": 4.5
           },
+          "min_amount_usd": {"type": "number", "nullable": true, "description": "Smallest loan the bank gives"},
+          "fee_pct": {"type": "number", "nullable": true, "description": "One-time fee, percent of the loan"},
+          "fee_min_usd": {"type": "number", "nullable": true, "description": "The fee is never less than this"},
+          "rate_from": {"type": "boolean", "description": "A driver can get a higher rate than shown"},
+          "tenor_rules": {"type": "array", "items": {"type": "object", "properties": {"from": {"type": "number"}, "months": {"type": "array", "items": {"type": "integer"}}}}, "description": "Months by monthly earnings"},
+          "notes": {"type": "array", "items": {"type": "string"}, "description": "Short lines the driver reads"},
+          "source_url": {"type": "string", "nullable": true, "description": "The bank's web page about this loan"},
           "answer_days": {
             "type": "integer",
             "example": 2

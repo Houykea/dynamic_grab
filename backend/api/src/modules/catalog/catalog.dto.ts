@@ -2,6 +2,7 @@
 
 import { PartialType } from "@nestjs/swagger";
 import {
+  ArrayMaxSize,
   ArrayNotEmpty,
   IsArray,
   IsBoolean,
@@ -11,12 +12,27 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  Matches,
   Max,
   MaxLength,
   Min,
+  ValidateNested,
 } from "class-validator";
+import { Type } from "class-transformer";
 
 // POST /v1/loan-products
+// Who earns at least `from` a month may choose these lengths
+export class TenorRuleDto {
+  @IsNumber()
+  @Min(0)
+  from: number;
+
+  @IsArray()
+  @ArrayNotEmpty()
+  @IsInt({ each: true })
+  months: number[];
+}
+
 export class CreateLoanProductDto {
   @IsString()
   @IsNotEmpty()
@@ -84,7 +100,49 @@ export class CreateLoanProductDto {
   @IsInt()
   @Min(1)
   @Max(60)
-  answer_days?: number;
+  answer_days?: number | null; // null: the bank does not say
+
+  @IsOptional()
+  @IsNumber()
+  @Min(1)
+  min_amount_usd?: number | null;
+
+  // Paid once: this share of the loan, and never less than fee_min_usd
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  @Max(20)
+  fee_pct?: number | null;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  fee_min_usd?: number | null;
+
+  // The rate is "from": a driver's own can be higher
+  @IsOptional()
+  @IsBoolean()
+  rate_from?: boolean;
+
+  // Empty: every driver may choose every term
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(6)
+  @ValidateNested({ each: true })
+  @Type(() => TenorRuleDto)
+  tenor_rules?: TenorRuleDto[];
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(10)
+  @IsString({ each: true })
+  @MaxLength(200, { each: true })
+  notes?: string[];
+
+  @IsOptional()
+  @MaxLength(300)
+  @Matches(/^https?:\/\/\S+$/, { message: "source_url must be a web address." })
+  source_url?: string | null;
 
   @IsOptional()
   @IsArray()

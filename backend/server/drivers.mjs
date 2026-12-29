@@ -1,12 +1,12 @@
 // The driver app's data: what one driver may see and ask for.
 // Everything about the driver comes from their account, never from what the app sends.
 import { Problem, q, transaction } from './db.mjs'
-import { monthly } from './options.mjs'
+import { monthly, monthsFor } from './options.mjs'
 import { repaymentsOf } from './payments.mjs'
 import { approveDrivers } from './records.mjs'
 
 const KIND = { tuktuk: 'tuk-tuk', moto: 'moto', car: 'car' }
-const DOC = { national_id: 'id', family_book: 'family', driver_licence: 'licence', bank_statement: 'statement', insurance: 'insurance', guarantor: 'guarantor', collateral: 'collateral' }
+const DOC = { national_id: 'id', family_book: 'family', driver_licence: 'licence', bank_statement: 'statement', insurance: 'insurance', income: 'income', guarantor: 'guarantor', collateral: 'collateral' }
 const STAGE = {
   sent_to_bank: 'bank_review',
   bank_review: 'bank_review',
@@ -40,7 +40,8 @@ async function catalog() {
   const [loans, evs] = await Promise.all([
     q(`select l.id, p.licence_no, p.legal_name as bank, l.name, l.rate_min_pct::float8 as rate_min, l.rate_max_pct::float8 as rate_max, l.term_months, l.max_amount_usd::float8 as max_amount,
          l.min_months_on_grab, l.min_monthly_earnings_usd::float8 as min_earnings, l.documents_needed, l.down_payment_pct::float8 as down, l.max_share_pct::float8 as share,
-         l.min_rating::float8 as min_rating, l.answer_days, l.vehicle_types
+         l.min_rating::float8 as min_rating, l.answer_days, l.vehicle_types,
+         l.min_amount_usd::float8 as min_amount, l.fee_pct::float8 as fee_pct, l.fee_min_usd::float8 as fee_min, l.rate_from, l.tenor_rules, l.notes, l.source_url
        from loan_products l join partners p on p.id = l.bank_id where l.is_active and ${LIVE} order by l.created_at`),
     q(`select m.id, p.licence_no, p.legal_name as maker, m.model_name, m.vehicle_type, m.price_usd::float8 as price, m.rent_per_day_usd::float8 as rent, m.rtb_per_day_usd::float8 as rtb,
          m.rtb_months, m.trial_days, m.deposit_usd::float8 as deposit, m.range_km, m.battery_kwh::float8 as battery, m.battery_warranty_months as warranty
@@ -59,7 +60,12 @@ async function catalog() {
       months: l.term_months,
       downPct: l.down,
       approvalDays: l.answer_days,
-      rules: { grabMonths: l.min_months_on_grab, minRating: l.min_rating, maxShare: l.share / 100, minEarnings: l.min_earnings },
+      ...(l.min_amount ? { amountMin: l.min_amount } : {}),
+      ...(l.fee_pct || l.fee_min ? { fee: { pct: l.fee_pct ?? 0, min: l.fee_min ?? 0 } } : {}),
+      ...(l.rate_from ? { rateFrom: true } : {}),
+      // The bank's own words and link, shown as it wrote them
+      ...(l.notes.length || l.source_url ? { info: { confirmed: true, publishedFor: l.vehicle_types.map((v) => KIND[v]), notes: l.notes.map((n) => [n]), ...(l.source_url ? { source: l.source_url } : {}) } } : {}),
+      rules: { grabMonths: l.min_months_on_grab, minRating: l.min_rating, maxShare: l.share / 100, minEarnings: l.min_earnings, ...(l.tenor_rules.length ? { tenors: l.tenor_rules } : {}) },
       // The names the app has its own words for; anything else is shown as the bank wrote it
       docs: ['earnings', 'quote', ...l.documents_needed.map((d) => DOC[d] ?? d.replaceAll('_', ' '))],
     })),
@@ -170,6 +176,8 @@ export async function apply(account, m) {
     if (!p.months.includes(m.term)) throw new Problem('Choose one of the bank’s loan terms.')
     const amount = Math.round(Math.min(model.price * (1 - p.downPct / 100), p.amountMax) * 100) / 100
     const daily = monthly(amount, p.rateMax, m.term) / 30
+    if (p.amountMin && amount < p.amountMin) throw new Problem('This loan is too small for this bank.')
+    if (!monthsFor(p, rec).includes(m.term)) throw new Problem('With what you earn, choose another loan length.')
     const r = p.rules
     if (rec.grabMonths < r.grabMonths || rec.rating < r.minRating || rec.avgMonthly < r.minEarnings || daily + rec.owedDaily > rec.avgDaily * r.maxShare)
       throw new Problem('You cannot get this loan yet. See what the bank asks for.')

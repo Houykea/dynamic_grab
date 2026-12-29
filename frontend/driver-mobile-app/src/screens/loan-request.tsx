@@ -106,7 +106,7 @@ export function LenderSays({ product, kind }: { product: Product; kind: Kind }) 
           <Text className="flex-1">{t(text, vars)}</Text>
         </View>
       ))}
-      <Text className="text-sm text-muted">{t(info.confirmed ? 'From the lender’s website, December 2026. Ask the lender before you decide.' : 'Not confirmed with the lender yet. Ask before you decide.')}</Text>
+      <Text className="text-sm text-muted">{t(!info.confirmed ? 'Not confirmed with the lender yet. Ask before you decide.' : source ? 'From the lender’s website, December 2026. Ask the lender before you decide.' : 'Told by the lender. Ask the lender before you decide.')}</Text>
       {source && (
         <Pressable accessibilityRole="link" onPress={() => Linking.openURL(source)} className="min-h-11 justify-center active:opacity-70">
           <Text weight="semibold" className="text-primary">

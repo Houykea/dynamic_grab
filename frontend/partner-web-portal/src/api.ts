@@ -105,7 +105,14 @@ export type LoanProduct = {
   down_payment_pct: number
   max_share_pct: number
   min_rating: number
-  answer_days: number
+  answer_days: number | null
+  min_amount_usd: number | null
+  fee_pct: number | null
+  fee_min_usd: number | null
+  rate_from: boolean
+  tenor_rules: { from: number; months: number[] }[]
+  notes: string[]
+  source_url: string | null
   vehicle_types: VehicleType[]
   is_active: boolean
   updated_at: string

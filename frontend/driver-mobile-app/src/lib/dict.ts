@@ -302,6 +302,7 @@ export const KM: Record<string, string> = {
   'Pay {amt} first': 'បង់មុន {amt}',
   'You: up to {n}': 'អ្នក៖ រហូតដល់ {n}',
   'You can rent an EV first.': 'អ្នកអាចជួលយានអគ្គិសនីសិនបាន។',
+  'Told by the lender. Ask the lender before you decide.': 'ស្ថាប័នប្រាប់ដូច្នេះ។ សូមសួរស្ថាប័នមុនសម្រេចចិត្ត។',
   'Send the photos': 'ផ្ញើរូបថត',
   'Approved! Go to {p} to sign.': 'បានអនុម័ត! សូមទៅ {p} ដើម្បីចុះហត្ថលេខា។',
   'You signed on {date}': 'អ្នកបានចុះហត្ថលេខានៅ {date}',
