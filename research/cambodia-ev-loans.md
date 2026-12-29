@@ -13,7 +13,7 @@ ABA, ACLEDA, Canadia, KB PRASAC, Wing, Sathapana, Hattha, Maybank, CIMB and J Tr
 
 - **Payment up to 50% of earnings:** Chief Bank asks for income of at least twice the debt payment. An economist quoted by [Wing Bank](https://www.wingbank.com.kh/en/news/knowing-rights-and-responsibilities-key-to-maximizing-banking-assistance) says 50 to 60% is typical.
 - **$480 and $580 a month:** an [ILO survey](https://www.miragenews.com/cambodias-digital-labor-platforms-opportunities-1737386/) of app workers in Phnom Penh found average gross earnings of $477 for tuk-tuk drivers and $581 for taxi drivers.
-- **Which years go with which earnings** is our own rule. No bank publishes one.
+- **Which years go with which earnings** is our own rule. No bank publishes one. 12 months needs $580 a month and 24 months needs $480. 36 months and longer is open to everyone.
 
 ## 1. AEON Specialized Bank: Rickshaw Installment
 

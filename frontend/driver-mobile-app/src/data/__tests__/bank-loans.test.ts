@@ -39,15 +39,16 @@ describe('bank loans', () => {
 describe('loan length by earnings', () => {
   const acleda = loan('loan-acleda')
   it.each([
-    [1000, [12, 24]],
-    [580, [12, 24]],
-    [579, [24, 36]],
-    [480, [24, 36]],
+    [1000, [12, 24, 36, 48, 60]],
+    [580, [12, 24, 36, 48, 60]],
+    [579, [24, 36, 48, 60]],
+    [480, [24, 36, 48, 60]],
     [479, [36, 48, 60]],
     [0, [36, 48, 60]],
   ])('$%i a month', (n, months) => expect(monthsFor(acleda, earns(n))).toEqual(months))
-  it('refuses a length that does not match', () => {
-    expect(packageOf(acleda, tuktuk, 48, null, earns(600)).fails[0][0]).toMatch(/you can choose/)
+  it('refuses a short loan on low earnings, never a long one', () => {
+    expect(packageOf(acleda, tuktuk, 12, null, earns(530)).fails[0][0]).toMatch(/you can choose/)
+    for (const n of [400, 530, 600, 1000]) for (const m of [36, 48, 60]) expect(packageOf(acleda, tuktuk, m, null, earns(n)).fails).toEqual([])
     expect(packageOf(acleda, tuktuk, 12, null, earns(400)).fails[0][0]).toMatch(/you can choose/)
     expect(packageOf(acleda, tuktuk, 24, null, earns(600)).fails).toEqual([])
   })

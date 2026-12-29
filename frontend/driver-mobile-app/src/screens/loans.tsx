@@ -345,6 +345,8 @@ const specs = (m: Model) => [m.maker, m.range && `${m.range} km`, m.battery && `
 
 /** One number of months the bank allows, with what it costs. `off`: not for what this driver earns. Three fit next to each other, more go below. */
 function MonthChoice({ k, on, off, onPress }: { k: Package; on: boolean; off: boolean; onPress: () => void }) {
+  // The least a driver must earn for this length
+  const needs = Math.min(...(k.product.rules.tenors ?? []).filter((r) => r.months.includes(k.term)).map((r) => r.from))
   const { t } = useT()
   return (
     <Pressable
@@ -358,7 +360,7 @@ function MonthChoice({ k, on, off, onPress }: { k: Package; on: boolean; off: bo
       <Text weight="semibold" style={{ fontSize: 15, lineHeight: 22, color: on ? '#fff' : '#17261d' }}>
         {t('{n} months', { n: k.term })}
       </Text>
-      <Text numberOfLines={1} className="text-center" style={{ fontSize: 12, lineHeight: 18, color: on ? '#fff' : '#66756c' }}>{off ? t('Not for you') : `${usd2(k.low)} ${t('a day')}`}</Text>
+      <Text numberOfLines={1} className="text-center" style={{ fontSize: 12, lineHeight: 18, color: on ? '#fff' : '#66756c' }}>{off ? t('Earn {amt}+', { amt: usd(needs) }) : `${usd2(k.low)} ${t('a day')}`}</Text>
     </Pressable>
   )
 }
@@ -369,7 +371,7 @@ function TenorRules({ rules, months, mine, earns }: { rules: TenorRule[]; months
   const list = [...rules].sort((a, b) => b.from - a.from)
   return (
     <View className="gap-1 rounded-2xl p-3" style={{ backgroundColor: '#F5F8F5' }}>
-      <Text weight="semibold">{t('How long you can borrow depends on what you earn')}</Text>
+      <Text weight="semibold">{t('Only short loans need higher earnings')}</Text>
       {list.map((r, i) => {
         const on = r === mine
         const l = r.months.filter((m) => months.includes(m)).join(', ')

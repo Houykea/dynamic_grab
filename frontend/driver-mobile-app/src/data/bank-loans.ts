@@ -14,14 +14,15 @@ import type { Kind, Product, TenorRule } from './loans'
 const MAX_SHARE = 0.5
 
 /**
- * How long a driver may borrow for a tuk-tuk or moto, by their average monthly earnings with Grab (US dollars). High
- * earners pay back fast, low earners get more time. Which years go with which earnings is our own rule. The amounts are
+ * How long a driver may borrow for a tuk-tuk or moto, by their average monthly earnings with Grab (US dollars). Only the
+ * short loans ask for higher earnings, because they cost more a day. 36 months and longer is open to everyone. Which
+ * years go with which earnings is our own rule. The amounts are
  * from the ILO survey of app drivers in Phnom Penh: tuk-tuk drivers earn $477 a month on average, taxi drivers, who earn
  * most, $581. Every length a loan has must be in one of the lists, or nobody can choose it.
  */
 export const TENORS: TenorRule[] = [
-  { from: 580, months: [12, 24] },
-  { from: 480, months: [24, 36] },
+  { from: 580, months: [12, 24, 36, 48, 60] },
+  { from: 480, months: [24, 36, 48, 60] },
   { from: 0, months: [36, 48, 60] },
 ]
 /** The longest loan for a tuk-tuk or moto. Banks go up to 96 months, but for cars. */
