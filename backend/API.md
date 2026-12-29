@@ -39,7 +39,10 @@ Interactive page: `/v1/docs` on the same address. Spec for Postman: [`docs/opena
 | **POST** | [`/v1/applications/{id}/review`](#post-v1applicationsidreview) | 🏦 Bank | Start the review (for example while calling the driver) |
 | **POST** | [`/v1/applications/{id}/decision`](#post-v1applicationsiddecision) | 🏦 🛵 Both | Approve or reject (bank for a loan, EV maker for a rental) |
 | **POST** | [`/v1/applications/{id}/progress`](#post-v1applicationsidprogress) | 🛵 EV maker | The next step in getting the EV ready |
+| **POST** | [`/v1/applications/{id}/cancel`](#post-v1applicationsidcancel) | 🛵 EV maker | Stop an approved request |
+| **POST** | [`/v1/applications/{id}/signed`](#post-v1applicationsidsigned) | 🏦 Bank | Record that the driver signed the loan |
 | **POST** | [`/v1/applications/{id}/handover`](#post-v1applicationsidhandover) | 🛵 EV maker | Record that the driver got the EV |
+| **POST** | [`/v1/applications/{id}/end`](#post-v1applicationsidend) | 🛵 EV maker | Record that a rented EV was returned |
 | **GET** | [`/v1/events`](#get-v1events) | 🏦 🛵 Both | Everything that changed for you, oldest first (polling) |
 | **GET** | [`/v1/webhooks`](#get-v1webhooks) | 🏦 🛵 Both | Your webhook for this key's mode (test or live) |
 | **POST** | [`/v1/webhooks`](#post-v1webhooks) | 🏦 🛵 Both | Add your webhook URL. The signing secret is returned once. |
@@ -262,6 +265,44 @@ Success: `200` Step saved.
 
 Errors: `401` wrong, missing or revoked key, `403` partner suspended, live not enabled, or wrong partner type, `404` not visible to you, `409` not the next step, or not decided yet, `422` rate outside the product range, or a field is missing, `429` more than 60 calls a minute
 
+### POST /v1/applications/{id}/cancel
+
+**Stop an approved request**  
+Who: 🛵 EV maker
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `id` | path | string |  |
+
+Body (JSON):
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `note` | string | yes | Why, up to 1000 characters |
+
+Success: `200` Request cancelled. For a loan the bank gets application.cancelled. The driver can send a new request.
+
+Errors: `401` wrong, missing or revoked key, `403` partner suspended, live not enabled, or wrong partner type, `404` not visible to you, `409` not approved yet, or already handed over, `422` a field is wrong, `429` more than 60 calls a minute
+
+### POST /v1/applications/{id}/signed
+
+**Record that the driver signed the loan**  
+Who: 🏦 Bank
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `id` | path | string |  |
+
+Body (JSON):
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `signed_on` | date (YYYY-MM-DD) | yes | Between your approval and today |
+
+Success: `200` Saved. The EV maker can hand over only after this. Sandbox applications do not need it.
+
+Errors: `404` not visible to you, `409` not an approved loan, already signed, or a wrong date, `422` a field is wrong
+
 ### POST /v1/applications/{id}/handover
 
 **Record that the driver got the EV**  
@@ -281,6 +322,25 @@ Body (JSON):
 Success: `201` Handover saved. For a loan the bank gets application.handed_over.
 
 Errors: `401` wrong, missing or revoked key, `403` partner suspended, live not enabled, or wrong partner type, `404` not visible to you, `409` not decided yet, or already handed over, `422` a field is wrong, `429` more than 60 calls a minute
+
+### POST /v1/applications/{id}/end
+
+**Record that a rented EV was returned**  
+Who: 🛵 EV maker
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `id` | path | string |  |
+
+Body (JSON):
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `ended_on` | date (YYYY-MM-DD) | yes | Between the handover and today |
+
+Success: `200` Return saved. Rent stops on that day and the EV is back in stock.
+
+Errors: `404` not visible to you, `409` not a handed over rental, already returned, or a wrong date, `422` a field is wrong
 
 ---
 

@@ -20,7 +20,7 @@ const CALLS = [
   ['GET', /^\/v1\/applications\/[\w-]+(\/income-report)?$/],
   ['POST', /^\/v1\/(loan-products|ev-models|webhooks|sandbox\/reset)$/],
   ['PATCH', /^\/v1\/(loan-products|ev-models)\/[\w-]+$/],
-  ['POST', /^\/v1\/applications\/[\w-]+\/(review|decision|progress|handover)$/],
+  ['POST', /^\/v1\/applications\/[\w-]+\/(review|decision|signed|progress|cancel|handover|end)$/],
   ['DELETE', /^\/v1\/webhooks\/[\w-]+$/],
 ]
 

@@ -298,8 +298,62 @@ function Next({ state, title, note, last }: { state: 'done' | 'now' | 'later'; t
   )
 }
 
+/** Photos the bank does not have yet: add them and send, also after the app was closed. */
+export function MissingPhotos({ request, product }: { request: Request; product: Product }) {
+  const { t } = useT()
+  const { sendPhotos } = useDriver()
+  const { busy, problem, send } = useSend()
+  const { photos, passport } = usePapers()
+  const [asking, setAsking] = useState<{ slot: Slot; title: string } | null>(null)
+  const sent = request.sentSlots
+  // Made-up data keeps no photos; a bank takes them only until the EV is being prepared
+  if (!sent || (request.stage !== 'bank_review' && request.stage !== 'ordered')) return null
+  const sentId = sent.some((x) => x.startsWith('id-'))
+  const usePassport = sent.includes('passport') || (passport && !sentId)
+  const missing = product.docs.flatMap((d) => {
+    const s = slotsOf(d, usePassport)
+    if (!s) return []
+    const name = t(d === 'id' ? (usePassport ? 'Passport' : 'ID card') : docOf(d)[0])
+    return s.slots.filter((slot) => !sent.includes(slot.id)).map((slot) => ({ slot, title: s.slots.length > 1 ? `${name}: ${t(slot.label)}` : name }))
+  })
+  if (!missing.length) return null
+  const ready = missing.filter((x) => photos[x.slot.id])
+  return (
+    <View className="gap-3 rounded-2xl bg-white p-3">
+      <Text weight="bold">{t('{n} photos still missing', { n: missing.length })}</Text>
+      {missing.map((x) => (
+        <View key={x.slot.id} className="flex-row items-center gap-3">
+          <Text className="flex-1">{x.title}</Text>
+          <PhotoTile slot={x.slot} title={x.title} named={false} uri={photos[x.slot.id]} onPress={() => setAsking(x)} />
+        </View>
+      ))}
+      {!sentId && !sent.includes('passport') && product.docs.includes('id') && (
+        <Pressable accessibilityRole="button" onPress={() => setPassport(!passport)} className="min-h-11 justify-center self-start active:opacity-70">
+          <Text key={String(passport)} weight="semibold" className="text-primary">
+            {passport ? 'Use my ID card' : 'Use my passport'}
+          </Text>
+        </Pressable>
+      )}
+      <BigButton label={busy ? 'Sending…' : 'Send the photos'} disabled={busy || !ready.length} onPress={() => send(() => sendPhotos(request.id, ready.map((x) => x.slot.id)))} />
+      {!!problem && <Problem text={problem} />}
+      {asking && (
+        <PhotoMenu
+          key={asking.slot.id}
+          slot={asking.slot}
+          title={asking.title}
+          count={t('Photo {a} of {b}', { a: missing.findIndex((x) => x.slot.id === asking.slot.id) + 1, b: missing.length })}
+          has={!!photos[asking.slot.id]}
+          onAdded={() => setAsking(null)}
+          onClose={() => setAsking(null)}
+        />
+      )}
+    </View>
+  )
+}
+
 /** After the request is sent: it is finished, what the bank is doing, what comes next, and the report the bank sees. */
-function Finished({ product, request, record, down, maker, photos }: { product: Product; request: Request; record: GrabRecord; down: number; maker: string; photos: number }) {
+function Finished({ product, request, record, down, maker, slots }: { product: Product; request: Request; record: GrabRecord; down: number; maker: string; slots: string[] }) {
+  const photos = slots.length
   const { t, date } = useT()
   const [report, setReport] = useState(false)
   const waiting = request.stage === 'bank_review'
@@ -339,6 +393,7 @@ function Finished({ product, request, record, down, maker, photos }: { product: 
           {!!request.loan && <Fact name={t('Loan')} value={usd(request.loan.amount)} />}
           <Fact name={t('Photos sent')} value={String(request.photos ?? photos)} />
         </View>
+        <MissingPhotos request={request} product={product} />
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: report }} onPress={() => setReport(!report)} className="min-h-11 flex-row items-center gap-2 active:opacity-70">
           <Text weight="semibold" className="flex-1 text-primary">
             {t(report ? 'Hide earnings report' : 'See earnings report')}
@@ -449,7 +504,7 @@ export function LoanRequest() {
       </View>
 
       {sent ? (
-        <Finished product={product} request={mine!} record={record} down={k.down} maker={model.maker} photos={all.length} />
+        <Finished product={product} request={mine!} record={record} down={k.down} maker={model.maker} slots={all.map((x) => x.slot.id)} />
       ) : (
       <View>
         <Step n={1} title={t('Your details')} note={t('From your Grab account')} done open={open === 1} onToggle={() => toggle(1)}>

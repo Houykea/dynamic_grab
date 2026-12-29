@@ -14,7 +14,7 @@ const LOAN: [Status, number][] = [['sent_to_bank', 0], ['bank_review', 5], ['app
 const RENT: [Status, number][] = [['sent_to_maker', 0], ['approved', 10], ['preparing', 20], ['ready', 30]]
 const STAGE: Record<Status, Stage> = {
   sent_to_bank: 'bank_review', bank_review: 'bank_review', sent_to_maker: 'maker_review', approved: 'ordered', ordered: 'ordered',
-  preparing: 'prep', ready: 'ready', handed_over: 'active', rejected: 'declined', cancelled: 'cancelled',
+  preparing: 'prep', ready: 'ready', handed_over: 'active', rejected: 'declined', cancelled: 'cancelled', stopped: 'stopped',
 }
 
 type Asked = { id: string; plan: 'loan' | MakerPlan; productId: string | null; modelId: string; term: number; photos?: number; at: number; cancelledAt?: number; pickedUpAt?: number }
@@ -75,7 +75,7 @@ function requestOf(a: Asked): Request {
   }
 }
 
-const ended = (r: Request) => ['cancelled', 'declined', 'active'].includes(r.stage)
+const ended = (r: Request) => ['cancelled', 'declined', 'active', 'stopped', 'returned'].includes(r.stage)
 
 function viewOf(s: State): DriverView {
   return {

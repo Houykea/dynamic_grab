@@ -7,10 +7,11 @@
 // Who can see what:
 //   bank     - its own loans, after the driver agrees to share
 //   EV maker - rent, rent to buy and trade-in requests for its EVs, and loans once the bank approves
+//              (still there if cancelled after that)
 //   test keys only see sandbox data
 
 import { Injectable } from "@nestjs/common";
-import { DataSource, EntityManager } from "typeorm";
+import { DataSource, EntityManager, In } from "typeorm";
 import { ApiError, notFound } from "../../common/api-error.js";
 import type { AuthPartner } from "../../common/current-partner.js";
 import { inTransaction } from "../../common/transaction.js";
@@ -35,6 +36,27 @@ const NEXT_STEP: Record<string, string> = {
 };
 
 const CAN_HAND_OVER = ["approved", "ordered", "preparing", "ready"];
+
+// An approved request holds one EV until it is handed over or cancelled
+const HOLDS_AN_EV = ["approved", "ordered", "preparing", "ready"];
+
+// Refuses an approval when every EV in stock is already promised. Sandbox requests hold nothing.
+async function needsFreeEv(em: EntityManager, partner: AuthPartner, evModelId: string) {
+  if (partner.isTest) {
+    return;
+  }
+  // Locked, so two approvals at the same time can't take the same EV
+  const model = await em
+    .getRepository(EvModel)
+    .findOne({ where: { id: evModelId }, lock: { mode: "pessimistic_write" } });
+  const promised = await em
+    .getRepository(Application)
+    .count({ where: { ev_model_id: evModelId, is_test: false, status: In(HOLDS_AN_EV) } });
+
+  if (!model || model.stock <= promised) {
+    throw new ApiError(409, "out_of_stock", "Every EV of this model in stock is already promised.");
+  }
+}
 
 function wrongStatus(status: string, needs: string) {
   return new ApiError(409, "wrong_status", `Application is ${status}. ${needs}`);
@@ -175,6 +197,7 @@ export class ApplicationsService {
             `offered_rate_pct must be within the product range ${min} to ${max}.`,
           );
         }
+        await needsFreeEv(em, partner, application.ev_model_id);
       }
 
       let rate = null;
@@ -219,6 +242,7 @@ export class ApplicationsService {
 
       let newStatus = "rejected";
       if (body.decision === "approved") {
+        await needsFreeEv(em, partner, application.ev_model_id);
         newStatus = "ordered";
       }
 
@@ -226,6 +250,33 @@ export class ApplicationsService {
         status: newStatus as Application["status"],
         decision_note: body.note ?? null,
       });
+      return findApplication(em, partner, id);
+    });
+  }
+
+  // The driver came to the bank and signed. The EV maker may hand over from now on.
+  signed(partner: AuthPartner, id: string, signedOn: string) {
+    return inTransaction(this.db, partner.id, async (em) => {
+      const application = await lockApplication(em, partner, id);
+
+      if (!HOLDS_AN_EV.includes(application.status)) {
+        throw wrongStatus(application.status, `Signing needs status ${HOLDS_AN_EV.join(", ")}.`);
+      }
+      const rows = await em.query(
+        `update applications set signed_on = $2, updated_at = now()
+          where id = $1 and signed_on is null
+            and $2::date between (decided_at at time zone 'Asia/Phnom_Penh')::date
+                             and (now() at time zone 'Asia/Phnom_Penh')::date
+          returning id`,
+        [id, signedOn],
+      ).then((r: any) => r[0]);
+      if (!rows.length) {
+        throw new ApiError(
+          409,
+          "wrong_status",
+          "Already signed, or the date is not between your yes and today.",
+        );
+      }
       return findApplication(em, partner, id);
     });
   }
@@ -251,6 +302,53 @@ export class ApplicationsService {
     });
   }
 
+  // The EV maker stops an approved request, for example when the driver changed their mind.
+  // The driver can then send a new one. A database trigger tells the bank about a loan.
+  cancel(partner: AuthPartner, id: string, note: string) {
+    return inTransaction(this.db, partner.id, async (em) => {
+      const application = await lockApplication(em, partner, id);
+
+      if (!HOLDS_AN_EV.includes(application.status)) {
+        throw wrongStatus(
+          application.status,
+          `A cancellation needs status ${HOLDS_AN_EV.join(", ")}.`,
+        );
+      }
+
+      await em.getRepository(Application).update(id, { status: "cancelled", decision_note: note });
+      return findApplication(em, partner, id);
+    });
+  }
+
+  // The driver gave a rented EV back: rent stops on that day and the EV is in stock again
+  end(partner: AuthPartner, id: string, endedOn: string) {
+    return inTransaction(this.db, partner.id, async (em) => {
+      const application = await lockApplication(em, partner, id);
+
+      if (application.plan === "loan" || application.status !== "handed_over") {
+        throw wrongStatus(application.status, "Only a rented EV that was handed over can be returned.");
+      }
+      const [row] = await em.query(
+        `update applications a set ended_on = $2 from handovers h
+          where a.id = $1 and h.application_id = a.id and a.ended_on is null
+            and $2::date between h.handover_date and (now() at time zone 'Asia/Phnom_Penh')::date
+          returning a.ev_model_id`,
+        [id, endedOn],
+      ).then((r: any) => r[0]);
+      if (!row) {
+        throw new ApiError(
+          409,
+          "wrong_status",
+          "Already returned, or the date is not between the handover and today.",
+        );
+      }
+      if (!partner.isTest) {
+        await em.getRepository(EvModel).increment({ id: row.ev_model_id }, "stock", 1);
+      }
+      return findApplication(em, partner, id);
+    });
+  }
+
   // The EV maker hands the EV over.
   // A database trigger then sets the status to handed_over and, for a loan, tells the bank.
   handover(partner: AuthPartner, id: string, body: HandoverDto) {
@@ -262,6 +360,10 @@ export class ApplicationsService {
           application.status,
           `A handover needs status ${CAN_HAND_OVER.join(", ")}.`,
         );
+      }
+      // Sandbox requests have no driver to come and sign
+      if (!partner.isTest && application.plan === "loan" && !application.signed_on) {
+        throw wrongStatus(application.status, "The driver has not signed at the bank yet.");
       }
 
       await em.getRepository(Handover).insert({
@@ -300,6 +402,7 @@ function applicationQuery(em: EntityManager, partner: AuthPartner) {
     query.andWhere("m.maker_id = :partnerId", { partnerId: partner.id }).andWhere(
       `(
         a.status in ('approved', 'ordered', 'preparing', 'ready', 'handed_over')
+        or (a.status = 'cancelled' and a.decided_at is not null)
         or (a.plan <> 'loan' and a.status <> 'draft' and ${driverAgreed})
       )`,
     );
@@ -328,6 +431,8 @@ function fullApplicationQuery(em: EntityManager, partner: AuthPartner) {
     .addSelect("a.rtb_months", "rtb_months")
     .addSelect("a.offered_rate_pct", "offered_rate_pct")
     .addSelect("a.payout_date", "payout_date")
+    .addSelect("cast(a.ended_on as text)", "ended_on")
+    .addSelect("cast(a.signed_on as text)", "signed_on")
     .addSelect("a.decision_note", "decision_note")
     .addSelect("a.created_at", "created_at")
     .addSelect("a.sent_at", "sent_at")
@@ -371,8 +476,10 @@ async function lockApplication(em: EntityManager, partner: AuthPartner, id: stri
     .select("a.id", "id")
     .addSelect("a.plan", "plan")
     .addSelect("a.status", "status")
+    .addSelect("a.ev_model_id", "ev_model_id")
     .addSelect("a.loan_amount_usd", "loan_amount_usd")
     .addSelect("a.term_months", "term_months")
+    .addSelect("a.signed_on", "signed_on")
     .addSelect("lp.rate_min_pct", "rate_min_pct")
     .addSelect("lp.rate_max_pct", "rate_max_pct")
     .andWhere("a.id = :id", { id })

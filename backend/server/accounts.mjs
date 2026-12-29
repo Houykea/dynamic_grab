@@ -142,7 +142,7 @@ export async function signUpDriver(m) {
     return a
   })
 }
-const vehicleOf = (v) => {
+export const vehicleOf = (v) => {
   if (!['tuktuk', 'moto', 'car'].includes(v)) throw new Problem('Choose your vehicle.')
   return v
 }

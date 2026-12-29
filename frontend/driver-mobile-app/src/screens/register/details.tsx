@@ -8,6 +8,7 @@ import { Text } from '@/components/text'
 import { ApiError, api, type CodeSent, type RegisterForm } from '@/lib/api'
 import { showSms, track } from '@/lib/events'
 import { useT } from '@/lib/i18n'
+import { VEHICLES } from '@/screens/auth'
 import { CloseBar, GREEN, LabeledInput, Select } from './parts'
 import { Problem } from '@/components/page'
 
@@ -22,7 +23,7 @@ export const phoneOk = (typed: string) => /^[1-9]\d{7,8}$/.test(localDigits(type
 export function Details({ first, last, onClose, onSent, onExisting }: { first: string; last: string; onClose: () => void; onSent: (form: RegisterForm, sent: CodeSent) => void; onExisting: (phone: string) => Promise<void> }) {
   const { t } = useT()
   const { top, bottom } = useSafeAreaInsets()
-  const [f, setF] = useState({ first, last, phone: '', city: 'Phnom Penh', agreed: true })
+  const [f, setF] = useState({ first, last, phone: '', city: 'Phnom Penh', vehicle: 'Tuk-tuk', agreed: true })
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState('')
   const set = (part: Partial<typeof f>) => setF({ ...f, ...part })
@@ -32,7 +33,7 @@ export function Details({ first, last, onClose, onSent, onExisting }: { first: s
     if (!f.first.trim()) return setProblem(t('Fill in your first name.'))
     if (!phoneOk(f.phone)) return setProblem(t('Enter a Cambodian phone number, for example 012 345 678.'))
     if (!f.agreed) return setProblem(t('Agree to the Privacy Notice and the Terms to continue.'))
-    const form: RegisterForm = { firstName: f.first.trim(), lastName: f.last.trim(), phone: '+855' + localDigits(f.phone), city: f.city, agreed: f.agreed }
+    const form: RegisterForm = { firstName: f.first.trim(), lastName: f.last.trim(), phone: '+855' + localDigits(f.phone), city: f.city, vehicle: VEHICLES.find(([, label]) => label === f.vehicle)![0], agreed: f.agreed }
     setBusy(true)
     setProblem('')
     try {
@@ -102,6 +103,7 @@ export function Details({ first, last, onClose, onSent, onExisting }: { first: s
         </View>
 
         <Select label="City" required value={f.city} options={CITIES} onChange={(city) => set({ city })} />
+        <Select label="What you drive today" required value={f.vehicle} options={VEHICLES.map(([, label]) => label)} onChange={(vehicle) => set({ vehicle })} />
 
         <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: f.agreed }} onPress={() => set({ agreed: !f.agreed })} className="flex-row gap-3 pt-1">
           <View style={{ width: 24, height: 24, borderRadius: 6, marginTop: 2, borderWidth: 2, borderColor: f.agreed ? GREEN : '#9CA3AF', backgroundColor: f.agreed ? GREEN : '#fff', alignItems: 'center', justifyContent: 'center' }}>

@@ -48,7 +48,40 @@ function useChanges() {
     decide: (d: Driver, body: Decision) => change(d, 'decision', body, `${d.name} ${body.decision}`),
     progress: (d: Driver, step: 'ordered' | 'preparing' | 'ready') => change(d, 'progress', { step }, `${d.name}: ${API_STATUS_LABEL[step].toLowerCase()}`),
     handover: (d: Driver, body: { handover_date: string; plate_number?: string }) => change(d, 'handover', body, `EV given to ${d.name}`),
+    signed: (d: Driver, signed_on: string) => change(d, 'signed', { signed_on }, `${d.name} signed the loan`),
+    cancel: (d: Driver, note: string) => change(d, 'cancel', { note }, `Cancelled ${d.name}'s request`),
+    end: (d: Driver, ended_on: string) => change(d, 'end', { ended_on }, `${d.name} returned the EV`),
   }
+}
+
+/** A loan with a yes, where the driver has not been to the bank yet. */
+const waitsToSign = (a: ApiApplication) => !!a.loan && !a.loan.signed_on && ['approved', 'ordered', 'preparing', 'ready'].includes(a.status)
+
+/** The bank says the driver came and signed: the EV maker may hand over from then on. */
+function SignedForm({ d }: { d: Driver }) {
+  const { signed } = useChanges()
+  const { busy, error, setError, send } = useSend()
+  const [date, setDate] = useState(localDate())
+  const submit = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!date) return setError('Choose the date.')
+    await send(() => signed(d, date))
+  }
+  return (
+    <form className="ax-act" onSubmit={submit} noValidate>
+      <h3>The driver signed the loan</h3>
+      <label className="gp-field">
+        <span>Date</span>
+        <input type="date" max={localDate()} value={date} onChange={(e) => setDate(e.target.value)} />
+      </label>
+      <ErrorLine>{error}</ErrorLine>
+      <div className="px-actions">
+        <button className="gp-btn" disabled={busy}>
+          Driver signed
+        </button>
+      </div>
+    </form>
+  )
 }
 
 /* ---------------- one application: every field the API returns ---------------- */
@@ -74,8 +107,10 @@ export function ApplicationFacts({ a, d }: Row) {
     ['EV maker', a.ev_model.maker_name],
   ]
   if (a.handover) ev.push(['Given on', day(a.handover.handover_date)], ['Plate number', a.handover.plate_number])
+  if (a.ended_on) ev.push(['Returned on', day(a.ended_on)])
   return (
     <div className="ax-stack">
+      {me!.type === 'bank' && waitsToSign(a) && <SignedForm key={a.id} d={d} />}
       {a.repayment && <Payments id={a.id} r={a.repayment} canEnter={me!.type === (a.plan === 'loan' ? 'bank' : 'oem')} />}
       <h3 className="gp-dh">Driver</h3>
       <Facts
@@ -108,6 +143,7 @@ export function ApplicationFacts({ a, d }: Row) {
               ['Daily payment', a.loan.daily_payment_usd == null ? '–' : usd2(a.loan.daily_payment_usd)],
               ['Interest', a.loan.offered_rate_pct == null ? '–' : a.loan.offered_rate_pct + '% a year'],
               ['Pays the seller on', a.loan.payout_date ? day(a.loan.payout_date) : '–'],
+              ['Driver signed on', a.loan.signed_on ? day(a.loan.signed_on) : 'Not yet'],
             ]}
           />
         </>
@@ -265,6 +301,71 @@ function HandoverForm({ d, onDone }: { d: Driver; onDone: () => void }) {
   )
 }
 
+/* ---------------- EV maker: stop an approved request, or take a rented EV back ---------------- */
+function CancelForm({ d, onDone }: { d: Driver; onDone: () => void }) {
+  const { cancel } = useChanges()
+  const { busy, error, setError, send } = useSend()
+  const [open, setOpen] = useState(false)
+  const [note, setNote] = useState('')
+  const submit = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!note.trim()) return setError('Say why. The driver sees it.')
+    if (await send(() => cancel(d, note.trim()))) onDone()
+  }
+  if (!open)
+    return (
+      <div className="px-actions">
+        <button type="button" className="gp-btn outline" onClick={() => setOpen(true)}>
+          Cancel this request
+        </button>
+      </div>
+    )
+  return (
+    <form className="ax-act" onSubmit={submit} noValidate>
+      <h3>Cancel this request</h3>
+      <label className="gp-field">
+        <span>Why?</span>
+        <input value={note} maxLength={1000} onChange={(e) => setNote(e.target.value)} />
+      </label>
+      <ErrorLine>{error}</ErrorLine>
+      <div className="px-actions">
+        <button type="button" className="gp-btn outline" onClick={() => setOpen(false)}>
+          Keep it
+        </button>
+        <button className="gp-btn" disabled={busy}>
+          Cancel request
+        </button>
+      </div>
+    </form>
+  )
+}
+
+function ReturnForm({ d, from, onDone }: { d: Driver; from: string; onDone: () => void }) {
+  const { end } = useChanges()
+  const { busy, error, setError, send } = useSend()
+  const [date, setDate] = useState(localDate())
+  const submit = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!date) return setError('Choose the date.')
+    if (await send(() => end(d, date))) onDone()
+  }
+  return (
+    <form className="ax-act" onSubmit={submit} noValidate>
+      <h3>The driver gave the EV back</h3>
+      <label className="gp-field">
+        <span>Date</span>
+        <input type="date" min={from} max={localDate()} value={date} onChange={(e) => setDate(e.target.value)} />
+      </label>
+      <ErrorLine>{error}</ErrorLine>
+      <div className="px-actions">
+        <button className="gp-btn outline" disabled={busy}>
+          Record the return
+        </button>
+      </div>
+    </form>
+  )
+}
+
 /* ---------------- bank ---------------- */
 export function BankDashboard() {
   const rows = useApplications()
@@ -380,7 +481,7 @@ export function MakerDashboard() {
         <Stat label="To answer" value={at('sent_to_maker')} note="say yes or no" />
         <Stat label="Approved" value={at('approved')} note="order the EV now" />
         <Stat label="Getting ready" value={at('ordered', 'preparing', 'ready')} note="not picked up yet" />
-        <Stat label="EVs given to drivers" value={at('handed_over')} note="driver has the EV" />
+        <Stat label="EVs given to drivers" value={at('handed_over') - all.filter((r) => r.a.ended_on).length} note="driver has the EV" />
       </div>
       <div className="gp-filterbar">
         <div className="gp-chips" role="group" aria-label="Filter by plan">
@@ -414,13 +515,15 @@ export function MakerDashboard() {
                         {a.handover.plate_number && `, ${a.handover.plate_number}`}
                       </span>
                     )}
+                    {a.ended_on && <span className="px-lead-sub">Returned {day(a.ended_on)}</span>}
                   </button>
+                  {s === 'ready' && !a.is_test && waitsToSign(a) && <span className="px-lead-sub">Waiting for signature</span>}
                   {n && (
                     <button type="button" className="gp-btn small outline ob-card-btn" disabled={busy || api.busy} onClick={() => send(() => progress(d, n.step))}>
                       {n.label}
                     </button>
                   )}
-                  {(s === 'sent_to_maker' || s === 'ready') && (
+                  {(s === 'sent_to_maker' || (s === 'ready' && (a.is_test || !waitsToSign(a)))) && (
                     <button type="button" className="gp-btn small ob-card-btn" onClick={() => setOpenId(d.id)}>
                       {s === 'ready' ? 'EV given' : 'Decide'}
                     </button>
@@ -439,7 +542,7 @@ export function MakerDashboard() {
               <Pill s={open.a.status} />
             </div>
             {open.a.status === 'sent_to_maker' && <DecideForm row={open} onDone={close} />}
-            {open.a.status === 'ready' && <HandoverForm d={open.d} onDone={close} />}
+            {open.a.status === 'ready' && (waitsToSign(open.a) && !open.a.is_test ? <p className="gp-note">Waiting for the driver to sign at {open.a.loan!.bank_name}. You can give the EV after that.</p> : <HandoverForm d={open.d} onDone={close} />)}
             {next && (
               <div className="ax-act">
                 <h3>Next step</h3>
@@ -451,6 +554,8 @@ export function MakerDashboard() {
                 </div>
               </div>
             )}
+            {['approved', 'ordered', 'preparing', 'ready'].includes(open.a.status) && <CancelForm key={open.a.id} d={open.d} onDone={close} />}
+            {open.a.status === 'handed_over' && open.a.plan !== 'loan' && !open.a.ended_on && open.a.handover && <ReturnForm key={open.a.id} d={open.d} from={open.a.handover.handover_date} onDone={close} />}
             <ApplicationFacts {...open} />
           </div>
         </Drawer>

@@ -22,7 +22,7 @@ export async function createFileTable() {
 }
 
 /** What a file really is, from its first bytes. Its name and the browser can say anything. */
-function typeOf(bytes) {
+export function typeOf(bytes) {
   const starts = (hex, at = 0) => bytes.subarray(at, at + hex.length / 2).toString('hex') === hex
   if (starts('ffd8ff')) return 'image/jpeg'
   if (starts('89504e470d0a1a0a')) return 'image/png'

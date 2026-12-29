@@ -21,7 +21,7 @@ export function loanOption(product, model, term, record, cash = null) {
     if (record.grabMonths < r.grabMonths) missing.push(`needs ${r.grabMonths} months with Grab, has ${record.grabMonths}`)
     if (record.rating < r.minRating) missing.push(`needs a rating of ${r.minRating}, has ${record.rating}`)
     if (record.avgMonthly < r.minEarnings) missing.push(`needs to earn $${r.minEarnings} a month, earns $${record.avgMonthly}`)
-    if (high / 30 > record.avgDaily * r.maxShare) missing.push(`the payment is more than ${percent(r.maxShare)}% of daily earnings`)
+    if (high / 30 + (record.owedDaily ?? 0) > record.avgDaily * r.maxShare) missing.push(`the payment is more than ${percent(r.maxShare)}% of daily earnings`)
   }
   return {
     term_months: term,

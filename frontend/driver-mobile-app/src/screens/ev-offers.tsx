@@ -1,13 +1,15 @@
 // Try out EV: a Loan and a Rent tab, with one card for each bank or EV maker. Every price is a real offer.
-// The loan that suits them best comes first and is marked Recommended.
-import type { ReactNode } from 'react'
+// Only loans the driver matches are listed; the best one comes first and is marked Recommended.
+import { useState, type ReactNode } from 'react'
 import { Pressable, View } from 'react-native'
 import { Asset } from '@/components/asset'
+import { Conditions } from '@/components/conditions'
 import { Icon } from '@/components/icon'
 import { Logo } from '@/components/logo'
 import { GREEN, StatRow } from '@/components/page'
 import { Text } from '@/components/text'
-import { lowDailies, makerDaily, rankPackages, rateText, usd, usd2, type Kind } from '@/data/loans'
+import { Segmented } from '@/demo/ui/bits'
+import { lowDailies, makerDaily, rankPackages, rateText, usd, usd2, type Check, type Kind } from '@/data/loans'
 import { useT } from '@/lib/i18n'
 import { nav } from '@/lib/nav'
 import { useDriver, useView } from '@/lib/store'
@@ -19,9 +21,10 @@ type CardProps = {
   name: string
   sub: string
   recommended?: boolean
-  /** Why it is recommended, or why the driver cannot get it yet */
+  /** Why it is recommended */
   why?: string
-  off?: boolean
+  /** The bank's conditions, once Grab knows the driver */
+  checks?: Check[]
   from?: boolean
   daily: number
   kind: Kind
@@ -32,13 +35,13 @@ type CardProps = {
 }
 
 /** Who offers it on top, what it costs in the middle, and an arrow to open it. */
-function OfferCard({ id, tag, name, sub, recommended, why, off, from, daily, kind, facts, choice, onPress }: CardProps) {
+function OfferCard({ id, tag, name, sub, recommended, why, checks, from, daily, kind, facts, choice, onPress }: CardProps) {
   return (
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
       className="overflow-hidden bg-white active:opacity-80"
-      style={{ borderRadius: 18, borderWidth: recommended ? 2 : 1, borderColor: recommended ? GREEN : '#DDE5DF', opacity: off ? 0.75 : 1 }}
+      style={{ borderRadius: 18, borderWidth: recommended ? 2 : 1, borderColor: recommended ? GREEN : '#DDE5DF' }}
     >
       <View className="flex-row items-center gap-3 border-b border-line px-4 py-3">
         <Logo id={id} name={name} size={42} />
@@ -64,8 +67,8 @@ function OfferCard({ id, tag, name, sub, recommended, why, off, from, daily, kin
         )}
       </View>
       {!!why && (
-        <View className={off ? 'bg-reward-soft px-4 py-2' : 'bg-primary-soft px-4 py-2'}>
-          <Text className={off ? 'text-reward' : 'text-primary'} style={{ fontSize: 13, lineHeight: 20 }}>
+        <View className="bg-primary-soft px-4 py-2">
+          <Text className="text-primary" style={{ fontSize: 13, lineHeight: 20 }}>
             {why}
           </Text>
         </View>
@@ -75,7 +78,7 @@ function OfferCard({ id, tag, name, sub, recommended, why, off, from, daily, kin
           <View className="flex-1">
             {from && <Text className="text-sm text-muted">from</Text>}
             <View className="flex-row flex-wrap items-baseline gap-x-1.5">
-              <Text weight="bold" className="text-3xl" style={{ color: off ? '#17261d' : GREEN }}>
+              <Text weight="bold" className="text-3xl" style={{ color: GREEN }}>
                 {usd2(daily)}
               </Text>
               <Text className="text-sm text-muted">a day</Text>
@@ -91,6 +94,7 @@ function OfferCard({ id, tag, name, sub, recommended, why, off, from, daily, kin
             <Icon name="chevron" size={22} color="#fff" />
           </View>
         </View>
+        {!!checks && <Conditions checks={checks} />}
         {!!choice && (
           <Text className="text-sm text-muted" style={{ marginTop: -2 }}>
             {choice}
@@ -117,12 +121,12 @@ function Loans() {
   if (!model) return null
 
   const choiceOf = (months: number[]) => (months.length > 1 ? t('You can choose: {l} months', { l: [...months].sort((a, b) => a - b).join(', ') }) : undefined)
-  const { fit, other } = record ? rankPackages(products, model, null, record) : { fit: [], other: [] }
+  const fit = record ? rankPackages(products, model, null, record).fit : []
   return (
     <>
-      {[...fit, ...other].map((k, i) => {
-        const off = k.fails.length > 0
-        const best = i === 0 && !off
+      {record && !fit.length && <Nothing>No loan fits you yet</Nothing>}
+      {fit.map((k, i) => {
+        const best = i === 0
         // What it takes from their earnings, how long they pay, and what is good about the offer
         const why = [t('About {n}% of what you earn', { n: Math.round(k.share * 100) }), t('{n} months', { n: k.term }), ...k.why.slice(0, 1).map((w) => t(w))].join(' · ')
         return (
@@ -133,8 +137,8 @@ function Loans() {
             name={k.product.bank}
             sub={`${t(k.product.name)} · ${rateText(k.product)} ${t('a year')}`}
             recommended={best}
-            why={off ? k.fails.map(([f, vars]) => t(f, vars)).join(' · ') : best ? why : undefined}
-            off={off}
+            why={best ? why : undefined}
+            checks={k.checks}
             from={k.high > k.low}
             daily={k.low}
             kind={model.kind}
@@ -209,15 +213,16 @@ function Rentals() {
   ))
 }
 
-/** Loans first, then rentals, in one list. */
+/** Loans and rentals on their own tabs: a loan ends with the driver owning the EV, a rental does not. */
 export function EvOffers() {
   const { products, models, offers } = useView()
+  const [tab, setTab] = useState('Loan')
   const loans = models.some((m) => products.some((p) => p.kinds.includes(m.kind)))
   if (!loans && !offers.length) return <Nothing>No bank or EV maker has an offer now.</Nothing>
   return (
     <>
-      <Loans />
-      <Rentals />
+      <Segmented items={['Loan', 'Rent']} value={tab} onChange={setTab} />
+      {tab === 'Loan' ? loans ? <Loans /> : <Nothing>No loan fits you yet</Nothing> : offers.length ? <Rentals /> : <Nothing>No EV maker rents out an EV now. You can get a loan instead.</Nothing>}
     </>
   )
 }

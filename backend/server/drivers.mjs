@@ -20,6 +20,18 @@ const STAGE = {
   cancelled: 'cancelled',
 }
 const ENDED = ['rejected', 'cancelled', 'handed_over']
+// Cancelled after a yes: the EV maker stopped it, and the driver is told so
+const stopped = (a) => a.status === 'cancelled' && !!a.decided_at && !a.driver_cancelled
+
+/** What the driver already pays each day for EVs they have. */
+async function owedDailyOf(grabDriverId) {
+  const rows = await q(
+    `select a.id from applications a join drivers d on d.id = a.driver_id where d.grab_driver_id = $1 and a.status = 'handed_over' and a.ended_on is null and not a.is_test`,
+    [grabDriverId],
+  )
+  const owing = [...(await repaymentsOf(rows.map((r) => r.id))).values()].filter((r) => r.left === null || r.left > 0)
+  return Math.round(owing.reduce((sum, r) => sum + r.daily, 0) * 100) / 100
+}
 const portalId = (licence) => licence.replace(/^PORTAL-/, '')
 const LIVE = `p.status = 'approved' and p.live_enabled_at is not null`
 
@@ -76,6 +88,7 @@ async function profileOf(account) {
   }
   const monthly = p.monthly_earnings ?? []
   const average = monthly.length ? monthly.reduce((sum, x) => sum + x.earnings_usd, 0) / monthly.length : 0
+  const owedDaily = p.status === 'verified' ? await owedDailyOf(p.grab_driver_id) : 0
   return {
     name: account.name,
     phone: account.login,
@@ -84,7 +97,7 @@ async function profileOf(account) {
     vehicle: p.vehicle,
     record:
       p.status === 'verified'
-        ? { grabMonths: p.months_on_grab, tripsPerMonth: p.trips_per_month, rating: p.rating, avgMonthly: Math.round(average * 100) / 100, avgDaily: average / 30, monthly, practice: p.is_practice, checkedAt: p.checked_at }
+        ? { grabMonths: p.months_on_grab, tripsPerMonth: p.trips_per_month, rating: p.rating, avgMonthly: Math.round(average * 100) / 100, avgDaily: average / 30, monthly, owedDaily, practice: p.is_practice, checkedAt: p.checked_at }
         : null,
   }
 }
@@ -93,6 +106,7 @@ async function requestsOf(grabDriverId) {
   const rows = await q(
     `select a.id, a.plan, a.status, a.loan_amount_usd::float8 as amount, a.term_months as term, a.offered_rate_pct::float8 as rate, a.daily_payment_usd::float8 as loan_daily, a.payout_date::text as payout, a.decision_note as note, a.decided_at,
        a.rent_per_day_usd::float8 as daily, a.rtb_months, a.created_at, a.sent_at, a.updated_at, a.loan_product_id, a.ev_model_id, l.name as product, b.legal_name as bank, b.licence_no as bank_licence,
+       a.ended_on::text as ended_on, a.signed_on::text as signed_on, a.driver_cancelled, (select coalesce(json_agg(f.slot), '[]') from hosting.driver_papers f where f.application_id = a.id) as sent_slots,
        m.model_name as model, m.vehicle_type, m.trial_days, m.deposit_usd::float8 as deposit, mk.legal_name as maker, mk.licence_no as maker_licence,
        h.handover_date::text as handover_date, h.plate_number,
        (select json_agg(json_build_object('status', s.new_data ->> 'status', 'at', s.at) order by s.at) from audit_log s
@@ -108,7 +122,9 @@ async function requestsOf(grabDriverId) {
   return rows.map((a) => ({
     id: a.id,
     plan: a.plan,
-    stage: STAGE[a.status],
+    stage: a.ended_on ? 'returned' : stopped(a) ? 'stopped' : STAGE[a.status],
+    photos: a.sent_slots.length,
+    sentSlots: a.sent_slots,
     partner: a.plan === 'loan' ? a.bank : a.maker,
     bankId: a.bank_licence && portalId(a.bank_licence),
     bank: a.bank ?? '',
@@ -118,14 +134,14 @@ async function requestsOf(grabDriverId) {
     modelId: a.ev_model_id,
     model: a.model,
     kind: KIND[a.vehicle_type],
-    loan: a.plan === 'loan' ? { amount: a.amount, term: a.term, rate: a.rate, daily: a.loan_daily, reason: a.note, payoutDate: a.payout } : null,
+    loan: a.plan === 'loan' ? { amount: a.amount, term: a.term, rate: a.rate, daily: a.loan_daily, reason: a.note, payoutDate: a.payout, signedOn: a.signed_on } : null,
     offer: a.plan === 'loan' ? null : { daily: a.daily, months: a.rtb_months, trialDays: a.trial_days, deposit: a.deposit, reason: a.note, decided: !!a.decided_at },
     handover: a.handover_date ? { date: a.handover_date, plate: a.plate_number } : null,
     repayment: repaid.get(a.id) ?? null,
-    canCancel: ['sent_to_bank', 'bank_review', 'sent_to_maker'].includes(a.status),
+    canCancel: ['sent_to_bank', 'bank_review', 'sent_to_maker'].includes(a.status) || (a.plan === 'loan' && !a.signed_on && ['approved', 'ordered', 'preparing', 'ready'].includes(a.status)),
     sentAt: a.sent_at,
     updatedAt: a.updated_at,
-    events: (a.steps ?? []).filter((s) => s.status !== 'draft'),
+    events: (a.steps ?? []).filter((s) => s.status !== 'draft').map((s) => (s.status === 'cancelled' && stopped(a) ? { ...s, status: 'stopped' } : s)),
   }))
 }
 
@@ -155,7 +171,7 @@ export async function apply(account, m) {
     const amount = Math.round(Math.min(model.price * (1 - p.downPct / 100), p.amountMax) * 100) / 100
     const daily = monthly(amount, p.rateMax, m.term) / 30
     const r = p.rules
-    if (rec.grabMonths < r.grabMonths || rec.rating < r.minRating || rec.avgMonthly < r.minEarnings || daily > rec.avgDaily * r.maxShare)
+    if (rec.grabMonths < r.grabMonths || rec.rating < r.minRating || rec.avgMonthly < r.minEarnings || daily + rec.owedDaily > rec.avgDaily * r.maxShare)
       throw new Problem('You cannot get this loan yet. See what the bank asks for.')
     plan = 'loan'
     ask = { product: p.id, amount, term: m.term, daily: Math.round(daily * 100) / 100, to: p.bank }
@@ -188,21 +204,24 @@ export async function apply(account, m) {
        values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, false) returning id`,
       [driver.id, plan, ask.product ?? null, model.id, report.id, ask.amount ?? null, ask.term ?? null, ask.daily ?? null, ask.rent ?? null, ask.days ?? null, ask.months ?? null],
     )
-    await sql(`insert into consents (application_id, consent_text, given_via) values ($1, $2, 'driver_app')`, [app.id, `Grab can show ${ask.to} how much I earn.`])
+    await sql(`insert into consents (application_id, consent_text, given_via) values ($1, $2, 'driver_app')`, [app.id, `Grab can show ${ask.to} how much I earn${plan === 'loan' ? ' and the photos of my papers' : ''}.`])
     // Sending it is what tells the partner: a database trigger writes the event
     await sql(`update applications set status = $2::application_status where id = $1`, [app.id, plan === 'loan' ? 'sent_to_bank' : 'sent_to_maker'])
   })
   return driverView(account)
 }
 
-/** The driver changed their mind before the bank or maker answered. */
+/** The driver changed their mind: before an answer, or for a loan until they sign at the bank. */
 export async function cancel(account, { id }) {
   const [row] = await q(
-    `update applications a set status = 'cancelled' from drivers d, hosting.driver_profiles p
+    `update applications a set status = 'cancelled', driver_cancelled = true,
+        decision_note = case when a.status in ('sent_to_bank', 'bank_review', 'sent_to_maker') then a.decision_note else 'The driver cancelled before signing.' end
+       from drivers d, hosting.driver_profiles p
       where a.id::text = $1 and d.id = a.driver_id and p.account_id = $2 and d.grab_driver_id = p.grab_driver_id and not a.is_test
-        and a.status in ('sent_to_bank', 'bank_review', 'sent_to_maker') returning a.id`,
+        and (a.status in ('sent_to_bank', 'bank_review', 'sent_to_maker')
+          or (a.plan = 'loan' and a.signed_on is null and a.status in ('approved', 'ordered', 'preparing', 'ready'))) returning a.id`,
     [String(id), account.id],
   )
-  if (!row) throw new Problem('They already answered this request.')
+  if (!row) throw new Problem('You cannot cancel this request any more.')
   return driverView(account)
 }

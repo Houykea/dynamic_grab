@@ -71,6 +71,8 @@ export class Application {
   @Column("text") status: ApplicationStatus;
   @Column({ type: "numeric", nullable: true }) offered_rate_pct: string | null;
   @Column({ type: "date", nullable: true }) payout_date: string | null;
+  // Loan: when the driver signed at the bank
+  @Column({ type: "date", nullable: true }) signed_on: string | null;
   @Column({ type: "text", nullable: true }) decision_note: string | null;
   @Column("boolean") is_test: boolean;
   @Column("timestamptz") created_at: Date;

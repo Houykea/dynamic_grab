@@ -35,6 +35,8 @@ const portal = await import('./portal.mjs')
 const drivers = await import('./drivers.mjs')
 const payments = await import('./payments.mjs')
 const files = await import('./offer-files.mjs')
+const papers = await import('./papers.mjs')
+const activity = await import('./activity.mjs')
 const records = await import('./records.mjs')
 const onboarding = await import('./onboarding.mjs')
 const seed = await import('./seed.mjs')
@@ -48,6 +50,8 @@ await onboarding.createOnboardingTables()
 await records.createRecordTable()
 await createKeyTable()
 await files.createFileTable()
+await papers.createPaperTable()
+await activity.createActivityTable()
 await seed.ensureStaff()
 await portal.createPortalTable(seed.firstPortal())
 await q(readFileSync(new URL('../database/ev_pathway_lock.sql', import.meta.url), 'utf8')) // our own tables are closed too
@@ -133,6 +137,10 @@ const ROUTES = {
   'POST /api/driver/agent': [['driver'], ({ me, body }) => agent.ask(me, body)],
   'POST /api/driver/agent/clear': [['driver'], ({ me }) => agent.clear(me)],
 
+  'GET /api/driver/activity': [['driver'], ({ me }) => activity.readActivity(me)],
+  'POST /api/driver/activity': [['driver'], ({ me, body }) => activity.saveActivity(me, body)],
+  'POST /api/driver/paper': [['driver'], ({ me, body, query }) => papers.addPaper(me, query.get('request'), query.get('slot'), body), papers.BIGGEST_PHOTO],
+
   // the portal
   'GET /api/portal': [['partner', 'grab'], async ({ me }) => {
     const { rev, db } = await portal.readPortal()
@@ -172,6 +180,10 @@ const ROUTES = {
     await files.removeFile(me, body.id)
     return {}
   }],
+
+  // the driver's photos, for the bank of the loan
+  'GET /api/papers': [['partner'], async ({ me, query }) => ({ papers: await papers.listPapers(me, query.get('application')) })],
+  'GET /api/paper': [['partner'], ({ me, query, res }) => papers.openPaper(me, query.get('id'), res)],
 
   // Grab staff only: people
   'GET /api/people': [['grab'], people],
@@ -302,7 +314,7 @@ const server = createServer((req, res) => {
   }
   res.setHeader('X-Content-Type-Options', 'nosniff')
   res.setHeader('X-Frame-Options', 'DENY')
-  res.setHeader('Referrer-Policy', 'same-origin')
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
   if (path === '/healthz') return q('select 1').then(() => res.end('ok'), () => res.writeHead(503).end())
   if (under(path, '/v1')) return toPartnerApi(req, res)
   if (under(path, '/api')) return apiRoute(path, req, res)

@@ -8,9 +8,9 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/
 /** For each application that was handed over: what is due, paid and left, and the payments, newest first. */
 export async function repaymentsOf(ids, sql = q) {
   const rows = await sql(
-    `select a.id, a.plan, coalesce(a.daily_payment_usd, a.rent_per_day_usd)::float8 as daily, a.term_months, a.rtb_months, h.handover_date::text as handover_date,
+    `select a.id, a.plan, coalesce(a.daily_payment_usd, a.rent_per_day_usd)::float8 as daily, a.term_months, a.rtb_months, h.handover_date::text as handover_date, a.ended_on::text as ended_on,
        (now() at time zone 'Asia/Phnom_Penh')::date::text as today,
-       (now() at time zone 'Asia/Phnom_Penh')::date - h.handover_date - case when a.plan = 'loan' then 0 else m.trial_days end as days,
+       least((now() at time zone 'Asia/Phnom_Penh')::date, a.ended_on) - h.handover_date - case when a.plan = 'loan' then 0 else m.trial_days end as days,
        (select json_agg(json_build_object('id', p.id, 'date', p.paid_on, 'amount', p.amount_usd::float8, 'reference', p.reference) order by p.paid_on desc, p.id desc)
           from payments p where p.application_id = a.id and p.removed_at is null) as payments
      from applications a join handovers h on h.application_id = a.id join ev_models m on m.id = a.ev_model_id
@@ -22,10 +22,11 @@ export async function repaymentsOf(ids, sql = q) {
       const payments = r.payments ?? []
       const paid = cents(payments.reduce((sum, p) => sum + p.amount, 0))
       const months = r.plan === 'loan' ? r.term_months : r.rtb_months
-      const total = months ? cents(r.daily * months * 30) : null // rent goes on until the driver gives the EV back
+      const full = months ? cents(r.daily * months * 30) : null // rent goes on until the driver gives the EV back
       // The first payment is due the day after the handover, or after the free trial
-      const due = cents(Math.min(r.daily * Math.max(0, r.days), total ?? Infinity))
-      return [r.id, { daily: r.daily, total, paid, left: total === null ? null : cents(total - paid), behind: cents(Math.max(0, due - paid)), from: r.handover_date, today: r.today, payments }]
+      const due = cents(Math.min(r.daily * Math.max(0, r.days), full ?? Infinity))
+      const total = r.ended_on ? due : full // once the EV is back, only the days the driver had it count
+      return [r.id, { daily: r.daily, total, paid, left: total === null ? null : cents(Math.max(0, total - paid)), behind: cents(Math.max(0, due - paid)), from: r.handover_date, today: r.today, payments }]
     }),
   )
 }

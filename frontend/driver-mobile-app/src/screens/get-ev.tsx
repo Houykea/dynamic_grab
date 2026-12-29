@@ -163,24 +163,22 @@ function PayFirst({ model }: { model: Model }) {
   )
 }
 
-/** Step 3: the 3 loans that fit this driver best, then the rest. */
+/** Step 3: the loans this driver matches, the 3 best first. */
 function PickBank({ model, cash }: { model: Model; cash: number | null }) {
   const { products, record } = useCheckedView()
   const { t } = useT()
   const [more, setMore] = useState(false)
-  const { fit, other } = rankPackages(products, model, cash, record)
-  const hidden = fit.length > 3 || (fit.length > 0 && other.length > 0)
+  const { fit } = rankPackages(products, model, cash, record)
+  const hidden = fit.length > 3
   const all = more || !hidden
   return (
-    <StepPage way="loan" at={2} title={fit.length ? 'Which bank?' : 'No loan fits you yet'} text={fit.length ? `${model.name} · ${cash === null ? usd(model.price) : t('Pay first up to {amt}', { amt: usd(cash) })}` : t('See below what each bank asks for. You can also rent first.')}>
+    <StepPage way="loan" at={2} title={fit.length ? 'Which bank?' : 'No loan fits you yet'} text={fit.length ? `${model.name} · ${cash === null ? usd(model.price) : t('Pay first up to {amt}', { amt: usd(cash) })}` : t('You can rent an EV first.')}>
       {!fit.length && <BigButton outline label="Rent an EV" onPress={() => nav.ev('rent')} />}
       {fit.slice(0, 3).map((k, i) => (
         <PackageCard key={k.product.id} k={k} rank={i + 1} />
       ))}
-      {hidden && <BigButton outline label={more ? t('Show less') : t('See all {n} loans', { n: fit.length + other.length })} onPress={() => setMore(!more)} />}
+      {hidden && <BigButton outline label={more ? t('Show less') : t('See all {n} loans', { n: fit.length })} onPress={() => setMore(!more)} />}
       {all && fit.slice(3).map((k) => <PackageCard key={k.product.id} k={k} />)}
-      {all && other.length > 0 && <Text weight="bold">You cannot get these yet</Text>}
-      {all && other.map((k) => <PackageCard key={k.product.id} k={k} />)}
     </StepPage>
   )
 }

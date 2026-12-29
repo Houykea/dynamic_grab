@@ -2,6 +2,7 @@
 import { useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
 import { Pressable, View } from 'react-native'
+import { Conditions } from '@/components/conditions'
 import { Glass } from '@/components/glass'
 import { Icon } from '@/components/icon'
 import { Logo } from '@/components/logo'
@@ -16,7 +17,7 @@ import { nav, type Way } from '@/lib/nav'
 import { useDriver, useCheckedView } from '@/lib/store'
 import { cn } from '@/lib/utils'
 import { useSend } from '@/screens/auth'
-import { EarningsReport, Requirements, VisitBank } from '@/screens/loan-request'
+import { EarningsReport, MissingPhotos, Requirements, VisitBank } from '@/screens/loan-request'
 
 const dailyText = (k: Package) => (k.high.toFixed(2) === k.low.toFixed(2) ? usd2(k.low) : `${usd2(k.low)}–${usd2(k.high)}`)
 
@@ -59,16 +60,13 @@ export function PackageCard({ k, rank }: { k: Package; rank?: number }) {
             [t('Months'), String(k.term)],
           ]}
         />
-        {off ? (
-          <Text className="text-sm text-reward">{`${k.fails.map(([f, vars]) => t(f, vars)).join(' · ')}`}</Text>
-        ) : (
-          k.why.length > 0 && (
-            <View className="flex-row flex-wrap gap-1.5">
-              {k.why.map((w) => (
-                <Chip key={w} label={t(w)} />
-              ))}
-            </View>
-          )
+        <Conditions checks={k.checks} />
+        {!off && k.why.length > 0 && (
+          <View className="flex-row flex-wrap gap-1.5">
+            {k.why.map((w) => (
+              <Chip key={w} label={t(w)} />
+            ))}
+          </View>
         )}
       </Glass>
     </Pressable>
@@ -99,6 +97,8 @@ export const SAY: Record<Stage, string> = {
   ready: 'Your EV is ready. Pick it up at {maker}.',
   cancelled: 'The request was cancelled.',
   active: 'You have your EV. Drive safely!',
+  stopped: '{maker} cancelled your request.',
+  returned: 'You gave the EV back.',
 }
 
 export { currentOf, inProgress }
@@ -112,14 +112,16 @@ export function RequestTracker({ r, onWay = nav.ev }: { r: Request; onWay?: (way
   const bankPath = r.plan === 'loan'
   const model = models.find((m) => m.id === r.modelId)
   const steps = stepsOf(r.plan)
-  const declined = r.stage === 'declined'
+  const declined = r.stage === 'declined' || r.stage === 'stopped'
   // picked up: every step done
-  const step = r.stage === 'active' ? steps.length : declined ? 1 : steps.findIndex((s) => s.stages.includes(r.stage))
+  const step = r.stage === 'active' || r.stage === 'returned' ? steps.length : declined ? 1 : steps.findIndex((s) => s.stages.includes(r.stage))
   const { loan, offer } = r
   const reason = loan?.reason ?? offer?.reason
   // after a no from a bank: the best package from another bank
   const next = declined && bankPath && model ? rankPackages(products.filter((p) => p.bankId !== r.bankId), model, null, record).fit[0] : undefined
   const product = products.find((p) => p.id === r.productId)
+  // A yes from the bank, and the driver has not signed there yet (made-up data does not track this)
+  const toSign = loan?.signedOn === null && ['ordered', 'prep', 'ready'].includes(r.stage)
   return (
     <Glass tint={!declined} strong style={{ padding: 16, gap: 12 }}>
       <View className="flex-row items-center gap-3">
@@ -163,7 +165,7 @@ export function RequestTracker({ r, onWay = nav.ev }: { r: Request; onWay?: (way
       </View>
       <View className="rounded-2xl px-3 py-2.5" style={{ backgroundColor: declined ? '#FDECEA' : '#fff' }}>
         <Text weight="bold" className="text-lg" style={{ color: declined ? RED : GREEN }}>
-          {t(SAY[r.stage], { p: r.partner, maker: r.maker })}
+          {t(toSign ? 'Approved! Go to {p} to sign.' : SAY[r.stage], { p: r.partner, maker: r.maker })}
         </Text>
       </View>
 
@@ -179,9 +181,11 @@ export function RequestTracker({ r, onWay = nav.ev }: { r: Request; onWay?: (way
         </View>
       )}
 
-      {bankPath && product && model && loan && (r.stage === 'bank_review' || r.stage === 'ordered') && (
+      {bankPath && product && <MissingPhotos request={r} product={product} />}
+
+      {bankPath && product && model && loan && (r.stage === 'bank_review' || toSign || (r.stage === 'ordered' && loan.signedOn === undefined)) && (
         <View className="gap-3 rounded-2xl bg-white p-3">
-          <Text weight="bold">{t(r.stage === 'ordered' ? 'Now go to {p} to sign' : 'After {p} says yes, take these', { p: r.partner })}</Text>
+          <Text weight="bold">{t(r.stage === 'bank_review' ? 'After {p} says yes, take these' : 'Now go to {p} to sign', { p: r.partner })}</Text>
           <VisitBank product={product} down={model.price - loan.amount} maker={r.maker} />
         </View>
       )}
@@ -204,7 +208,8 @@ export function RequestTracker({ r, onWay = nav.ev }: { r: Request; onWay?: (way
         />
       )}
 
-      {!declined && r.stage !== 'active' && loan?.payoutDate && <Text className="text-sm text-muted">{t('The bank pays for your EV on {date}', { date: date(loan.payoutDate) })}</Text>}
+      {!declined && r.stage !== 'active' && r.stage !== 'returned' && loan?.payoutDate && <Text className="text-sm text-muted">{t('The bank pays for your EV on {date}', { date: date(loan.payoutDate) })}</Text>}
+      {!declined && loan?.signedOn && <Text className="text-sm text-muted">{t('You signed on {date}', { date: date(loan.signedOn) })}</Text>}
       {r.handover && (
         <View className="rounded-2xl bg-white p-3">
           {r.handover.plate && <Fact name="Plate number" value={r.handover.plate} />}
@@ -382,13 +387,6 @@ export function LoanDetail() {
   const k = packageOf(product, model, months.includes(term) ? term : months[0], null, record)
   const r = product.rules
   const mine = currentOf(requests)
-  type Check = [pass: boolean, text: string, you: string]
-  const checks: Check[] = [
-    [record.grabMonths >= r.grabMonths, t('Driving with Grab {n}+ months', { n: r.grabMonths }), t('You: {n} months', { n: record.grabMonths })],
-    [record.rating >= r.minRating, t('Rating {n}+', { n: r.minRating.toFixed(1) }), t('You: {n}', { n: record.rating.toFixed(1) })],
-    [k.share <= r.maxShare, t('It costs less than {n}% of what you earn', { n: Math.round(r.maxShare * 100) }), t('You: about {n}% of {amt} a day', { n: Math.round(k.share * 100), amt: usd(record.avgDaily) })],
-    ...(r.minEarnings ? [[record.avgMonthly >= r.minEarnings, t('Earning {amt}+ a month with Grab', { amt: usd(r.minEarnings) }), t('You: {n}', { n: usd(record.avgMonthly) })] as Check] : []),
-  ]
   const canApply = k.fails.length === 0
 
   return (
@@ -462,16 +460,16 @@ export function LoanDetail() {
           </View>
         }
       >
-        {checks.map(([pass, text, you]) => (
-          <View key={text} className="flex-row items-start gap-3">
-            <View className={cn('mt-0.5 h-7 w-7 items-center justify-center rounded-full', pass ? 'bg-primary' : 'bg-reward-soft')}>
-              <Text weight="bold" className={cn('text-xs', pass ? 'text-white' : 'text-reward')}>
-                {pass ? '✓' : '✕'}
+        {k.checks.map((c) => (
+          <View key={c.text} className="flex-row items-start gap-3">
+            <View className={cn('mt-0.5 h-7 w-7 items-center justify-center rounded-full', c.pass ? 'bg-primary' : 'bg-reward-soft')}>
+              <Text weight="bold" className={cn('text-xs', c.pass ? 'text-white' : 'text-reward')}>
+                {c.pass ? '✓' : '✕'}
               </Text>
             </View>
             <View className="flex-1">
-              <Text>{text}</Text>
-              <Text className="text-xs text-muted">{you}</Text>
+              <Text>{t(c.text, c.vars)}</Text>
+              <Text className="text-xs text-muted">{t(c.you, c.youVars)}</Text>
             </View>
           </View>
         ))}
