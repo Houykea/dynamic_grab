@@ -47,6 +47,8 @@ function factsOf(view: DriverView) {
         about_total_usd: o.total && Math.round(o.total),
         share_of_earnings_pct: Math.round(o.share * 100),
         interest_pct_a_year: o.rate,
+        interest_is_our_estimate_bank_did_not_publish_it: o.estimate,
+        bank_says_it_lends_for_this_vehicle_else_driver_must_ask_first: o.lends,
       })),
       refused: record ? view.models.flatMap((m) => rankPackages(view.products, m, null, record).other.map((k) => ({ from: k.product.bank, ev: m.name, why: k.fails.map(([text, vars]) => translate('en', text, vars)) }))) : [],
     },

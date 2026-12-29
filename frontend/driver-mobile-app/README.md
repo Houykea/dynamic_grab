@@ -6,7 +6,9 @@ To just use the app, follow the [main guide](../../backend/GUIDE.md). This page 
 
 ## Made-up data (no backend)
 
-`MOCK` in `src/data/sample.ts` is `true` now: the app runs on made-up data and never calls the backend, so `npm start` is enough. `src/lib/mock.ts` gives the answers. Set `MOCK` to `false` to use the real backend, and always before real drivers use the app.
+Start with `EXPO_PUBLIC_MOCK=1 npm start` (in PowerShell: `$env:EXPO_PUBLIC_MOCK="1"`, then `npm start`) and the app never calls the backend: `src/lib/mock.ts` gives the answers. Without it, the app uses the real backend. Never set it for real drivers.
+
+The EVs and the driver are made up. The loans are what lenders in Cambodia publish (`src/data/bank-loans.ts`), but nobody has confirmed them with the lenders yet.
 
 ### A real AI for the EV agent
 
