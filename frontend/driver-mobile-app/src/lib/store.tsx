@@ -102,6 +102,8 @@ function useAccount() {
       applyOffer: (plan: 'rent' | 'rtb', model: string) => send('/apply', { plan, modelId: model, consent: true }),
       /** Only with made-up data: the driver picks up the EV that is ready. */
       mockPickUp: () => send('/mock/pickup', {}),
+      /** Only with made-up data: what the driver earns a month. */
+      mockEarn: (monthly: number) => send('/mock/earnings', { monthly }),
       cancel: (id: string) => send('/cancel', { id }),
       changePassword: (current: string, password: string) => api('/password', { current, password }),
       signOut: async () => {

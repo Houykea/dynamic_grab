@@ -9,7 +9,7 @@ import { Logo } from '@/components/logo'
 import { GREEN, StatRow } from '@/components/page'
 import { Text } from '@/components/text'
 import { Segmented } from '@/demo/ui/bits'
-import { lowDailies, makerDaily, rankPackages, rateText, usd, usd2, type Check, type Kind } from '@/data/loans'
+import { lendsFor, lowDailies, makerDaily, monthsFor, rankPackages, rateText, usd, usd2, type Check, type Kind } from '@/data/loans'
 import { useT } from '@/lib/i18n'
 import { nav } from '@/lib/nav'
 import { useDriver, useView } from '@/lib/store'
@@ -137,7 +137,7 @@ function Loans() {
             name={k.product.bank}
             sub={`${t(k.product.name)} · ${rateText(k.product)} ${t('a year')}`}
             recommended={best}
-            why={best ? why : undefined}
+            why={lendsFor(k.product, model.kind) ? (best ? why : undefined) : t('These are its car loan terms. Ask first.')}
             checks={k.checks}
             from={k.high > k.low}
             daily={k.low}
@@ -146,7 +146,7 @@ function Loans() {
               [t('Pay first'), usd(k.down)],
               [t('Months'), String(k.term)],
             ]}
-            choice={choiceOf(k.product.months)}
+            choice={choiceOf(monthsFor(k.product, record!))}
             onPress={() => nav.loan(k.product.id, model.id, k.term)}
           />
         )

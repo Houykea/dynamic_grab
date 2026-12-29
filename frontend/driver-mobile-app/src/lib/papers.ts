@@ -38,6 +38,7 @@ export function slotsOf(doc: string, passport: boolean): { slots: Slot[]; hint?:
   if (doc === 'licence') return { slots: FRONT_BACK('licence'), hint: 'It must be yours and not expired.' }
   if (doc === 'family') return { slots: [{ id: 'family', label: 'Your page' }], hint: 'The page with your name and address.' }
   if (doc === 'selfie') return { slots: [{ id: 'selfie', label: 'Your face' }], hint: 'No hat, mask or sunglasses.' }
+  if (doc === 'income') return { slots: [{ id: 'income', label: 'Proof of income' }] }
   if (doc === 'statement') return { slots: [{ id: 'statement', label: 'Statement' }] }
   if (doc === 'guarantor') return { slots: [{ id: 'guarantor', label: 'ID and letter' }] }
   return null
@@ -47,6 +48,6 @@ export function slotsOf(doc: string, passport: boolean): { slots: Slot[]; hint?:
 export function addSamplePhotos() {
   // Not encoded: react-native-web does that itself
   const picture = (word: string) => `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200"><rect width="300" height="200" fill="#CFE6D8"/><rect x="24" y="44" width="80" height="104" rx="8" fill="#8DBFA3"/><rect x="124" y="54" width="150" height="14" rx="7" fill="#8DBFA3"/><rect x="124" y="84" width="110" height="14" rx="7" fill="#8DBFA3"/><text x="124" y="140" font-family="sans-serif" font-size="26" font-weight="bold" fill="#0B5A34">${word}</text></svg>`
-  const all = ['id-front', 'id-back', 'passport', 'licence-front', 'licence-back', 'family', 'selfie', 'statement', 'guarantor']
+  const all = ['id-front', 'id-back', 'passport', 'licence-front', 'licence-back', 'family', 'selfie', 'income', 'statement', 'guarantor']
   set({ ...state, photos: Object.fromEntries(all.map((id) => [id, picture('SAMPLE')])) })
 }

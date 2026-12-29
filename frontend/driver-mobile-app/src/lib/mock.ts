@@ -18,14 +18,14 @@ const STAGE: Record<Status, Stage> = {
 }
 
 type Asked = { id: string; plan: 'loan' | MakerPlan; productId: string | null; modelId: string; term: number; photos?: number; at: number; cancelledAt?: number; pickedUpAt?: number }
-type State = { in: boolean; profile: Omit<Profile, 'record'>; checked: number; asked: Asked[]; turns: AgentChat['turns'] }
+type State = { in: boolean; profile: Omit<Profile, 'record'>; checked: number; asked: Asked[]; turns: AgentChat['turns']; earns?: number }
 
 /** `checked`: when Grab checked the driver, in ms. A new account counts as checked at once, so there is no waiting step. */
 const firstState = (): State => ({ in: true, profile: { name: 'Dara Sok', phone: '+85512345678', grabDriverId: 'KH-DEMO-01', area: 'Phnom Penh', vehicle: 'tuktuk' }, checked: 0, asked: [], turns: [] })
 
 const KEY = 'mock-server'
-/** Accounts saved while there was still a check to wait for. */
-const ready = (s: State): State => ({ ...s, checked: s.checked ?? 0 })
+/** Accounts saved by an older version: with a check to wait for, or a request for a loan that is gone. */
+const ready = (s: State): State => ({ ...s, checked: s.checked ?? 0, asked: s.asked.filter((a) => !a.productId || SAMPLE.products.some((p) => p.id === a.productId)) })
 let loading: Promise<State> | null = null
 const load = () => (loading ??= AsyncStorage.getItem(KEY).then((s) => (s ? ready(JSON.parse(s) as State) : firstState()), firstState))
 async function save(next: State) {
@@ -79,7 +79,7 @@ const ended = (r: Request) => ['cancelled', 'declined', 'active', 'stopped', 're
 
 function viewOf(s: State): DriverView {
   return {
-    profile: { ...s.profile, grabDriverId: s.profile.grabDriverId ?? 'KH-DEMO-02', record: sampleRecord(s.checked) },
+    profile: { ...s.profile, grabDriverId: s.profile.grabDriverId ?? 'KH-DEMO-02', record: sampleRecord(s.checked, s.earns) },
     requests: s.asked.map(requestOf),
     products: SAMPLE.products,
     models: SAMPLE.models,
@@ -88,7 +88,7 @@ function viewOf(s: State): DriverView {
 }
 
 function ask(s: State, m: { plan: 'loan' | MakerPlan; productId?: string; modelId: string; term?: number; papers?: string[] }): State {
-  const record = sampleRecord(s.checked)
+  const record = sampleRecord(s.checked, s.earns)
   if (s.asked.some((a) => !ended(requestOf(a)))) throw no('You already sent a request. Wait for the answer first.')
   const model = SAMPLE.models.find((x) => x.id === m.modelId)
   if (!model) throw no('This EV is not available now.')
@@ -160,6 +160,9 @@ async function handle(path: string, body: unknown): Promise<unknown> {
       if (!a) throw no('No EV is ready yet. Apply first, then wait about 35 seconds.')
       return change({ ...s, asked: s.asked.map((x) => (x === a ? { ...x, pickedUpAt: Date.now() } : x)) })
     }
+    // Test panel: a driver who earns more or less a month
+    case '/mock/earnings':
+      return change({ ...s, earns: (body as { monthly: number }).monthly })
     case '/agent': {
       if (!body) return { company: 'google', turns: s.turns }
       const { text, lang } = body as { text: string; lang: Lang }

@@ -8,7 +8,7 @@ import { Logo } from '@/components/logo'
 import { BigButton, Fact, GREEN, Problem, Screen, Section } from '@/components/page'
 import { Popup } from '@/components/popup'
 import { Text } from '@/components/text'
-import { docOf, packageOf, usd, type Product } from '@/data/loans'
+import { docOf, KIND_LABEL, lendsFor, monthsFor, packageOf, usd, type Kind, type Product } from '@/data/loans'
 import { currentOf, inProgress } from '@/data/requests'
 import { MOCK } from '@/data/sample'
 import { nav as go } from '@/demo/store'
@@ -77,6 +77,43 @@ export function Requirements({ product, down }: { product: Product; down: number
       <Part icon="bank" title={t('Take to {p} after it says yes', { p: product.bank })}>
         <Item text={t('The original papers')} />
       </Part>
+    </Section>
+  )
+}
+
+/** What the lender itself says about the loan, and how sure we are of it. */
+export function LenderSays({ product, kind }: { product: Product; kind: Kind }) {
+  const { t } = useT()
+  const { info, rateMin: n } = product
+  if (!info) return null
+  const { source } = info
+  const warnings = [
+    ...(lendsFor(product, kind) ? [] : [t('These are its car loan terms. Ask if it lends for this: {k}.', { k: t(KIND_LABEL[kind]) })]),
+    ...(product.rateEstimate ? [t('This lender does not publish its interest. We used {n}% as an estimate. Ask for the real one.', { n })] : []),
+    ...(product.rateFrom ? [t('Its interest starts at {n}%. Yours can be higher, and then you pay more.', { n })] : []),
+  ]
+  return (
+    <Section title={t('What {p} says', { p: product.bank })}>
+      {warnings.map((w) => (
+        <View key={w} className="flex-row gap-3 rounded-2xl bg-reward-soft p-3">
+          <Icon name="shield" size={20} color="#8A5A12" />
+          <Text className="flex-1 text-sm">{w}</Text>
+        </View>
+      ))}
+      {info.notes.map(([text, vars]) => (
+        <View key={text} className="flex-row gap-2">
+          <Text className="text-muted">•</Text>
+          <Text className="flex-1">{t(text, vars)}</Text>
+        </View>
+      ))}
+      <Text className="text-sm text-muted">{t(info.confirmed ? 'From the lender’s website, December 2026. Ask the lender before you decide.' : 'Not confirmed with the lender yet. Ask before you decide.')}</Text>
+      {source && (
+        <Pressable accessibilityRole="link" onPress={() => Linking.openURL(source)} className="min-h-11 justify-center active:opacity-70">
+          <Text weight="semibold" className="text-primary">
+            {t('Open the lender’s page')}
+          </Text>
+        </Pressable>
+      )}
     </Section>
   )
 }
@@ -378,7 +415,7 @@ function Finished({ product, request, record, down, maker, slots }: { product: P
       <Section title={t('What next')}>
         <View>
           <Next state="done" title={t('You sent your request')} note={date(request.sentAt, { day: 'numeric', month: 'short' })} />
-          <Next state={waiting ? 'now' : 'done'} title={t('{p} is checking it', { p: product.bank })} note={t('It takes about {n} days. We will tell you in your Inbox.', { n: product.approvalDays })} />
+          <Next state={waiting ? 'now' : 'done'} title={t('{p} is checking it', { p: product.bank })} note={product.approvalDays ? t('It takes about {n} days. We will tell you in your Inbox.', { n: product.approvalDays }) : t('We will tell you in your Inbox.')} />
           <Next state="later" last title={t('Go to the bank')} note={t('Only after {p} says yes', { p: product.bank })} />
         </View>
       </Section>
@@ -427,7 +464,7 @@ export function LoanRequest() {
       </Screen>
     )
   }
-  const months = product.months.includes(Number(term)) ? Number(term) : Math.min(...product.months)
+  const months = product.months.includes(Number(term)) ? Number(term) : (monthsFor(product, record)[0] ?? Math.min(...product.months))
   const k = packageOf(product, model, months, null, record)
   const mine = currentOf(requests)
   const busyElsewhere = inProgress(mine) && !(mine!.productId === product.id && mine!.modelId === model.id)

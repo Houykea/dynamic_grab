@@ -57,7 +57,7 @@ const minutes = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(
 
 export function TestControls() {
   const { events, startedAt, sms } = useTestState()
-  const { view, signOut, mockPickUp, cancel } = useDriver()
+  const { view, signOut, mockPickUp, mockEarn, cancel } = useDriver()
   const [note, setNote] = useState('')
   const p = progress(events, startedAt)
   const startOver = async () => {
@@ -118,6 +118,23 @@ export function TestControls() {
               mockPickUp().catch((e: Error) => setNote(e.message))
             }}
           />
+        )}
+        {MOCK && view && (
+          <View className="gap-2">
+            <Text weight="semibold" className="text-sm">
+              Driver earns a month
+            </Text>
+            <View className="flex-row gap-2">
+              {[400, 530, 600, 1000].map((n) => {
+                const on = view.profile.record?.avgMonthly === n
+                return (
+                  <Pressable key={n} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => mockEarn(n)} className="min-h-11 flex-1 items-center justify-center rounded-2xl border border-line" style={{ backgroundColor: on ? '#111' : '#fff' }}>
+                    <Text weight="semibold" style={on ? { color: '#fff' } : undefined}>{`$${n}`}</Text>
+                  </Pressable>
+                )
+              })}
+            </View>
+          </View>
         )}
         {!!note && (
           <Text className="text-sm" style={{ color: RED }}>

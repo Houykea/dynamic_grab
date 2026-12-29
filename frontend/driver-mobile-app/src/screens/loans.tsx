@@ -9,7 +9,7 @@ import { Logo } from '@/components/logo'
 import { BigButton, Chip, Confirm, Fact, GREEN, LangToggle, Problem, RED, Screen, Section, StatRow } from '@/components/page'
 import { Road } from '@/components/road'
 import { Text } from '@/components/text'
-import { docOf, makerDaily, packageOf, rankPackages, rateText, usd, usd2, type MakerPlan, type Model, type Offer, type Package } from '@/data/loans'
+import { docOf, makerDaily, monthsFor, packageOf, rankPackages, rateText, tenorRule, usd, usd2, type MakerPlan, type Model, type Offer, type Package, type TenorRule } from '@/data/loans'
 import { currentOf, inProgress } from '@/data/requests'
 import type { Repayment, Request, Stage } from '@/lib/api'
 import { useT } from '@/lib/i18n'
@@ -17,7 +17,7 @@ import { nav, type Way } from '@/lib/nav'
 import { useDriver, useCheckedView } from '@/lib/store'
 import { cn } from '@/lib/utils'
 import { useSend } from '@/screens/auth'
-import { EarningsReport, MissingPhotos, Requirements, VisitBank } from '@/screens/loan-request'
+import { EarningsReport, LenderSays, MissingPhotos, Requirements, VisitBank } from '@/screens/loan-request'
 
 const dailyText = (k: Package) => (k.high.toFixed(2) === k.low.toFixed(2) ? usd2(k.low) : `${usd2(k.low)}–${usd2(k.high)}`)
 
@@ -348,22 +348,51 @@ export function PlanCard({ plan, o, onPress }: { plan: MakerPlan; o: Offer; onPr
 
 const specs = (m: Model) => [m.maker, m.range && `${m.range} km`, m.battery && `${m.battery} kWh`].filter(Boolean).join(' · ')
 
-/** One number of months the bank allows, with what it costs. Three fit next to each other, more go below. */
-function MonthChoice({ k, on, onPress }: { k: Package; on: boolean; onPress: () => void }) {
+/** One number of months the bank allows, with what it costs. `off`: not for what this driver earns. Three fit next to each other, more go below. */
+function MonthChoice({ k, on, off, onPress }: { k: Package; on: boolean; off: boolean; onPress: () => void }) {
+  // The least a driver must earn for this length
+  const needs = Math.min(...(k.product.rules.tenors ?? []).filter((r) => r.months.includes(k.term)).map((r) => r.from))
   const { t } = useT()
   return (
     <Pressable
       accessibilityRole="radio"
-      accessibilityState={{ checked: on }}
+      accessibilityState={{ checked: on, disabled: off }}
+      disabled={off}
       onPress={onPress}
       className="items-center justify-center active:opacity-80"
-      style={{ flexGrow: 1, flexBasis: '30%', minHeight: 60, borderRadius: 14, borderWidth: 1.5, paddingHorizontal: 4, borderColor: on ? GREEN : '#DDE5DF', backgroundColor: on ? GREEN : '#fff' }}
+      style={{ opacity: off ? 0.45 : 1, flexGrow: 1, flexBasis: '30%', minHeight: 60, borderRadius: 14, borderWidth: 1.5, paddingHorizontal: 4, borderColor: on ? GREEN : '#DDE5DF', backgroundColor: on ? GREEN : '#fff' }}
     >
       <Text weight="semibold" style={{ fontSize: 15, lineHeight: 22, color: on ? '#fff' : '#17261d' }}>
         {t('{n} months', { n: k.term })}
       </Text>
-      <Text numberOfLines={1} className="text-center" style={{ fontSize: 12, lineHeight: 18, color: on ? '#fff' : '#66756c' }}>{`${usd2(k.low)} ${t('a day')}`}</Text>
+      <Text numberOfLines={1} className="text-center" style={{ fontSize: 12, lineHeight: 18, color: on ? '#fff' : '#66756c' }}>{off ? t('Earn {amt}+', { amt: usd(needs) }) : `${usd2(k.low)} ${t('a day')}`}</Text>
     </Pressable>
+  )
+}
+
+/** Which months go with which earnings, with the driver's own line marked. */
+function TenorRules({ rules, months, mine, earns }: { rules: TenorRule[]; months: number[]; mine?: TenorRule; earns: number }) {
+  const { t } = useT()
+  const list = [...rules].sort((a, b) => b.from - a.from)
+  return (
+    <View className="gap-1 rounded-2xl p-3" style={{ backgroundColor: '#F5F8F5' }}>
+      <Text weight="semibold">{t('Only short loans need higher earnings')}</Text>
+      {list.map((r, i) => {
+        const on = r === mine
+        const l = r.months.filter((m) => months.includes(m)).join(', ')
+        return (
+          <View key={r.from} className="flex-row justify-between gap-3">
+            <Text weight={on ? 'bold' : 'regular'} className={cn('flex-1 text-sm', on ? 'text-primary' : 'text-muted')}>
+              {i === 0 ? t('{amt} or more a month', { amt: usd(r.from) }) : r.from ? t('{a} to {b} a month', { a: usd(r.from), b: usd(list[i - 1].from) }) : t('Under {amt} a month', { amt: usd(list[i - 1].from) })}
+            </Text>
+            <Text weight={on ? 'bold' : 'regular'} className={cn('text-sm', on ? 'text-primary' : 'text-muted')}>
+              {l ? t('{l} months', { l }) : '–'}
+            </Text>
+          </View>
+        )
+      })}
+      <Text className="pt-1 text-sm">{t('You earn about {amt} a month with Grab.', { amt: usd(earns) })}</Text>
+    </View>
   )
 }
 
@@ -384,7 +413,9 @@ export function LoanDetail() {
       </Screen>
     )
   }
-  const k = packageOf(product, model, months.includes(term) ? term : months[0], null, record)
+  const allowed = monthsFor(product, record)
+  const k = packageOf(product, model, allowed.includes(term) ? term : (allowed[0] ?? months[0]), null, record)
+  const rule = tenorRule(product, record)
   const r = product.rules
   const mine = currentOf(requests)
   const canApply = k.fails.length === 0
@@ -411,7 +442,7 @@ export function LoanDetail() {
             <Text weight="bold" className="text-lg">
               {product.bank}
             </Text>
-            <Text className="text-sm text-muted">{`${rateText(product)} ${t('a year')} · ${t('answer in {n} days', { n: product.approvalDays })}`}</Text>
+            <Text className="text-sm text-muted">{[`${rateText(product)} ${t('a year')}`, product.approvalDays && t('answer in {n} days', { n: product.approvalDays })].filter(Boolean).join(' · ')}</Text>
           </View>
         </View>
         <View className="rounded-2xl p-3" style={{ backgroundColor: '#F5F8F5' }}>
@@ -422,6 +453,7 @@ export function LoanDetail() {
           <Fact name="Vehicle price" value={usd(model.price)} />
           {!!model.warranty && <Fact name="Battery warranty" value={t('{n} months', { n: model.warranty })} />}
           <Fact name="You pay first" value={usd(k.down)} />
+          {k.fee > 0 && <Fact name="Fee, paid once" value={usd(k.fee)} />}
           <Fact name="Loan" value={usd(k.loan)} strong />
         </View>
       </Glass>
@@ -433,9 +465,10 @@ export function LoanDetail() {
             <Text className="text-sm text-muted">More months: you pay less each day. Fewer months: you pay less interest.</Text>
             <View accessibilityRole="radiogroup" className="flex-row flex-wrap gap-2">
               {months.map((m) => (
-                <MonthChoice key={m} k={packageOf(product, model, m, null, record)} on={m === k.term} onPress={() => setTerm(m)} />
+                <MonthChoice key={m} k={packageOf(product, model, m, null, record)} on={m === k.term} off={!allowed.includes(m)} onPress={() => setTerm(m)} />
               ))}
             </View>
+            {product.rules.tenors && <TenorRules rules={product.rules.tenors} months={months} mine={rule} earns={record.avgMonthly} />}
           </>
         )}
         <View className="flex-row flex-wrap items-baseline gap-x-2">
@@ -477,6 +510,7 @@ export function LoanDetail() {
       </Section>
 
       {/* 4. What it takes */}
+      <LenderSays product={product} kind={model.kind} />
       <Requirements product={product} down={k.down} />
 
       {/* 5. Fine print */}
