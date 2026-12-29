@@ -71,6 +71,9 @@ export function answer(text: string, lang: Lang, view: DriverView, turns: Turn[]
     const { fuel, charging } = ENERGY_A_DAY
     return say(t('Fuel costs you about {f} a day. Charging is about {c}. That leaves {d} a day to put towards a payment of {n}.', { f: usd2(fuel), c: usd2(charging), d: usd2(fuel - charging), n: usd2(chosen.high) }), ['earnings', 'costs'])
   }
+  // Asked for a length their earnings do not allow, or the lender does not have
+  const lengths = all.filter((o) => same(o, chosen)).map((o) => o.months)
+  if (months && !lengths.includes(months)) return say(t('With what you earn, {o} offers {l} months.', { o: chosen.partner, l: lengths.join(', ') }), ['earnings', 'offers'], show([chosen]))
   if (is('apply') && !is('explore')) {
     const o = (months && all.find((x) => same(x, chosen) && x.months === months)) || chosen
     return say(t(o.pick.plan === 'loan' ? 'Your request to {b} is ready. Check it, then add photos of your papers. I have not sent anything yet.' : 'Your request to {b} is ready. Check it, tick the box, then tap Send. I have not sent anything yet.', { b: o.partner }), ['earnings', 'compare', 'draft'], { kind: 'draft', pick: o.pick })
@@ -89,7 +92,7 @@ export function answer(text: string, lang: Lang, view: DriverView, turns: Turn[]
   if (months || is('less')) {
     const list = all.filter((o) => same(o, chosen))
     const o = months ? list.find((x) => x.months === months) : [...list].sort((a, b) => a.high - b.high)[0]
-    if (!o) return say(t('{o} is only offered over {l} months.', { o: chosen.partner, l: list.map((x) => x.months).join(', ') }), ['offers'])
+    if (!o) return say(t('With what you earn, {o} offers {l} months.', { o: chosen.partner, l: lengths.join(', ') }), ['offers'])
     return say(t('Over {m} months you pay at most {n} a day, about {t} in total.', { m: o.months!, n: usd2(o.high), t: usd(o.total!) }), ['costs'], show([o]))
   }
   if (is('own')) {
@@ -106,7 +109,9 @@ export function answer(text: string, lang: Lang, view: DriverView, turns: Turn[]
   }
   if (is('best') || is('explore')) {
     const o = best[0]
-    return say(t('I compared {c} choices. {o} costs the least in total. You pay at most {n} a day, about {s}% of what you earn.', { c: best.length, o: o.partner, n: usd2(o.high), s: Math.round(o.share * 100) }), ['earnings', 'offers', 'compare'], show(best))
+    const least = best.every((x) => o.total! <= x.total!)
+    const text = least ? 'I compared {c} choices. {o} costs the least in total. You pay at most {n} a day, about {s}% of what you earn.' : 'I compared {c} choices. {o} says it lends for this kind of EV. You pay at most {n} a day, about {s}% of what you earn. Other banks may cost less, but ask them first.'
+    return say(t(text, { c: best.length, o: o.partner, n: usd2(o.high), s: Math.round(o.share * 100) }), ['earnings', 'offers', 'compare'], show(best.slice(0, 3)))
   }
   return say(t('I can help with EV loans, your request and your payments. Tell me what you need, or pick one below.'))
 }

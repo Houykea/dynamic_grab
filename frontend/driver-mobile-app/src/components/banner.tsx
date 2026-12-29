@@ -23,11 +23,13 @@ export function useBanners(): Info[] {
   const loans = record ? packages.map((k) => k.low) : models.flatMap((m) => lowDailies(products, m))
   const lenders = record ? packages.map((k) => k.product) : products.filter((p) => models.some((m) => p.kinds.includes(m.kind)))
   const rents = offers.flatMap((o) => (o.rent ? [o.rent.daily] : []))
-  const [min, max] = [Math.min(...lenders.map((p) => p.rateMin)), Math.max(...lenders.map((p) => p.rateMax))]
+  // Only interest that the lenders publish
+  const known = lenders.filter((p) => !p.rateEstimate)
+  const [min, max] = [Math.min(...known.map((p) => p.rateMin)), Math.max(...known.map((p) => p.rateMax))]
   const rent = Math.min(...rents)
   return [
     ...(rents.length ? [{ ...RENT, back: [...RENT.back] as [string, string], from: 'maker' as const, daily: rent, chip: 'Pay As You Go', title: 'EV Rental from', big: usd2(rent).replace('.00', ''), after: '/ day', button: 'Start Renting' }] : []),
-    ...(loans.length ? [{ ...LOAN, back: [...LOAN.back] as [string, string], from: 'bank' as const, daily: Math.min(...loans), chip: "With Grab's bank partners", title: 'EV Smart Loan', big: min === max ? `${min}%` : `${min}–${max}%`, after: '/ year', button: 'Check my rate' }] : []),
+    ...(loans.length && known.length ? [{ ...LOAN, back: [...LOAN.back] as [string, string], from: 'bank' as const, daily: Math.min(...loans), chip: lenders.some((p) => p.info) ? 'Loans from banks' : "With Grab's bank partners", title: 'EV Smart Loan', big: min === max ? `${min}%` : `${min}–${max}%`, after: '/ year', button: 'Check my rate' }] : []),
   ]
 }
 

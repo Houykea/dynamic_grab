@@ -118,7 +118,7 @@ function FeaturedOption({ pick, busy, onAsk }: { pick: AgentPick; busy: boolean;
   const { products } = useView()
   const open = useOpen()
   const get = useOption()
-  const months = pick.plan === 'loan' ? [...(products.find((p) => p.id === pick.productId)?.months ?? [])].sort((a, b) => a - b) : []
+  const months = pick.plan === 'loan' ? [...(products.find((p) => p.id === pick.productId)?.months ?? [])].sort((a, b) => a - b).filter((m) => get({ ...pick, term: m })) : []
   const [term, setTerm] = useState(pick.plan === 'loan' ? pick.term : 0)
   const o = (pick.plan === 'loan' && get({ ...pick, term })) || get(pick)
   if (!o) return null
@@ -148,11 +148,11 @@ function FeaturedOption({ pick, busy, onAsk }: { pick: AgentPick; busy: boolean;
           </View>
         </View>
         {months.length > 1 && (
-          <View className="flex-row gap-2">
+          <View className="flex-row flex-wrap gap-2">
             {months.map((m) => {
               const on = m === term
               return (
-                <Pressable key={m} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => setTerm(m)} className="flex-1 items-center justify-center active:opacity-80" style={{ minHeight: 44, borderRadius: 12, backgroundColor: on ? '#17261d' : '#fff', borderWidth: 1, borderColor: on ? '#17261d' : '#DDE5DF' }}>
+                <Pressable key={m} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => setTerm(m)} className="items-center justify-center active:opacity-80" style={{ flexGrow: 1, flexBasis: '22%', minHeight: 44, borderRadius: 12, backgroundColor: on ? '#17261d' : '#fff', borderWidth: 1, borderColor: on ? '#17261d' : '#DDE5DF' }}>
                   <Text weight="semibold" className="text-sm" style={{ color: on ? '#fff' : '#17261d' }}>
                     {t('{n} months', { n: m })}
                   </Text>
@@ -276,7 +276,7 @@ function ApplicationCard({ pick, o }: { pick: Extract<AgentPick, { plan: 'loan' 
               {t('Application complete')}
             </Text>
             <Text className="text-center text-sm text-muted">{t('Sent to {b} on {d}', { b: o.partner, d: date(sent.sentAt, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) })}</Text>
-            <Text className="text-center text-sm">{t('{b} is checking it. It takes about {n} days. I will tell you here and in your Inbox.', { b: o.partner, n: product?.approvalDays ?? 3 })}</Text>
+            <Text className="text-center text-sm">{product?.approvalDays ? t('{b} is checking it. It takes about {n} days. I will tell you here and in your Inbox.', { b: o.partner, n: product.approvalDays }) : t('{b} is checking it. I will tell you here and in your Inbox.', { b: o.partner })}</Text>
           </View>
         </Enter>
       )}

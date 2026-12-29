@@ -1,6 +1,6 @@
 // One way to get an EV, worked out in full. The agent only names a choice; every number on the screen comes from here.
 import type { AgentPick, DriverView, GrabRecord } from '@/lib/api'
-import { makerDaily, packageOf, rankPackages, type Model } from './loans'
+import { lendsFor, makerDaily, packageOf, rankPackages, type Model } from './loans'
 
 export type Option = {
   pick: AgentPick
@@ -17,6 +17,10 @@ export type Option = {
   /** Of what the driver earns a day, at the highest payment */
   share: number
   rate: [min: number, max: number] | null
+  /** The bank does not publish its interest: the payments are our estimate */
+  estimate: boolean
+  /** false: the bank does not say it lends for this kind of vehicle, so the driver has to ask first */
+  lends: boolean
 }
 
 type Shop = Pick<DriverView, 'products' | 'models' | 'offers'>
@@ -29,13 +33,13 @@ export function optionOf(pick: AgentPick, { products, models, offers }: Shop, me
     const product = products.find((p) => p.id === pick.productId)
     if (!product || !product.kinds.includes(model.kind) || !product.months.includes(pick.term)) return null
     const k = packageOf(product, model, pick.term, null, me)
-    return k.fails.length ? null : { pick, partner: product.bank, partnerId: product.bankId, model, low: k.low, high: k.high, first: k.down, months: k.term, total: k.total, share: k.share, rate: [product.rateMin, product.rateMax] }
+    return k.fails.length ? null : { pick, partner: product.bank, partnerId: product.bankId, model, low: k.low, high: k.high, first: k.down, months: k.term, total: k.total, share: k.share, rate: [product.rateMin, product.rateMax], estimate: !!product.rateEstimate, lends: lendsFor(product, model.kind) }
   }
   const o = offers.find((x) => x.modelId === model.id)
   if (!o || !o[pick.plan]) return null
   const day = makerDaily(o, pick.plan)
   const months = pick.plan === 'rtb' ? o.rtb!.months : null
-  return { pick, partner: o.maker, partnerId: o.makerId, model, low: day, high: day, first: o.deposit, months, total: months && day * 30 * months + o.deposit, share: day / me.avgDaily, rate: null }
+  return { pick, partner: o.maker, partnerId: o.makerId, model, low: day, high: day, first: o.deposit, months, total: months && day * 30 * months + o.deposit, share: day / me.avgDaily, rate: null, estimate: false, lends: true }
 }
 
 /** Every way to own this EV that the driver can ask for. `best`: one for each bank, the same ones and order as on Try out EV, then rent to buy. */
