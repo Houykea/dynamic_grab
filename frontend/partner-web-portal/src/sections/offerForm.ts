@@ -35,7 +35,15 @@ export const loanForm = (p?: LoanBody | null) => ({
   down: String(p?.down_payment_pct ?? 10),
   share: String(p?.max_share_pct ?? 35),
   rating: String(p?.min_rating ?? 4.5),
-  answer: String(p?.answer_days ?? 2),
+  answer: p ? String(p.answer_days ?? '') : '2',
+  minAmount: String(p?.min_amount_usd ?? ''),
+  fee: String(p?.fee_pct ?? ''),
+  feeMin: String(p?.fee_min_usd ?? ''),
+  from: p?.rate_from ?? false,
+  /** Longer or shorter terms by earnings: up to three lines */
+  tenors: [0, 1, 2].map((i) => ({ from: String(p?.tenor_rules?.[i]?.from ?? ''), months: p?.tenor_rules?.[i]?.months.join(', ') ?? '' })),
+  notes: p?.notes?.join('\n') ?? '',
+  source: p?.source_url ?? '',
   types: p?.vehicle_types ?? (['tuktuk'] as VehicleType[]),
   active: p?.is_active ?? true,
 })
@@ -45,6 +53,11 @@ export function readLoan(f: LoanForm): Read<LoanBody> {
   const term_months = [...new Set([...f.months_on, ...split(f.terms).map(Number)])].sort((a, b) => a - b)
   if (!term_months.length) return { error: 'Choose at least one number of months.' }
   if (term_months.some((n) => !Number.isInteger(n) || n < 1 || n > 120)) return { error: 'Months are whole numbers from 1 to 120.' }
+  const tenor_rules = f.tenors.filter((r) => r.months.trim()).map((r) => ({ from: Number(r.from || 0), months: split(r.months).map(Number) }))
+  if (tenor_rules.some((r) => Number.isNaN(r.from) || r.months.some((n) => !term_months.includes(n)))) return { error: 'By earnings, use only the months you allow above.' }
+  const notes = f.notes.split('\n').map((x) => x.trim()).filter(Boolean)
+  if (notes.length > 10 || notes.some((x) => x.length > 200)) return { error: 'Up to 10 notes, each at most 200 letters.' }
+  if (f.source.trim() && !/^https?:\/\/\S+$/.test(f.source.trim())) return { error: 'The web page must start with https://' }
   const body = {
     name: f.name.trim(),
     rate_min_pct: Number(f.min),
@@ -57,11 +70,18 @@ export function readLoan(f: LoanForm): Read<LoanBody> {
     down_payment_pct: Number(f.down),
     max_share_pct: Number(f.share),
     min_rating: Number(f.rating),
-    answer_days: Number(f.answer),
+    answer_days: orNull(f.answer),
+    min_amount_usd: orNull(f.minAmount),
+    fee_pct: orNull(f.fee),
+    fee_min_usd: orNull(f.feeMin),
+    rate_from: f.from,
+    tenor_rules,
+    notes,
+    source_url: f.source.trim() || null,
     vehicle_types: f.types,
     is_active: f.active,
   }
-  if (bad([body.rate_min_pct, body.rate_max_pct, body.max_amount_usd])) return { error: 'Use numbers only.' }
+  if (bad([body.rate_min_pct, body.rate_max_pct, body.max_amount_usd, body.answer_days, body.min_amount_usd, body.fee_pct, body.fee_min_usd])) return { error: 'Use numbers only.' }
   if (!f.types.length) return { error: 'Choose at least one vehicle type.' }
   return { body }
 }

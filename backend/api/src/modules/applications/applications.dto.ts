@@ -80,6 +80,26 @@ export class ProgressDto {
   step: string;
 }
 
+// POST /v1/applications/:id/cancel
+export class CancelDto {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(1000)
+  note: string;
+}
+
+// POST /v1/applications/:id/signed
+export class SignedDto {
+  @Matches(DATE, { message: DATE_MESSAGE })
+  signed_on: string;
+}
+
+// POST /v1/applications/:id/end
+export class EndDto {
+  @Matches(DATE, { message: DATE_MESSAGE })
+  ended_on: string;
+}
+
 // POST /v1/applications/:id/handover
 export class HandoverDto {
   @Matches(DATE, { message: DATE_MESSAGE })

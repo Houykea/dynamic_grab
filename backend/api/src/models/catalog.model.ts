@@ -19,7 +19,14 @@ export class LoanProduct {
   @Column("numeric") down_payment_pct: string;
   @Column("numeric") max_share_pct: string;
   @Column("numeric") min_rating: string;
-  @Column("int") answer_days: number;
+  @Column({ type: "int", nullable: true }) answer_days: number | null;
+  @Column({ type: "numeric", nullable: true }) min_amount_usd: string | null;
+  @Column({ type: "numeric", nullable: true }) fee_pct: string | null;
+  @Column({ type: "numeric", nullable: true }) fee_min_usd: string | null;
+  @Column("boolean") rate_from: boolean;
+  @Column("jsonb") tenor_rules: { from: number; months: number[] }[];
+  @Column("text", { array: true }) notes: string[];
+  @Column({ type: "text", nullable: true }) source_url: string | null;
   @Column("text", { array: true }) vehicle_types: string[];
   @Column("boolean") is_active: boolean;
   @Column("timestamptz") created_at: Date;

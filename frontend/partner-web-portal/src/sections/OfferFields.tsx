@@ -9,7 +9,7 @@ import { PAPERS } from '../papers'
 
 /** `children`: what a form adds before the Active box. */
 export function LoanFields({ f, setF, children }: { f: LoanForm; setF: (f: LoanForm) => void; children?: ReactNode }) {
-  const set = (k: keyof LoanForm) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value })
+  const set = (k: 'name' | 'min' | 'max' | 'amount' | 'minAmount' | 'answer' | 'fee' | 'feeMin' | 'terms' | 'down' | 'share' | 'months' | 'rating' | 'earn' | 'docs' | 'notes' | 'source') => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value })
   return (
     <>
       <Group title="The loan">
@@ -18,9 +18,20 @@ export function LoanFields({ f, setF, children }: { f: LoanForm; setF: (f: LoanF
           <Field label="Lowest interest" unit="% a year" type="number" step={0.1} min={0} max={100} value={f.min} onChange={set('min')} />
           <Field label="Highest interest" unit="% a year" type="number" step={0.1} min={0} max={100} value={f.max} onChange={set('max')} />
         </div>
+        <fieldset className="cf-types">
+          <legend className="gp-sr">Kind of interest</legend>
+          <label>
+            <input type="checkbox" checked={f.from} onChange={(e) => setF({ ...f, from: e.target.checked })} /> A driver's interest can be higher than this
+          </label>
+        </fieldset>
         <div className="gp-two">
           <Field label="Biggest loan" before="$" type="number" min={1} value={f.amount} onChange={set('amount')} />
-          <Field label="Answer within" unit="days" type="number" min={1} max={60} value={f.answer} onChange={set('answer')} />
+          <Field label="Smallest loan (optional)" before="$" type="number" min={1} value={f.minAmount} onChange={set('minAmount')} />
+        </div>
+        <Field label="Answer within (optional)" unit="days" type="number" min={1} max={60} value={f.answer} onChange={set('answer')} />
+        <div className="gp-two">
+          <Field label="Fee, paid once (optional)" unit="% of loan" type="number" min={0} max={20} step={0.1} value={f.fee} onChange={set('fee')} />
+          <Field label="Fee at least (optional)" before="$" type="number" min={0} value={f.feeMin} onChange={set('feeMin')} />
         </div>
       </Group>
       <Group title="Months to pay back">
@@ -34,6 +45,14 @@ export function LoanFields({ f, setF, children }: { f: LoanForm; setF: (f: LoanF
           ))}
         </fieldset>
         <Field label="Other months (optional)" hint="Separate with commas: 30, 42" inputMode="numeric" value={f.terms} onChange={set('terms')} />
+        <p className="gp-fine">Optional: months by what the driver earns. Leave empty to let every driver choose any of them.</p>
+        {f.tenors.map((r, i) => (
+          <div className="gp-two" key={i}>
+            {(['from', 'months'] as const).map((k) => (
+              <Field key={k} label={k === 'from' ? 'Earns at least' : 'Can choose months'} {...(k === 'from' ? { before: '$', unit: 'a month', type: 'number', min: 0 } : { inputMode: 'numeric' as const })} value={r[k]} onChange={(e) => setF({ ...f, tenors: f.tenors.map((x, j) => (j === i ? { ...x, [k]: e.target.value } : x)) })} />
+            ))}
+          </div>
+        ))}
       </Group>
       <Group title="What the driver pays">
         <div className="gp-two">
@@ -70,6 +89,13 @@ export function LoanFields({ f, setF, children }: { f: LoanForm; setF: (f: LoanF
           ))}
         </fieldset>
         <Field label="Other papers (optional)" hint="Separate with commas. The driver brings these to the bank." value={f.docs} onChange={set('docs')} />
+      </Group>
+      <Group title="Tell the driver">
+        <label className="gp-field">
+          <span>Notes (optional), one on each line</span>
+          <textarea rows={4} value={f.notes} onChange={set('notes')} />
+        </label>
+        <Field label="Your web page about this loan (optional)" type="url" value={f.source} onChange={set('source')} />
       </Group>
       {children}
       <ActiveBox on={f.active} set={(active) => setF({ ...f, active })} text="Drivers can apply for this loan" />

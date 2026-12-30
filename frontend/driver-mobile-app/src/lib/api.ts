@@ -14,6 +14,8 @@ export type GrabRecord = {
   rating: number
   avgMonthly: number
   avgDaily: number
+  /** What the driver already pays a day for an EV they have */
+  owedDaily?: number
   monthly: { month: string; earnings_usd: number }[]
   checkedAt: string
 }
@@ -26,8 +28,8 @@ export type Profile = {
   record: GrabRecord | null
 }
 
-export type Stage = 'bank_review' | 'maker_review' | 'declined' | 'cancelled' | 'ordered' | 'prep' | 'ready' | 'active'
-export type Status = 'sent_to_bank' | 'bank_review' | 'sent_to_maker' | 'approved' | 'ordered' | 'preparing' | 'ready' | 'handed_over' | 'rejected' | 'cancelled'
+export type Stage = 'bank_review' | 'maker_review' | 'declined' | 'cancelled' | 'ordered' | 'prep' | 'ready' | 'active' | 'stopped' | 'returned'
+export type Status = 'sent_to_bank' | 'bank_review' | 'sent_to_maker' | 'approved' | 'ordered' | 'preparing' | 'ready' | 'handed_over' | 'rejected' | 'cancelled' | 'stopped'
 
 /** What the driver paid since the handover, as the bank or EV maker entered it. */
 export type Repayment = {
@@ -53,13 +55,15 @@ export type Request = {
   modelId: string
   model: string
   kind: Kind
-  loan: { amount: number; term: number; rate: number | null; daily: number; reason: string | null; payoutDate: string | null } | null
+  loan: { amount: number; term: number; rate: number | null; daily: number; reason: string | null; payoutDate: string | null; signedOn?: string | null } | null
   offer: { daily: number; months: number | null; trialDays: number; deposit: number; reason: string | null; decided: boolean } | null
   handover: { date: string; plate: string | null } | null
   repayment: Repayment | null
   canCancel: boolean
   /** How many photos of papers the driver sent along */
   photos?: number
+  /** Which places have a photo on the server */
+  sentSlots?: string[]
   sentAt: string
   updatedAt: string
   events: { at: string; status: Status }[]
@@ -84,7 +88,7 @@ export type AgentChat = { company: 'google' | 'anthropic' | null; turns: AgentTu
 
 export type SignUp = { name: string; phone: string; area: string; vehicle: Vehicle; password: string }
 
-export type RegisterForm = { firstName: string; lastName: string; phone: string; city: string; agreed: boolean }
+export type RegisterForm = { firstName: string; lastName: string; phone: string; city: string; vehicle: Vehicle; agreed: boolean }
 /** The server sent a text message. In the demo it also hands the code back, to show in the test panel. */
 export type CodeSent = { sentTo: string; resendIn: number; demoCode?: string }
 
@@ -113,4 +117,12 @@ export async function api<T>(path: string, body?: object): Promise<T> {
   const answer = await r.json().catch(() => null)
   if (!r.ok || !answer) throw new ApiError(answer?.error ?? 'Something went wrong. Try again.', r.status)
   return answer
+}
+
+/** Sends one photo of one paper for a loan request. */
+export async function sendPaper(requestId: string, slot: string, uri: string): Promise<void> {
+  if (MOCK) return
+  const photo = await (await fetch(uri)).blob()
+  const r = await fetch(`${BASE}/paper?request=${encodeURIComponent(requestId)}&slot=${slot}`, { method: 'POST', body: photo })
+  if (!r.ok) throw new ApiError((await r.json().catch(() => null))?.error ?? 'A photo did not send. Try again.', r.status)
 }

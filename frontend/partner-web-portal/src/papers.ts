@@ -9,6 +9,7 @@ export const PAPERS: Paper[] = [
   { id: 'family_book', label: 'Family book or residence book', photo: true, original: true },
   { id: 'driver_licence', label: 'Driving licence', photo: true, original: true },
   { id: 'selfie', label: 'A photo of their face', photo: true, original: false },
+  { id: 'income', label: 'Pay slip, bank statement or work contract', photo: true, original: true },
   { id: 'bank_statement', label: 'Bank statement, last 6 months', photo: true, original: true },
   { id: 'guarantor', label: 'ID card and signed letter from someone who backs them', photo: true, original: true },
   { id: 'insurance', label: 'Vehicle insurance', photo: false, original: true },

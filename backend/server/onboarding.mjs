@@ -5,7 +5,7 @@
 // which shows it in its test panel. Without OTP_DEMO, asking for a code is refused, so a real server never gives codes away.
 import { randomBytes, randomInt, timingSafeEqual } from 'node:crypto'
 import { Problem, q, transaction } from './db.mjs'
-import { createAccount, phoneOf, text } from './accounts.mjs'
+import { createAccount, phoneOf, text, vehicleOf } from './accounts.mjs'
 
 const CODE_MINUTES = 5
 const RESEND_SECONDS = 30
@@ -79,10 +79,11 @@ async function checkForm(m) {
   const first = text(m.firstName, 'your first name', 60)
   const last = typeof m.lastName === 'string' ? m.lastName.trim().slice(0, 60) : ''
   const city = text(m.city, 'your city', 60)
+  const vehicle = vehicleOf(m.vehicle ?? 'tuktuk') // an older app does not ask
   if (m.agreed !== true) throw new Problem('Agree to the Privacy Notice and the Terms to continue.')
   const [taken] = await q(`select 1 from hosting.accounts where login = $1`, [phone])
   if (taken) throw new Problem('This phone number already has an account. Log in instead.', { status: 409 }) // the app logs them in instead
-  return { phone, name: `${first} ${last}`.trim(), city, referral: await referralOf(m.referralCode) }
+  return { phone, name: `${first} ${last}`.trim(), city, vehicle, referral: await referralOf(m.referralCode) }
 }
 
 export async function startRegistration(m) {
@@ -99,7 +100,7 @@ export async function finishRegistration(m) {
       const [used] = await sql(`update hosting.referral_codes set uses = uses + 1 where code = $1 and uses < max_uses returning code`, [f.referral])
       if (!used) throw new Problem('This referral code is not valid.')
     }
-    await sql(`insert into hosting.driver_profiles (account_id, area, vehicle, referral_code) values ($1, $2, 'tuktuk', $3)`, [a.id, f.city, f.referral])
+    await sql(`insert into hosting.driver_profiles (account_id, area, vehicle, referral_code) values ($1, $2, $3, $4)`, [a.id, f.city, f.vehicle, f.referral])
     return a
   })
 }

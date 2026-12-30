@@ -27,6 +27,7 @@ const WHAT: Record<Status, string> = {
   handed_over: 'You picked up your EV.',
   rejected: '{p} said no.',
   cancelled: 'The request was cancelled.',
+  stopped: '{maker} cancelled your request.',
 }
 
 export type News = { key: string; /** The driver did this themself */ own?: boolean; at: string; icon: IconName; text: string; vars: Record<string, string>; about?: [plan: string, partner: string]; /** The request it is about */ request?: string; more?: [text: string, vars: Record<string, string>] }
@@ -44,7 +45,7 @@ export function newsOf({ requests, record }: Pick<DriverView, 'requests'> & { re
         vars: { p: r.partner, maker: r.maker },
         request: r.id,
         about: [PLAN_TITLE[r.plan], r.partner] as [string, string],
-        more: e.status === 'rejected' && reason ? ['Reason: {r}', { r: reason }] : e.status === 'handed_over' && r.handover?.plate ? ['Plate number {n}', { n: r.handover.plate }] : undefined,
+        more: (e.status === 'rejected' || e.status === 'stopped') && reason ? ['Reason: {r}', { r: reason }] : e.status === 'handed_over' && r.handover?.plate ? ['Plate number {n}', { n: r.handover.plate }] : undefined,
       }
     }),
   )

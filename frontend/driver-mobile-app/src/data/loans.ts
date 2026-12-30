@@ -80,6 +80,9 @@ function monthly(amount: number, ratePct: number, term: number) {
 }
 const daily = (amount: number, ratePct: number, term: number) => monthly(amount, ratePct, term) / 30
 
+/** One thing the bank asks for, next to what this driver has. */
+export type Check = { pass: boolean; text: string; vars: Record<string, string | number>; you: string; youVars: Record<string, string | number> }
+
 /** The rule for this driver: the highest one their earnings reach. undefined: this loan has no such rules. */
 export const tenorRule = (p: Product, me: GrabRecord) => p.rules.tenors?.filter((r) => me.avgMonthly >= r.from).sort((a, b) => b.from - a.from)[0]
 
@@ -105,6 +108,7 @@ export type Package = {
   share: number // of daily earnings, at the highest rate
   fails: [text: string, vars?: Record<string, string | number>][] // why it doesn't fit yet; empty when the driver can apply
   why: string[] // short reasons it suits the driver
+  checks: Check[] // every condition, met or not
 }
 
 /** One package: the product for this vehicle and term. */
@@ -115,7 +119,7 @@ export function packageOf(product: Product, model: Model, term: number, cash: nu
   const high = daily(loan, product.rateMax, term)
   const mid = (product.rateMin + product.rateMax) / 2
   const interest: [number, number] = [monthly(loan, product.rateMin, term) * term - loan, monthly(loan, product.rateMax, term) * term - loan]
-  const share = high / me.avgDaily
+  const share = (high + (me.owedDaily ?? 0)) / me.avgDaily
   const r = product.rules
   const fee = product.fee ? Math.max((loan * product.fee.pct) / 100, product.fee.min) : 0
   const fails: Package['fails'] = []
@@ -128,7 +132,16 @@ export function packageOf(product: Product, model: Model, term: number, cash: nu
   else if (!allowed.includes(term)) fails.push(['With what you earn, you can choose {l} months', { l: allowed.join(', ') }])
   if (share > r.maxShare) fails.push(['It costs more than {n}% of what you earn', { n: Math.round(r.maxShare * 100) }])
   if (cash !== null && down > cash) fails.push(['You need {amt} first', { amt: usd(down) }])
-  return { product, model, term, loan, down, low, high, interest, fee, total: down + fee + monthly(loan, mid, term) * term, share, fails, why: [] }
+  const checks: Check[] = []
+  const check = (pass: boolean, text: string, vars: Check['vars'], you: string, youVars: Check['youVars']) => checks.push({ pass, text, vars, you, youVars })
+  if (r.grabMonths) check(me.grabMonths >= r.grabMonths, 'Driving with Grab {n}+ months', { n: r.grabMonths }, 'You: {n} months', { n: me.grabMonths })
+  if (r.minRating) check(me.rating >= r.minRating, 'Rating {n}+', { n: r.minRating.toFixed(1) }, 'You: {n}', { n: me.rating.toFixed(1) })
+  check(share <= r.maxShare, 'It costs less than {n}% of what you earn', { n: Math.round(r.maxShare * 100) }, 'You: about {n}% of {amt} a day', { n: Math.round(share * 100), amt: usd(me.avgDaily) })
+  if (r.minEarnings) check(me.avgMonthly >= r.minEarnings, 'Earning {amt}+ a month with Grab', { amt: usd(r.minEarnings) }, 'You: {n}', { n: usd(me.avgMonthly) })
+  if (cash !== null && down > 0) check(down <= cash, 'Pay {amt} first', { amt: usd(down) }, 'You: up to {n}', { n: usd(cash) })
+  if (product.amountMin) check(loan >= product.amountMin, 'A loan of {amt} or more', { amt: usd(product.amountMin) }, 'This loan: {n}', { n: usd(loan) })
+  if (!allowed.includes(term)) check(false, 'A loan length that fits what you earn', {}, 'You earn about {amt} a month with Grab.', { amt: usd(me.avgMonthly) })
+  return { product, model, term, loan, down, low, high, interest, fee, total: down + fee + monthly(loan, mid, term) * term, share, fails, why: [], checks }
 }
 
 /** The bank says it lends for this kind of vehicle. If not, the driver has to ask first. */

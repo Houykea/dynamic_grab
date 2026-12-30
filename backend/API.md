@@ -39,7 +39,10 @@ Interactive page: `/v1/docs` on the same address. Spec for Postman: [`docs/opena
 | **POST** | [`/v1/applications/{id}/review`](#post-v1applicationsidreview) | 🏦 Bank | Start the review (for example while calling the driver) |
 | **POST** | [`/v1/applications/{id}/decision`](#post-v1applicationsiddecision) | 🏦 🛵 Both | Approve or reject (bank for a loan, EV maker for a rental) |
 | **POST** | [`/v1/applications/{id}/progress`](#post-v1applicationsidprogress) | 🛵 EV maker | The next step in getting the EV ready |
+| **POST** | [`/v1/applications/{id}/cancel`](#post-v1applicationsidcancel) | 🛵 EV maker | Stop an approved request |
+| **POST** | [`/v1/applications/{id}/signed`](#post-v1applicationsidsigned) | 🏦 Bank | Record that the driver signed the loan |
 | **POST** | [`/v1/applications/{id}/handover`](#post-v1applicationsidhandover) | 🛵 EV maker | Record that the driver got the EV |
+| **POST** | [`/v1/applications/{id}/end`](#post-v1applicationsidend) | 🛵 EV maker | Record that a rented EV was returned |
 | **GET** | [`/v1/events`](#get-v1events) | 🏦 🛵 Both | Everything that changed for you, oldest first (polling) |
 | **GET** | [`/v1/webhooks`](#get-v1webhooks) | 🏦 🛵 Both | Your webhook for this key's mode (test or live) |
 | **POST** | [`/v1/webhooks`](#post-v1webhooks) | 🏦 🛵 Both | Add your webhook URL. The signing secret is returned once. |
@@ -82,15 +85,27 @@ Body (JSON):
 
 | Field | Type | Required | Notes |
 |---|---|---|---|
-| `name` | string | yes |  |
-| `rate_min_pct` | number | yes |  |
-| `rate_max_pct` | number | yes |  |
-| `term_months` | list of integer | yes |  |
-| `max_amount_usd` | number | yes |  |
-| `min_months_on_grab` | integer |  |  |
-| `min_monthly_earnings_usd` | number |  |  |
-| `documents_needed` | list of string |  |  |
-| `is_active` | boolean |  |  |
+| `name` | string | yes | Up to 120 letters |
+| `rate_min_pct` | number | yes | Lowest interest, % a year |
+| `rate_max_pct` | number | yes | Highest interest, % a year |
+| `term_months` | list of integer | yes | Months the driver can choose, 1 to 120 |
+| `max_amount_usd` | number | yes | Biggest loan |
+| `min_amount_usd` | number or null |  | Smallest loan |
+| `down_payment_pct` | number |  | Paid by the driver first, % of the price, 0 to 90. Default 10 |
+| `fee_pct` | number or null |  | One-time fee, % of the loan, 0 to 20 |
+| `fee_min_usd` | number or null |  | The fee is never less than this |
+| `rate_from` | boolean |  | true if a driver can get a higher rate than shown |
+| `max_share_pct` | number |  | Most of the driver's earnings a repayment may take, 1 to 100. Default 35 |
+| `min_months_on_grab` | integer |  | Default 0 |
+| `min_monthly_earnings_usd` | number |  | Default 0 |
+| `min_rating` | number |  | 0 to 5. Default 4.5 |
+| `tenor_rules` | list of object |  | Months by monthly earnings, up to 6, for example [{"from": 480, "months": [24, 36]}] |
+| `vehicle_types` | list of `moto`, `tuktuk`, `car` |  | Default all three |
+| `documents_needed` | list of string |  | national_id, family_book, driver_licence, selfie, income, bank_statement, guarantor, insurance, collateral, or your own words |
+| `answer_days` | integer or null |  | Days you need to answer, 1 to 60. null if you do not say |
+| `notes` | list of string |  | Up to 10 short lines the driver reads |
+| `source_url` | string or null |  | Your web page about this loan, starting with http |
+| `is_active` | boolean |  | false hides it from drivers |
 
 Success: `201` Created
 
@@ -107,8 +122,31 @@ Who: 🏦 Bank
 
 Body (JSON):
 
+Send only the fields you change.
+
 | Field | Type | Required | Notes |
 |---|---|---|---|
+| `name` | string |  | Up to 120 letters |
+| `rate_min_pct` | number |  | Lowest interest, % a year |
+| `rate_max_pct` | number |  | Highest interest, % a year |
+| `term_months` | list of integer |  | Months the driver can choose, 1 to 120 |
+| `max_amount_usd` | number |  | Biggest loan |
+| `min_amount_usd` | number or null |  | Smallest loan |
+| `down_payment_pct` | number |  | Paid by the driver first, % of the price, 0 to 90. Default 10 |
+| `fee_pct` | number or null |  | One-time fee, % of the loan, 0 to 20 |
+| `fee_min_usd` | number or null |  | The fee is never less than this |
+| `rate_from` | boolean |  | true if a driver can get a higher rate than shown |
+| `max_share_pct` | number |  | Most of the driver's earnings a repayment may take, 1 to 100. Default 35 |
+| `min_months_on_grab` | integer |  | Default 0 |
+| `min_monthly_earnings_usd` | number |  | Default 0 |
+| `min_rating` | number |  | 0 to 5. Default 4.5 |
+| `tenor_rules` | list of object |  | Months by monthly earnings, up to 6, for example [{"from": 480, "months": [24, 36]}] |
+| `vehicle_types` | list of `moto`, `tuktuk`, `car` |  | Default all three |
+| `documents_needed` | list of string |  | national_id, family_book, driver_licence, selfie, income, bank_statement, guarantor, insurance, collateral, or your own words |
+| `answer_days` | integer or null |  | Days you need to answer, 1 to 60. null if you do not say |
+| `notes` | list of string |  | Up to 10 short lines the driver reads |
+| `source_url` | string or null |  | Your web page about this loan, starting with http |
+| `is_active` | boolean |  | false hides it from drivers |
 
 Success: `200` Updated
 
@@ -132,13 +170,19 @@ Body (JSON):
 
 | Field | Type | Required | Notes |
 |---|---|---|---|
-| `model_name` | string | yes |  |
+| `model_name` | string | yes | Up to 120 letters |
 | `vehicle_type` | `moto` or `tuktuk` or `car` | yes |  |
-| `price_usd` | number | yes |  |
+| `price_usd` | number | yes | At least 1 |
+| `stock` | integer |  | How many you have. Drivers see it only above 0 |
+| `rent_per_day_usd` | number or null |  | null: not for rent |
+| `rtb_per_day_usd` | number or null |  | Rent to buy, per day. Send with rtb_months |
+| `rtb_months` | integer or null |  | The driver owns the EV after this many months, 1 to 120 |
+| `trial_days` | integer |  | Free trial |
+| `deposit_usd` | number |  | Deposit for renting |
+| `range_km` | integer or null |  |  |
+| `battery_kwh` | number or null |  |  |
 | `battery_warranty_months` | integer or null |  |  |
-| `rent_per_day_usd` | number or null |  |  |
-| `stock` | integer |  |  |
-| `is_active` | boolean |  |  |
+| `is_active` | boolean |  | false hides it from drivers |
 
 Success: `201` Created
 
@@ -155,8 +199,23 @@ Who: 🛵 EV maker
 
 Body (JSON):
 
+Send only the fields you change.
+
 | Field | Type | Required | Notes |
 |---|---|---|---|
+| `model_name` | string |  | Up to 120 letters |
+| `vehicle_type` | `moto` or `tuktuk` or `car` |  |  |
+| `price_usd` | number |  | At least 1 |
+| `stock` | integer |  | How many you have. Drivers see it only above 0 |
+| `rent_per_day_usd` | number or null |  | null: not for rent |
+| `rtb_per_day_usd` | number or null |  | Rent to buy, per day. Send with rtb_months |
+| `rtb_months` | integer or null |  | The driver owns the EV after this many months, 1 to 120 |
+| `trial_days` | integer |  | Free trial |
+| `deposit_usd` | number |  | Deposit for renting |
+| `range_km` | integer or null |  |  |
+| `battery_kwh` | number or null |  |  |
+| `battery_warranty_months` | integer or null |  |  |
+| `is_active` | boolean |  | false hides it from drivers |
 
 Success: `200` Updated
 
@@ -262,6 +321,44 @@ Success: `200` Step saved.
 
 Errors: `401` wrong, missing or revoked key, `403` partner suspended, live not enabled, or wrong partner type, `404` not visible to you, `409` not the next step, or not decided yet, `422` rate outside the product range, or a field is missing, `429` more than 60 calls a minute
 
+### POST /v1/applications/{id}/cancel
+
+**Stop an approved request**  
+Who: 🛵 EV maker
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `id` | path | string |  |
+
+Body (JSON):
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `note` | string | yes | Why, up to 1000 characters |
+
+Success: `200` Request cancelled. For a loan the bank gets application.cancelled. The driver can send a new request.
+
+Errors: `401` wrong, missing or revoked key, `403` partner suspended, live not enabled, or wrong partner type, `404` not visible to you, `409` not approved yet, or already handed over, `422` a field is wrong, `429` more than 60 calls a minute
+
+### POST /v1/applications/{id}/signed
+
+**Record that the driver signed the loan**  
+Who: 🏦 Bank
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `id` | path | string |  |
+
+Body (JSON):
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `signed_on` | date (YYYY-MM-DD) | yes | Between your approval and today |
+
+Success: `200` Saved. The EV maker can hand over only after this. Sandbox applications do not need it.
+
+Errors: `404` not visible to you, `409` not an approved loan, already signed, or a wrong date, `422` a field is wrong
+
 ### POST /v1/applications/{id}/handover
 
 **Record that the driver got the EV**  
@@ -281,6 +378,25 @@ Body (JSON):
 Success: `201` Handover saved. For a loan the bank gets application.handed_over.
 
 Errors: `401` wrong, missing or revoked key, `403` partner suspended, live not enabled, or wrong partner type, `404` not visible to you, `409` not decided yet, or already handed over, `422` a field is wrong, `429` more than 60 calls a minute
+
+### POST /v1/applications/{id}/end
+
+**Record that a rented EV was returned**  
+Who: 🛵 EV maker
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `id` | path | string |  |
+
+Body (JSON):
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `ended_on` | date (YYYY-MM-DD) | yes | Between the handover and today |
+
+Success: `200` Return saved. Rent stops on that day and the EV is back in stock.
+
+Errors: `404` not visible to you, `409` not a handed over rental, already returned, or a wrong date, `422` a field is wrong
 
 ---
 
@@ -373,7 +489,7 @@ We POST this to your URL when something changes:
 { "id": 42, "type": "application.approved", "application_id": "...", "is_test": true, "created_at": "..." }
 ```
 
-Event types: `application.sent_to_bank`, `application.approved`, `application.handed_over`, `application.cancelled`, `application.consent_revoked`.
+Event types: `application.sent_to_bank`, `application.sent_to_maker`, `application.approved`, `application.ordered`, `application.preparing`, `application.ready`, `application.handed_over`, `application.cancelled`, `application.consent_revoked`.
 
 Check the header `X-EVP-Signature: t=<unix>,v1=<hex>`.
 `hex` is HMAC-SHA256 of `<t>.<raw body>` with your webhook secret.

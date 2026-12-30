@@ -197,8 +197,8 @@ function Hero({ name, onBack }: { name: string; onBack: () => void }) {
 function RequestStrip({ r }: { r: Request }) {
   const { t, date } = useT()
   const behind = r.repayment?.behind ?? 0
-  const bad = r.stage === 'declined' || behind > 0
-  const done = r.stage === 'active' && behind === 0
+  const bad = r.stage === 'declined' || r.stage === 'stopped' || behind > 0
+  const done = (r.stage === 'active' || r.stage === 'returned') && behind === 0
   const dot = bad ? '#C0392B' : done ? '#0B7A45' : '#C98A1B'
   const say = behind > 0 ? t('{amt} to pay now', { amt: usd2(behind) }) : t(SAY[r.stage], { p: r.partner, maker: r.maker })
   return (

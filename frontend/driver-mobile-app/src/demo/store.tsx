@@ -1,6 +1,6 @@
 // The made-up side of the app: going online, trips, wallet, charging, bookings and chats. Grab has no service behind these yet.
-// Everything here lives in this phone's memory and starts again on the next visit. Nothing is saved or sent, and
-// nothing here is ever mixed into what the server says (lib/store). Screens that show it carry the Demo tag.
+// The server keeps what the driver does here (lib/activity), but the rides, prices and money are not real, and
+// nothing here is ever mixed into what the server says about requests (lib/store). Screens that show it carry the Demo tag.
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { router, type Href } from 'expo-router'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
@@ -15,6 +15,7 @@ import { STATIONS, type Layers } from '@/demo/data/stations'
 import { riel, type Nav, type OfferId, type Route, type Wallets } from '@/demo/data/types'
 import { CURRENT_VEHICLE, DEMO_EV, type Vehicle } from '@/demo/data/vehicle'
 import type { LatLngTuple } from '@/data/geo'
+import { clearActivity, useSaved } from '@/lib/activity'
 import { nav as main } from '@/lib/nav'
 import { useDriver, useView } from '@/lib/store'
 import { VEHICLES } from '@/screens/auth'
@@ -70,6 +71,12 @@ function useDemoState(restart: () => void) {
   const [evType, setEvType] = useState<EvType>(profile.vehicle)
   const [repairAsked, setRepairAsked] = useState(false)
   const fundToday = trips.filter((t) => t.tags.includes('EV')).length * FUND_PER_TRIP
+
+  // What the server keeps, so it is still there on the next visit or another phone
+  useSaved(
+    { online, auto, booked, txns, sent, charge, wallets, interest, trips, rideIdx, driverPos, lastRide, layers, chargePlace, repairAsked, added },
+    { online: setOnline, auto: setAuto, booked: setBooked, txns: setTxns, sent: setSent, charge: setCharge, wallets: setWallets, interest: setInterest, trips: setTrips, rideIdx: setRideIdx, driverPos: setDriverPos, lastRide: setLastRide, layers: setLayers, chargePlace: setChargePlace, repairAsked: setRepairAsked, added: setAdded },
+  )
 
   // The real vehicle where we know it; the plate is made up until an EV is handed over
   const vehicle: Vehicle =
@@ -243,7 +250,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   const [run, setRun] = useState(0)
   const restart = useCallback(() => {
     nav.reset('home')
-    setRun((n) => n + 1)
+    clearActivity().finally(() => setRun((n) => n + 1))
   }, [])
   return (
     <State key={`${profile.phone} ${run}`} restart={restart}>

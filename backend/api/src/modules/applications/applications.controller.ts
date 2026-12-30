@@ -6,10 +6,13 @@ import { ApiError } from "../../common/api-error.js";
 import { AuthPartner, CurrentPartner, OnlyFor } from "../../common/current-partner.js";
 import { IdPipe } from "../../common/id.pipe.js";
 import {
+  CancelDto,
   DecisionDto,
+  EndDto,
   HandoverDto,
   ListApplicationsQuery,
   ProgressDto,
+  SignedDto,
 } from "./applications.dto.js";
 import { ApplicationsService } from "./applications.service.js";
 import { applicationJson } from "./applications.view.js";
@@ -73,6 +76,18 @@ export class ApplicationsController {
     return applicationJson(row, partner);
   }
 
+  @Post(":id/signed")
+  @HttpCode(200)
+  @OnlyFor("bank")
+  async signed(
+    @CurrentPartner() partner: AuthPartner,
+    @Param("id", IdPipe) id: string,
+    @Body() body: SignedDto,
+  ) {
+    const row = await this.applicationsService.signed(partner, id, body.signed_on);
+    return applicationJson(row, partner);
+  }
+
   @Post(":id/progress")
   @HttpCode(200)
   @OnlyFor("ev_maker")
@@ -82,6 +97,30 @@ export class ApplicationsController {
     @Body() body: ProgressDto,
   ) {
     const row = await this.applicationsService.progress(partner, id, body.step);
+    return applicationJson(row, partner);
+  }
+
+  @Post(":id/cancel")
+  @HttpCode(200)
+  @OnlyFor("ev_maker")
+  async cancel(
+    @CurrentPartner() partner: AuthPartner,
+    @Param("id", IdPipe) id: string,
+    @Body() body: CancelDto,
+  ) {
+    const row = await this.applicationsService.cancel(partner, id, body.note);
+    return applicationJson(row, partner);
+  }
+
+  @Post(":id/end")
+  @HttpCode(200)
+  @OnlyFor("ev_maker")
+  async end(
+    @CurrentPartner() partner: AuthPartner,
+    @Param("id", IdPipe) id: string,
+    @Body() body: EndDto,
+  ) {
+    const row = await this.applicationsService.end(partner, id, body.ended_on);
     return applicationJson(row, partner);
   }
 

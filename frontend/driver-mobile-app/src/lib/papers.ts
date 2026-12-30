@@ -28,6 +28,8 @@ export const setPhoto = (slot: string, uri: string | null) => {
 }
 export const setPassport = (passport: boolean) => set({ ...state, passport })
 export const clearPapers = () => set(EMPTY)
+/** The pictures that can be sent: a tester's drawn sample is not a photo. */
+export const photosToSend = (slots: string[]) => slots.flatMap((slot) => (state.photos[slot] && !state.photos[slot].startsWith('data:image/svg') ? [{ slot, uri: state.photos[slot] }] : []))
 
 const FRONT_BACK = (doc: string): Slot[] => [{ id: `${doc}-front`, label: 'Front' }, { id: `${doc}-back`, label: 'Back side' }]
 /** The photos for one paper, and what makes them good. A paper that is not here is only shown at the bank. */

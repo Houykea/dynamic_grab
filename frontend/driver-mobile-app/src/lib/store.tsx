@@ -2,9 +2,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AppState } from 'react-native'
 import type { Kind } from '@/data/loans'
-import { ApiError, api, type DriverView, type RegisterForm, type SignUp, type Status } from './api'
+import { ApiError, api, sendPaper, type DriverView, type RegisterForm, type SignUp, type Status } from './api'
 import { nav } from './nav'
-import { clearPapers } from './papers'
+import { clearPapers, photosToSend } from './papers'
 
 const EVERY = 3000 // ms between looks for news from Grab, the bank or the maker
 
@@ -65,6 +65,17 @@ function useAccount() {
     },
     [show],
   )
+  /** Sends the photos of a request one by one, then shows how many arrived. */
+  const upload = useCallback(
+    async (requestId: string, slots: string[]) => {
+      try {
+        for (const p of photosToSend(slots)) await sendPaper(requestId, p.slot, p.uri)
+      } finally {
+        show(await api<DriverView>(''))
+      }
+    },
+    [show],
+  )
   const enter = useCallback(
     async (path: string, body: object) => {
       await api(path, body)
@@ -81,7 +92,14 @@ function useAccount() {
       register: (f: RegisterForm, code: string) => enter('/register/finish', { ...f, code }),
       signInWithCode: (phone: string, code: string) => enter('/login/code', { phone, code }),
       /** `papers`: which photos the driver added. The photos themselves are not sent yet. */
-      applyLoan: (productId: string, model: string, term: number, papers: string[]) => send('/apply', { plan: 'loan', productId, modelId: model, term, consent: true, papers }),
+      applyLoan: async (productId: string, model: string, term: number, papers: string[]) => {
+        await send('/apply', { plan: 'loan', productId, modelId: model, term, consent: true, papers })
+        // The request is already sent: a photo that fails is sent again from the request page
+        await api<DriverView>('')
+          .then(({ requests: [sent] }) => sent && upload(sent.id, papers))
+          .catch(() => {})
+      },
+      sendPhotos: (requestId: string, slots: string[]) => upload(requestId, slots),
       applyOffer: (plan: 'rent' | 'rtb', model: string) => send('/apply', { plan, modelId: model, consent: true }),
       /** Only with made-up data: the driver picks up the EV that is ready. */
       mockPickUp: () => send('/mock/pickup', {}),
@@ -98,7 +116,7 @@ function useAccount() {
         show(null)
       },
     }),
-    [enter, send, show],
+    [enter, send, show, upload],
   )
 
   // The kind of EV the driver looks at: first the kind they drive today
