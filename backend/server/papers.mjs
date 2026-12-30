@@ -40,10 +40,10 @@ export const addPaper = (account, request, slot, bytes) =>
     return {}
   })
 
-// The bank of the loan, while the driver's consent stands
+// The bank of the loan, while the driver's consent stands and the request is not rejected or cancelled
 const FOR_BANK = `from hosting.driver_papers f join applications a on a.id = f.application_id join loan_products l on l.id = a.loan_product_id
   join partners p on p.id = l.bank_id
-  where p.licence_no = 'PORTAL-' || $1 and exists (select 1 from consents c where c.application_id = a.id and c.revoked_at is null)`
+  where p.licence_no = 'PORTAL-' || $1 and a.status not in ('rejected', 'cancelled') and exists (select 1 from consents c where c.application_id = a.id and c.revoked_at is null)`
 
 export const listPapers = (me, application) => q(`select f.id, f.slot ${FOR_BANK} and a.id::text = $2 order by f.slot`, [me.partner_id, application])
 

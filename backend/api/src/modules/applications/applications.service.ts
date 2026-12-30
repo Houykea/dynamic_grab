@@ -433,6 +433,7 @@ function fullApplicationQuery(em: EntityManager, partner: AuthPartner) {
     .addSelect("a.payout_date", "payout_date")
     .addSelect("cast(a.ended_on as text)", "ended_on")
     .addSelect("cast(a.signed_on as text)", "signed_on")
+    .addSelect("a.driver_cancelled", "driver_cancelled")
     .addSelect("a.decision_note", "decision_note")
     .addSelect("a.created_at", "created_at")
     .addSelect("a.sent_at", "sent_at")

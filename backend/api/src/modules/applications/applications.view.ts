@@ -90,6 +90,7 @@ export function applicationJson(r: any, partner: AuthPartner) {
     handover,
     // Set when the driver gave a rented EV back
     ended_on: r.ended_on ?? null,
+    driver_cancelled: !!r.driver_cancelled,
     created_at: r.created_at,
     sent_at: r.sent_at,
     decided_at: r.decided_at,

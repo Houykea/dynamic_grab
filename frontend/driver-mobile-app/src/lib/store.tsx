@@ -94,9 +94,10 @@ function useAccount() {
       /** `papers`: which photos the driver added. The photos themselves are not sent yet. */
       applyLoan: async (productId: string, model: string, term: number, papers: string[]) => {
         await send('/apply', { plan: 'loan', productId, modelId: model, term, consent: true, papers })
-        const [sent] = (await api<DriverView>('')).requests
         // The request is already sent: a photo that fails is sent again from the request page
-        if (sent) await upload(sent.id, papers).catch(() => {})
+        await api<DriverView>('')
+          .then(({ requests: [sent] }) => sent && upload(sent.id, papers))
+          .catch(() => {})
       },
       sendPhotos: (requestId: string, slots: string[]) => upload(requestId, slots),
       applyOffer: (plan: 'rent' | 'rtb', model: string) => send('/apply', { plan, modelId: model, consent: true }),

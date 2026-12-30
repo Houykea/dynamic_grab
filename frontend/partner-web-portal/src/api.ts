@@ -54,6 +54,8 @@ export type ApiApplication = {
   handover: { handover_date: string; plate_number: string | null } | null
   /** Set when the driver gave a rented EV back */
   ended_on?: string | null
+  /** The driver cancelled it, not the EV maker */
+  driver_cancelled?: boolean
   /** What the driver paid since the handover. The portal adds it; it is not in the partner API. */
   repayment: Repayment | null
   created_at: string
@@ -239,7 +241,7 @@ function history(a: ApiApplication, db: DB): Note[] {
     const text = { bank_review: 'Started checking', preparing: 'Getting the EV ready', ready: 'EV is ready', handed_over: 'Given to driver', cancelled: 'Cancelled the request' }[s.status as string]
     if (!text || seen.has(s.status)) continue
     seen.add(s.status)
-    out.push({ at: s.at, by: s.status === 'bank_review' ? bank : s.status === 'cancelled' && !a.decided_at ? 'Driver app' : maker, text })
+    out.push({ at: s.at, by: s.status === 'bank_review' ? bank : s.status === 'cancelled' && (a.driver_cancelled || !a.decided_at) ? 'Driver app' : maker, text })
   }
   return out.sort((x, y) => x.at.localeCompare(y.at))
 }

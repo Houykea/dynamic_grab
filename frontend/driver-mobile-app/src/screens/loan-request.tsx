@@ -488,14 +488,17 @@ export function LoanRequest() {
     setAsking(after[0] ?? null)
     if (fresh && !after.length) setPicked(null)
   }
+  const apply = () => {
+    if (!ok) return setMissed(true)
+    send(() => applyLoan(product.id, model.id, k.term, all.flatMap((x) => (photos[x.slot.id] ? [x.slot.id] : []))))
+  }
   const submit = () => {
     // Photos first: open the step and ask for the next missing one
     if (left) {
       setPicked(2)
       return setAsking(missing[0])
     }
-    if (!ok) return setMissed(true)
-    send(() => applyLoan(product.id, model.id, k.term, all.map((x) => x.slot.id)))
+    apply()
   }
 
   return (
@@ -526,6 +529,8 @@ export function LoanRequest() {
             {!!problem && <Problem text={problem} />}
             {left > 0 && <Text className="text-center text-sm text-muted">{t('Add {n} photos first', { n: left })}</Text>}
             <BigButton label={busy ? 'Sending…' : t('Send request to {b}', { b: product.bank })} disabled={busy || k.fails.length > 0} onPress={submit} />
+            {/* This is a demo: nobody has to photograph a real ID to try it */}
+            {left > 0 && <BigButton outline label="Send without photos" disabled={busy || k.fails.length > 0} onPress={apply} />}
           </>
         )
       }

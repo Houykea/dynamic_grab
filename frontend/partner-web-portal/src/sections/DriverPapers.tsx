@@ -55,10 +55,10 @@ export function DriverPapers({ a }: { a: ApiApplication }) {
                 <li key={p.id}>{p.label}</li>
               ))}
             </ul>
-            {me!.type === 'bank' && <Photos id={a.id} />}
+            {me!.type === 'bank' && (a.status === 'rejected' || a.status === 'cancelled' ? <small>The photos closed with this request.</small> : <Photos id={a.id} />)}
           </section>
         )}
-        {originals.length > 0 && (
+        {originals.length > 0 && a.status !== 'rejected' && a.status !== 'cancelled' && (
           <section>
             <b>{me!.type === 'bank' ? 'Brings to you after your yes' : 'Brings to the bank after its yes'}</b>
             <ul>

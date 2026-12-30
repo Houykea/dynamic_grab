@@ -73,6 +73,8 @@ export class Application {
   @Column({ type: "date", nullable: true }) payout_date: string | null;
   // Loan: when the driver signed at the bank
   @Column({ type: "date", nullable: true }) signed_on: string | null;
+  // The driver stopped it themself, not the EV maker
+  @Column("boolean") driver_cancelled: boolean;
   @Column({ type: "text", nullable: true }) decision_note: string | null;
   @Column("boolean") is_test: boolean;
   @Column("timestamptz") created_at: Date;
